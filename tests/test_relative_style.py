@@ -136,6 +136,50 @@ def test_a_base_moves_the_ground_and_all_that_is_drawn_follows(frame):
     assert grey(packed[-1]) == pytest.approx(153, abs=1)       # 0.6
 
 
+def test_corners_follow_the_radius_rule_from_level_to_level(frame):
+    asked = []
+
+    def radius(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta + 2.0
+
+    capture = frame('corners')
+    capture.restyle(lambda parent, delta: parent + delta, None, False, None, radius)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.2, 0.2, 0.2))                  # sharp as written, on the window's 0
+    sharp = len(colours(capture))
+    draw.add_rect_filled(10, 10, 110, 60, (0.3, 0.3, 0.3), 4.0, imgui.DRAW_ROUND_CORNERS_TOP)
+    draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 4.0, imgui.DRAW_ROUND_CORNERS_TOP)
+    capture.end()
+    # Each corner is asked by itself: the outer fill of the window's 0, the inner one of the outer's 2.
+    assert asked == [(0.0, 0.0)] * 4 + [(2.0, 4.0), (2.0, 4.0), (2.0, 0.0), (2.0, 0.0)]
+    assert sharp > 4                                                       # the sharp fill is drawn with 2 px corners
+    capture.restyle(lambda parent, delta: parent + delta, None, False, None, lambda parent, delta: 0.0)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.2, 0.2, 0.2), 8.0)
+    capture.end()
+    assert len(colours(capture)) == 4                                      # a rule of 0 squares what was written round
+
+
+def test_an_outline_keeps_the_shape_of_the_fill_under_it(frame):
+    counts = []
+    for radius in (None, lambda parent, delta: parent + delta + 6.0):
+        capture = frame(f'outline {len(counts)}')
+        capture.restyle(lambda parent, delta: parent + delta, None, False, None, radius)
+        capture.begin(200, 100)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, 10, 110, 60, (0.3, 0.3, 0.3))
+        filled = len(colours(capture))
+        draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9))
+        capture.end()
+        counts.append((filled, len(colours(capture)) - filled))
+    (sharp_fill, sharp_line), (round_fill, round_line) = counts
+    assert sharp_fill == 4 and round_fill > 4
+    assert round_line > sharp_line                                         # the outline is rounded with its fill
+
+
 def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
     parent, child, popup = frame('parent'), frame('child'), frame('popup')
     for capture in (parent, child):

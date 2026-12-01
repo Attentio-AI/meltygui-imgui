@@ -1358,10 +1358,41 @@ void ImDrawList::AddLine(const ImVec2& p1, const ImVec2& p2, ImU32 col, float th
 
 // p_min = upper-left, p_max = lower-right
 // Note we don't render 1 pixels sized rectangles properly.
+// MeltyGUI: a rectangle's corners as its code wrote them, and a path with a radius of its own per corner.
+static meltygui::Radii WrittenCorners(float rounding, ImDrawFlags flags)
+{
+    flags = FixRectCornerFlags(flags);
+    if (rounding <= 0.0f || (flags & ImDrawFlags_RoundCornersMask_) == ImDrawFlags_RoundCornersNone)
+        return meltygui::Radii{0.0f, 0.0f, 0.0f, 0.0f};
+    return meltygui::Radii{(flags & ImDrawFlags_RoundCornersTopLeft) ? rounding : 0.0f, (flags & ImDrawFlags_RoundCornersTopRight) ? rounding : 0.0f,
+                           (flags & ImDrawFlags_RoundCornersBottomRight) ? rounding : 0.0f, (flags & ImDrawFlags_RoundCornersBottomLeft) ? rounding : 0.0f};
+}
+
+static void PathRectCorners(ImDrawList* draw_list, const ImVec2& a, const ImVec2& b, meltygui::Radii corners)
+{
+    // No corner is rounder than half the shorter side, less the pixel ImGui keeps too.
+    const float most = ImMax(ImMin(ImFabs(b.x - a.x), ImFabs(b.y - a.y)) * 0.5f - 1.0f, 0.0f);
+    const float tl = ImMin(corners.tl, most), tr = ImMin(corners.tr, most), br = ImMin(corners.br, most), bl = ImMin(corners.bl, most);
+    draw_list->PathArcToFast(ImVec2(a.x + tl, a.y + tl), tl, 6, 9);
+    draw_list->PathArcToFast(ImVec2(b.x - tr, a.y + tr), tr, 9, 12);
+    draw_list->PathArcToFast(ImVec2(b.x - br, b.y - br), br, 0, 3);
+    draw_list->PathArcToFast(ImVec2(a.x + bl, b.y - bl), bl, 3, 6);
+}
+
 void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, float rounding, ImDrawFlags flags, float thickness)
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy && style->round)
+        {
+            // An outline follows the corners of the fill it is drawn on. Its colour is asked in AddPolyline.
+            const meltygui::Radii corners = style->turned(p_min, p_max, WrittenCorners(rounding, flags));
+            const float far = (Flags & ImDrawListFlags_AntiAliasedLines) ? 0.50f : 0.49f;
+            PathRectCorners(this, p_min + ImVec2(0.50f, 0.50f), p_max - ImVec2(far, far), corners);
+            PathStroke(col, ImDrawFlags_Closed, thickness);
+            return;
+        }
     if (Flags & ImDrawListFlags_AntiAliasedLines)
         PathRect(p_min + ImVec2(0.50f, 0.50f), p_max - ImVec2(0.50f, 0.50f), rounding, flags);
     else
@@ -1381,8 +1412,31 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
     {
         const bool opaque = (col & 0x7F000000) == 0x7F000000;
         const bool level = opaque && p_max.x - p_min.x >= meltygui::STYLE_LEAST && p_max.y - p_min.y >= meltygui::STYLE_LEAST;
-        col = level ? style->fill(p_min, p_max, col) : style->mark(p_min, col);
+        meltygui::Radii corners = WrittenCorners(rounding, flags);
+        if (level)
+            col = style->fill(p_min, p_max, col, corners);
+        else
+        {
+            col = style->mark(p_min, col);
+            corners = style->turned(p_min, p_max, corners);
+        }
         style->busy = true;
+        if (style->round)
+        {
+            // The corners are the style's: drawn here, each with its own radius.
+            if (corners.sharp())
+            {
+                PrimReserve(6, 4);
+                PrimRect(p_min, p_max, col);
+            }
+            else
+            {
+                PathRectCorners(this, p_min, p_max, corners);
+                PathFillConvex(col);
+            }
+            style->busy = false;
+            return;
+        }
     }
     if (rounding <= 0.0f || (flags & ImDrawFlags_RoundCornersMask_) == ImDrawFlags_RoundCornersNone)
     {

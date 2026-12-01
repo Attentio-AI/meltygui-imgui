@@ -105,6 +105,13 @@ that ends outside sRGB is packed on the host's HDR curve, given once with
 `forget_styles()` drops the answers when a rule is replaced. What a rule raises is
 raised by `buffers()`.
 
+From 2.0.8 corner radii are relative the same way: `restyle(..., radius=rule)` asks
+`rule(parent, delta)` for each corner of a level (top left, top right, bottom right,
+bottom left, in pixels), with the corners of the level it is drawn on and its own
+written offsets from them. An outline or a thin fill keeps its written offset from the
+corners of the fill under it, so it follows that fill's shape. Each corner is drawn with
+its own radius.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says

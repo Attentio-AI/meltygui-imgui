@@ -52,6 +52,7 @@ struct RetainedCapture {
     // are told before each run (restyle); a null rule leaves the view as written.
     Style style;
     void* rule = nullptr;
+    void* round = nullptr;      // the rule of corner radii, told with reround
     bool tinted = false, portal = false, based = false;
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
@@ -173,8 +174,14 @@ struct RetainedCapture {
             // A base moves the ground itself: all the view draws follows it by its written offset.
             Level floor = ground;
             if (based) floor.styled = base;
-            style.begin(rule, floor);
-            if (tinted) style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint);
+            style.begin(rule, round, floor);
+            // The raster paints a tint as a sharp rectangle: its corners are no rule's.
+            if (tinted) {
+                void* turning = style.round;
+                style.round = nullptr;
+                style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint, Radii{0, 0, 0, 0});
+                style.round = turning;
+            }
         }
         style_top() = styling ? &style : nullptr;
     }
@@ -192,6 +199,8 @@ struct RetainedCapture {
         rule = rule_; tinted = tinted_; portal = portal_;
         if (tinted) tint = tone_of_srgb(r, g, b);
     }
+    // The rule of corner radii from the next run on (borrowed), or null: corners as written.
+    void reround(void* rule_) { round = rule_; }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
         based = based_;
