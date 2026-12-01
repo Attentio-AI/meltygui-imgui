@@ -7,7 +7,7 @@
 //     under it and of its own offset from that level as written. What is drawn inside it later sits on it.
 //   - mark(): everything else (text, lines, outlines, other shapes, see-through fills) keeps its
 //     written offset from the level it is drawn on.
-// A colour is worked on as extended Display P3: P3 primaries, the sRGB curve, no ceiling, so a result
+// A colour is worked on as extended Rec. 2020: Rec. 2020 primaries, the sRGB curve, no ceiling, so a result
 // above white is packed as an HDR colour and nothing is clamped but black.
 // Corner radii go the same way, with a rule of their own (Style::round): the four radii of a level
 // are what that rule makes of the radii of the level under it and its own offsets from them; a
@@ -53,25 +53,25 @@ inline float srgb_encode(float v) {
     float s = v < 0.0f ? -1.0f : 1.0f; v = fabsf(v);
     return s * (v <= 0.0031308f ? v * 12.92f : 1.055f * powf(v, 1.0f / 2.4f) - 0.055f);
 }
-// Linear sRGB <-> linear Display P3 (hdr_color.py: SRGB_TO_P3, P3_TO_SRGB).
-inline Tone to_p3(Tone c) {
-    return {0.8224620f * c.r + 0.1775380f * c.g, 0.0331942f * c.r + 0.9668058f * c.g,
-            0.0170827f * c.r + 0.0723974f * c.g + 0.9105199f * c.b};
+// Linear sRGB <-> linear Rec. 2020 (hdr_color.py: SRGB_TO_BT2020, BT2020_TO_SRGB).
+inline Tone to_wide(Tone c) {
+    return {0.6274039f * c.r + 0.3292830f * c.g + 0.0433131f * c.b, 0.0690973f * c.r + 0.9195405f * c.g + 0.0113623f * c.b,
+            0.0163914f * c.r + 0.0880133f * c.g + 0.8955953f * c.b};
 }
 inline Tone to_srgb(Tone c) {
-    return {1.2249402f * c.r - 0.2249402f * c.g, -0.0420570f * c.r + 1.0420570f * c.g,
-            -0.0196376f * c.r - 0.0786361f * c.g + 1.0982737f * c.b};
+    return {1.6604909f * c.r - 0.5876409f * c.g - 0.0728499f * c.b, -0.1245504f * c.r + 1.1328998f * c.g - 0.0083494f * c.b,
+            -0.0181507f * c.r - 0.1005789f * c.g + 1.1187296f * c.b};
 }
-// Extended sRGB floats (a Melty colour tuple) <-> extended Display P3.
+// Extended sRGB floats (a Melty colour tuple) <-> extended Rec. 2020.
 inline Tone tone_of_srgb(float r, float g, float b) {
-    Tone p = to_p3({srgb_decode(r), srgb_decode(g), srgb_decode(b)});
+    Tone p = to_wide({srgb_decode(r), srgb_decode(g), srgb_decode(b)});
     return {srgb_encode(p.r), srgb_encode(p.g), srgb_encode(p.b)};
 }
 inline Tone srgb_of_tone(Tone t) {
     Tone s = to_srgb({srgb_decode(t.r), srgb_decode(t.g), srgb_decode(t.b)});
     return {srgb_encode(s.r), srgb_encode(s.g), srgb_encode(s.b)};
 }
-// A packed vertex colour (hdr_color.py: bit 31 says plain sRGB bytes, else P3 on the log curve).
+// A packed vertex colour (hdr_color.py: bit 31 says plain sRGB bytes, else Rec. 2020 on the log curve).
 inline Tone unpack_tone(ImU32 col) {
     float r = (float)(col & 0xFF), g = (float)((col >> 8) & 0xFF), b = (float)((col >> 16) & 0xFF);
     if (col & 0x80000000u) return tone_of_srgb(r / 255.0f, g / 255.0f, b / 255.0f);
