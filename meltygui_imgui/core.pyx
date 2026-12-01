@@ -52,12 +52,13 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         bool active
         void restyle(void* rule, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
+        void reround(void* rule)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
 
 cdef extern from "relative_style.h" namespace "meltygui":
-    ctypedef void (*StyleRule)(void* rule, const float* parent, const float* delta, float* styled)
+    ctypedef void (*StyleRule)(void* rule, int count, const float* parent, const float* delta, float* styled)
     void style_answers(StyleRule rule)
     void style_curve_set(float range, float octaves)
     void style_forget()
@@ -3994,17 +3995,22 @@ def is_frame_active():
 cdef object _style_error = None
 
 
-cdef void _style_answer(void* rule, const float* parent, const float* delta, float* styled) with gil:
-    """rule(parent, delta) for each of three channels (relative_style.h asks once per new pair)."""
+cdef void _style_answer(void* rule, int count, const float* parent, const float* delta, float* styled) with gil:
+    """rule(parent, delta) for each of `count` values: three channels of a colour, four corner
+    radii (relative_style.h asks once per new pair)."""
     global _style_error
     cdef int channel
     try:
-        for channel in range(3):
+        for channel in range(count):
             styled[channel] = (<object>rule)(parent[channel], delta[channel])
     except BaseException as error:
         _style_error = error
 
 style_answers(_style_answer)
+
+
+# Relative styles take a rule for corner radii (DrawCapture.restyle(radius=...)): a host checks for this.
+STYLE_RADIUS = True
 
 
 def set_style_curve(float range, float octaves):
@@ -4027,8 +4033,9 @@ cdef class DrawCapture:
     """
     cdef RetainedCapture* _capture
     cdef object _rule
+    cdef object _radius
 
-    def restyle(self, rule, tint=None, bint portal=False, base=None):
+    def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None):
         """Style the runs from now on with ``rule(parent, delta)``, or leave them as written (None).
 
         While the view draws, an opaque filled rectangle is a level: each channel of its colour is
@@ -4039,10 +4046,18 @@ cdef class DrawCapture:
         level; ``portal`` says the view floats over the view that declares it. ``base``, extended
         sRGB ``(r, g, b)``, is drawn in place of what the view sits on: it is painted behind the
         view, and all the view draws follows it by its written offset.
+
+        ``radius`` is a rule of the same kind for corner radii, in pixels, asked for each corner
+        (top left, top right, bottom right, bottom left): the corners of a level are
+        ``radius(parent, delta)`` of the level it is drawn on, and the rectangle of a mark (an
+        outline, a thin fill) keeps its written offset. None draws corners as written. It takes
+        effect in a view that has a ``rule``.
         """
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         self._rule = rule
+        self._radius = radius
+        self._capture.reround(<void*>radius if radius is not None else NULL)
         if base is None:
             self._capture.rebase(False, 0, 0, 0)
         else:

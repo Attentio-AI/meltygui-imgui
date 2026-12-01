@@ -9,6 +9,9 @@
 //     written offset from the level it is drawn on.
 // A colour is worked on as extended Display P3: P3 primaries, the sRGB curve, no ceiling, so a result
 // above white is packed as an HDR colour and nothing is clamped but black.
+// Corner radii go the same way, with a rule of their own (Style::round): the four radii of a level
+// are what that rule makes of the radii of the level under it and its own offsets from them; a
+// mark's rectangle (an outline, a thin fill) keeps its written offset. Pixels, never under 0.
 //
 // Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
 #include "imgui.h"
@@ -26,11 +29,16 @@ struct Tone {
     float r, g, b;
     bool operator==(const Tone& o) const { return r == o.r && g == o.g && b == o.b; }
 };
-// A fill: where it is, its colour as written and as drawn.
-struct Level { ImVec2 min, max; Tone written, styled; };
+// The radii of a rectangle's corners: top left, top right, bottom right, bottom left.
+struct Radii {
+    float tl, tr, br, bl;
+    bool sharp() const { return tl <= 0.0f && tr <= 0.0f && br <= 0.0f && bl <= 0.0f; }
+};
+// A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; };
 
-// rule(parent, delta) for three channels, answered by the binding (core.pyx).
-typedef void (*StyleRule)(void* rule, const float* parent, const float* delta, float* styled);
+// rule(parent, delta) for `count` values (three channels, four corners), answered by the binding (core.pyx).
+typedef void (*StyleRule)(void* rule, int count, const float* parent, const float* delta, float* styled);
 inline StyleRule& style_rule() { static StyleRule value = nullptr; return value; }
 
 // The host's HDR byte curve (hdr_color.py: Toggles.HDR.vertex_range / vertex_octaves).
@@ -92,11 +100,12 @@ inline ImU32 pack_tone(Tone t, ImU32 like) {
     return alpha | (code(p.b) << 16) | (code(p.g) << 8) | code(p.r);
 }
 
-// What a rule answered: the parent's colour, the offset and the rule, to the styled colour.
+// What a rule answered: the rule, the parent's values and the offsets (three or four, the rest 0).
 struct RuleKey {
-    void* rule; Tone parent, delta;
-    bool operator==(const RuleKey& o) const { return rule == o.rule && parent == o.parent && delta == o.delta; }
+    void* rule; float parent[4], delta[4];
+    bool operator==(const RuleKey& o) const { return memcmp(this, &o, sizeof(RuleKey)) == 0; }
 };
+struct RuleAnswer { float styled[4]; };
 struct RuleHash {
     size_t operator()(const RuleKey& k) const {
         const unsigned char* bytes = (const unsigned char*)&k;
@@ -105,20 +114,39 @@ struct RuleHash {
         return h;
     }
 };
-inline std::unordered_map<RuleKey, Tone, RuleHash>& rule_answers() {
-    static std::unordered_map<RuleKey, Tone, RuleHash> value;
+inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
+    static std::unordered_map<RuleKey, RuleAnswer, RuleHash> value;
     return value;
+}
+// rule(parent[i], offset[i]) for each of `count` values, asked of the binding once per new pair.
+inline void rule_ask(void* rule, int count, const float* parent, const float* offset, float* styled) {
+    RuleKey key;
+    memset(&key, 0, sizeof key);    // the padding and the unused values are hashed
+    key.rule = rule;
+    for (int i = 0; i < count; ++i) { key.parent[i] = parent[i]; key.delta[i] = offset[i]; }
+    auto& answers = rule_answers();
+    auto found = answers.find(key);
+    if (found == answers.end()) {
+        RuleAnswer answer = {};
+        for (int i = 0; i < count; ++i) answer.styled[i] = parent[i] + offset[i];
+        if (style_rule()) style_rule()(rule, count, key.parent, key.delta, answer.styled);
+        if (answers.size() > 65536) answers.clear();
+        found = answers.emplace(key, answer).first;
+    }
+    for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
 }
 
 struct Style {
-    void* rule = nullptr;           // borrowed from the capture that owns this Style
+    void* rule = nullptr;           // the rule of colours, borrowed from the capture that owns this Style
+    void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
 
-    void begin(void* rule_, const Level& ground) {
+    void begin(void* rule_, void* round_, const Level& ground) {
         rule = rule_;
+        round = round_;
         levels.clear();
         levels.push_back(ground);
         busy = false;
@@ -141,32 +169,39 @@ struct Style {
         }
         return 0;
     }
-    // A new level over the one that holds it: its colour is the rule's.
-    Tone add(const ImVec2& a, const ImVec2& c, Tone written) {
-        const Level& below = levels[under(a, c)];
-        RuleKey key;
-        memset(&key, 0, sizeof key);    // the padding is hashed
-        key.rule = rule; key.parent = below.styled;
-        key.delta = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
-        auto& answers = rule_answers();
-        auto found = answers.find(key);
+    // A new level over the one that holds it: its colour and its corners are the rules'.
+    const Level& add(const ImVec2& a, const ImVec2& c, Tone written, Radii corners) {
+        const Level below = levels[under(a, c)];
+        Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         Tone styled;
-        if (found != answers.end()) styled = found->second;
-        else {
-            styled = {key.parent.r + key.delta.r, key.parent.g + key.delta.g, key.parent.b + key.delta.b};
-            if (style_rule()) style_rule()(rule, &key.parent.r, &key.delta.r, &styled.r);
-            // A rule that leaves the colour where it was written leaves it exactly there: what is
-            // drawn on such a fill is not moved at all (mark).
-            if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
-                styled = written;
-            if (answers.size() > 65536) answers.clear();
-            answers[key] = styled;
+        rule_ask(rule, 3, &below.styled.r, &offset.r, &styled.r);
+        // A rule that leaves the colour where it was written leaves it exactly there: what is
+        // drawn on such a fill is not moved at all (mark).
+        if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
+            styled = written;
+        Radii rounded = corners;
+        if (round) {
+            Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
+                          corners.br - below.corners.br, corners.bl - below.corners.bl};
+            rule_ask(round, 4, &below.rounded.tl, &turn.tl, &rounded.tl);
+            rounded = {fmaxf(rounded.tl, 0.0f), fmaxf(rounded.tr, 0.0f), fmaxf(rounded.br, 0.0f), fmaxf(rounded.bl, 0.0f)};
         }
-        levels.push_back({a, c, written, styled});
-        return styled;
+        levels.push_back({a, c, written, styled, corners, rounded});
+        return levels.back();
     }
-    ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col) {
-        return pack_tone(add(a, c, unpack_tone(col)), col);
+    // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
+    ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
+        const Level& level = add(a, c, unpack_tone(col), corners);
+        corners = level.rounded;
+        return pack_tone(level.styled, col);
+    }
+    // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
+    // of the level under it moved.
+    Radii turned(const ImVec2& a, const ImVec2& c, Radii corners) const {
+        if (!round) return corners;
+        const Level& l = levels[under(a, c)];
+        return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
+                fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
     }
     // A colour drawn at `p`: moved by what the level under it moved.
     ImU32 mark(const ImVec2& p, ImU32 col) {
