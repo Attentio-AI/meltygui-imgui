@@ -34,6 +34,7 @@ Index of this file:
 #endif
 
 #include "imgui_internal.h"
+#include "relative_style.h"   // MeltyGUI: the colours of the shapes below are asked of meltygui::style_top()
 // Melty subpixel coordinates: keep layout/input fractional; align text at rasterization.
 #ifdef IMGUI_ENABLE_FREETYPE
 #include "misc/freetype/imgui_freetype.h"
@@ -698,6 +699,9 @@ void ImDrawList::AddPolyline(const ImVec2* points, const int points_count, ImU32
 {
     if (points_count < 2)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+            col = style->mark(points[0], col);
 
     const bool closed = (flags & ImDrawFlags_Closed) != 0;
     const ImVec2 opaque_uv = _Data->TexUvWhitePixel;
@@ -954,6 +958,9 @@ void ImDrawList::AddConvexPolyFilled(const ImVec2* points, const int points_coun
 {
     if (points_count < 3)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+            col = style->mark(points[0], col);
 
     const ImVec2 uv = _Data->TexUvWhitePixel;
 
@@ -1366,6 +1373,17 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
+    // MeltyGUI: an opaque rectangle is a level of the relative style, anything else a mark on one.
+    meltygui::Style* style = meltygui::style_top();
+    if (style && style->busy)
+        style = NULL;
+    if (style)
+    {
+        const bool opaque = (col & 0x7F000000) == 0x7F000000;
+        const bool level = opaque && p_max.x - p_min.x >= meltygui::STYLE_LEAST && p_max.y - p_min.y >= meltygui::STYLE_LEAST;
+        col = level ? style->fill(p_min, p_max, col) : style->mark(p_min, col);
+        style->busy = true;
+    }
     if (rounding <= 0.0f || (flags & ImDrawFlags_RoundCornersMask_) == ImDrawFlags_RoundCornersNone)
     {
         PrimReserve(6, 4);
@@ -1376,6 +1394,8 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         PathRect(p_min, p_max, rounding, flags);
         PathFillConvex(col);
     }
+    if (style)
+        style->busy = false;
 }
 
 // p_min = upper-left, p_max = lower-right
@@ -1383,6 +1403,14 @@ void ImDrawList::AddRectFilledMultiColor(const ImVec2& p_min, const ImVec2& p_ma
 {
     if (((col_upr_left | col_upr_right | col_bot_right | col_bot_left) & IM_COL32_A_MASK) == 0)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+        {
+            col_upr_left = style->mark(p_min, col_upr_left);
+            col_upr_right = style->mark(p_min, col_upr_right);
+            col_bot_right = style->mark(p_min, col_bot_right);
+            col_bot_left = style->mark(p_min, col_bot_left);
+        }
 
     const ImVec2 uv = _Data->TexUvWhitePixel;
     PrimReserve(6, 4);
@@ -1547,6 +1575,9 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
         text_end = text_begin + strlen(text_begin);
     if (text_begin == text_end)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+            col = style->mark(pos, col);
 
     // Pull default font/size from the shared ImDrawListSharedData instance
     if (font == NULL)

@@ -1,0 +1,187 @@
+"""Relative styles of a retained view: fills are levels, everything else keeps its offset."""
+import ctypes
+
+import pytest
+
+import meltygui_imgui as imgui
+
+SDR = 0x80000000
+GROUND = 15             # ImGui's default window background, 0.06, as a byte
+
+
+@pytest.fixture
+def frame():
+    context = imgui.create_context()
+    io = imgui.get_io()
+    io.ini_file_name = None
+    io.display_size = (800, 600)
+    io.fonts.get_tex_data_as_rgba32()
+    imgui.set_style_curve(64.0, 16.0)
+    imgui.forget_styles()
+    imgui.new_frame()
+    imgui.begin('host')
+    held = []
+    try:
+        yield lambda name: held.append(imgui.DrawCapture(name)) or held[-1]
+    finally:
+        for capture in held:
+            capture.close()
+        imgui.end()
+        imgui.render()
+        imgui.destroy_context(context)
+
+
+def colours(capture):
+    """The packed colour of every vertex the capture's own draw list holds."""
+    draw = capture.draw_list
+    return [ctypes.c_uint32.from_address(draw.vtx_buffer_data + at * 20 + 16).value
+            for at in range(draw.vtx_buffer_size)]
+
+
+def grey(packed):
+    assert packed & SDR and packed & 0xFF == packed >> 8 & 0xFF == packed >> 16 & 0xFF
+    return packed & 0xFF
+
+
+def step(parent, delta):
+    return parent + delta + 0.1
+
+
+def test_a_view_without_a_rule_is_drawn_as_written(frame):
+    capture = frame('plain')
+    capture.begin(100, 40)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+    capture.end()
+    assert grey(colours(capture)[0]) == 51
+
+
+def test_fills_are_levels_and_marks_keep_their_offset(frame):
+    capture = frame('levels')
+    capture.restyle(step)
+    capture.begin(100, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))       # 0.14 over the window: 0.06 + 0.14 + 0.1
+    draw.add_rect_filled(10, 10, 60, 30, (0.2, 0.2, 0.2))      # the same colour on it: one step on
+    draw.add_rect_filled(20, 12, 21, 28, (0.6, 0.6, 0.6))      # a caret: a mark on the inner fill
+    draw.add_rect_filled(70, 10, 90, 30, (0.6, 0.6, 0.6, 0.5))  # see-through: a mark on the outer one
+    draw.add_line(12, 12, 50, 12, (0.5, 0.5, 0.5))
+    capture.end()
+    packed = colours(capture)
+    assert grey(packed[0]) == pytest.approx(77, abs=1)         # 0.3
+    assert grey(packed[4]) == pytest.approx(102, abs=1)        # 0.4
+    assert grey(packed[8]) == pytest.approx(204, abs=1)        # 0.6 + 0.2
+    assert grey(packed[12] | 0x7F000000) == pytest.approx(179, abs=1)      # 0.6 + 0.1
+    assert packed[12] >> 24 == 0x80 | 64                       # its alpha as written
+    assert capture.moved
+
+
+def test_text_keeps_its_offset_from_the_fill_under_it(frame):
+    capture = frame('text')
+    capture.restyle(step)
+    capture.begin(200, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 40, (0.2, 0.2, 0.2))
+    draw.add_text(8, 8, (0.5, 0.5, 0.5), 'label')
+    capture.end()
+    assert grey(colours(capture)[-1]) == pytest.approx(153, abs=1)         # 0.5 + 0.1
+
+
+def test_parent_plus_delta_is_the_view_as_written(frame):
+    capture = frame('same')
+    capture.restyle(lambda parent, delta: parent + delta)
+    capture.begin(100, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 100, 40, (0.2, 0.3, 0.9))
+    draw.add_text(8, 8, (0.9, 0.1, 0.5), 'label')
+    capture.end()
+    packed = colours(capture)
+    assert packed[0] == SDR | 0x7F000000 | 230 << 16 | 77 << 8 | 51
+    assert packed[-1] == SDR | 0x7F000000 | 128 << 16 | 26 << 8 | 230
+
+
+def test_nothing_stops_at_white(frame):
+    capture = frame('bright')
+    capture.restyle(lambda parent, delta: parent + delta + 1.0)
+    capture.begin(100, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 100, 40, (0.5, 0.5, 0.5))
+    draw.add_text(8, 8, (0.9, 0.9, 0.9), 'label')
+    capture.end()
+    fill, text = colours(capture)[0], colours(capture)[-1]
+    assert not fill & SDR and not text & SDR                   # both packed on the HDR curve
+    assert text & 0xFF > fill & 0xFF                           # and the text still brighter than its fill
+
+
+def test_a_tint_is_the_first_level(frame):
+    capture = frame('tint')
+    capture.restyle(step, (0.2, 0.2, 0.2))
+    capture.begin(100, 40)
+    imgui.get_window_draw_list().add_text(8, 8, (0.5, 0.5, 0.5), 'label')
+    capture.end()
+    assert capture.tint == pytest.approx((0.3, 0.3, 0.3), abs=0.005)
+    assert grey(colours(capture)[-1]) == pytest.approx(153, abs=1)
+
+
+def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
+    parent, child, popup = frame('parent'), frame('child'), frame('popup')
+    for capture in (parent, child):
+        capture.restyle(step)
+    popup.restyle(step, None, True)
+    parent.begin(200, 100, 0, 0)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.2, 0.2, 0.2))      # 0.3
+    child.begin(50, 20, 10, 10)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))    # on the parent's fill: 0.4
+    child.end()
+    popup.begin(50, 20, 10, 40)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))    # where the parent sits: 0.3
+    popup.end()
+    draw.add_rect_filled(5, 5, 100, 35, (0.2, 0.2, 0.2))       # a box drawn around the child after it: 0.4
+    parent.end()
+    assert grey(colours(child)[0]) == pytest.approx(102, abs=1)
+    assert grey(colours(popup)[0]) == pytest.approx(77, abs=1)
+    # The parent has finished: the child sits on the box, and ran in this frame on another level.
+    assert parent.seat(child, 10, 10) == 2
+    assert parent.seat(child, 10, 10) == 0
+    assert parent.seat(popup, 10, 40) == 0
+    child.begin(50, 20, 10, 10)                                # its next run, alone, is styled on the box
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))
+    child.end()
+    assert grey(colours(child)[0]) == pytest.approx(128, abs=1)            # 0.5
+
+
+def test_a_run_with_the_same_fills_has_not_moved(frame):
+    capture = frame('still')
+    capture.restyle(step)
+    for moved in (True, False):
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        capture.end()
+        assert capture.moved is moved
+
+
+def test_a_rule_is_asked_once_and_what_it_raises_reaches_buffers(frame):
+    asked = []
+
+    def rule(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta
+
+    capture = frame('asked')
+    capture.restyle(rule)
+    for _ in range(3):
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        capture.end()
+    assert len(asked) == 3                                     # three channels, one fill, three runs
+
+    def broken(parent, delta):
+        raise ZeroDivisionError
+
+    capture.restyle(broken)
+    capture.begin(100, 40)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.4, 0.4, 0.4))
+    capture.end()
+    with pytest.raises(ZeroDivisionError):
+        capture.buffers()
+    capture.buffers()

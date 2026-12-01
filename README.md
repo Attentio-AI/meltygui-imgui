@@ -83,6 +83,42 @@ draw_list.add_rect_filled(0, 0, 120, 40, (0.2, 0.24, 0.3))
 draw_list.add_text(8, 12, (1.0, 1.0, 1.0, 0.8), "label")
 ```
 
+
+## Relative styles
+
+From 2.0.7 a retained view can be drawn with relative colours. `DrawCapture.restyle(rule,
+tint=None, portal=False)` sets it for the view's runs from then on; `rule` None leaves
+the view as written. While the view draws, into its own draw list or those of ImGui's
+child windows:
+
+- An opaque filled rectangle is a level. Each channel of its colour is
+  `rule(parent, delta)`: `parent` is the level it is drawn on, as styled, and `delta`
+  its own offset from that level as written. `tint`, the view's own opaque background
+  as extended sRGB `(r, g, b)`, is its first level.
+- Everything else (text, lines, outlines, other shapes, see-through fills) keeps its
+  written offset from the level it is drawn on.
+
+Channels are extended Display P3 (P3 primaries, the sRGB curve, no ceiling). A colour
+that ends outside sRGB is packed on the host's HDR curve, given once with
+`set_style_curve(range, octaves)`. A rule is asked once per pair of parent and offset;
+`forget_styles()` drops the answers when a rule is replaced. What a rule raises is
+raised by `buffers()`.
+
+A view that runs inside its parent sits on the fill of the parent that holds it. A child
+is drawn over everything its parent draws, so once the parent's run has ended
+`parent.seat(child, x, y)` seats the child on the parent's finished levels, and says
+whether the child was styled on another one and is to run again. `moved` says whether a
+run drew other levels than the run before it, and `tint` gives the styled tint back.
+
+```python
+capture.restyle(lambda parent, delta: parent + delta + 0.04, tint=(0.14, 0.15, 0.17))
+capture.begin_view(width, height, x, y, b'view')
+```
+
+The hooks are in `imgui-cpp/imgui_draw.cpp` (`AddRectFilled`, `AddConvexPolyFilled`,
+`AddPolyline`, `AddRectFilledMultiColor`, `AddText`); the state and the colour math in
+`meltygui_imgui/relative_style.h`. With no styled view drawing they cost one test of a
+thread local pointer.
 ## IntelliJ IDEA / PyCharm
 
 The package ships `.pyi` signatures for its native extensions, including the
