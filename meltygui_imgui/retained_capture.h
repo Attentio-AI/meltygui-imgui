@@ -48,12 +48,13 @@ struct RetainedCapture {
     std::string scope_key;
     ImGuiID previous_alive = 0;
     ImGuiID child_active = 0;
-    // The view's relative style (relative_style.h). `rule`, `tinted`, `tint` and `portal` are told
-    // before each run (restyle); a null rule leaves the view as written.
+    // The view's relative style (relative_style.h). `rule`, `tinted`, `tint`, `portal` and `base`
+    // are told before each run (restyle); a null rule leaves the view as written.
     Style style;
     void* rule = nullptr;
-    bool tinted = false, portal = false;
+    bool tinted = false, portal = false, based = false;
     Tone tint = {0, 0, 0};
+    Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
     Level ground = {};          // the level the view sits on, as its parent's run last found it
     ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
     bool grounded = false;
@@ -120,6 +121,12 @@ struct RetainedCapture {
         draw._ResetForNewFrame();
         draw.PushTextureID(io.Fonts->TexID);
         draw.PushClipRect(ImVec2(0, 0), ImVec2(width, height), false);
+        if (styling && based) {
+            // The base itself, behind all the view draws: not a shape of the view, so not styled.
+            style_top() = nullptr;
+            draw.AddRectFilled(ImVec2(0, 0), ImVec2(width, height), pack_tone(base, 0x7F000000u));
+            style_top() = &style;
+        }
         window->DrawList = &draw;
         window->Pos = ImVec2(0, 0);
         window->Size = window->SizeFull = ImVec2(width, height);
@@ -163,7 +170,10 @@ struct RetainedCapture {
                 ground = {ImVec2(0, 0), ImVec2(0, 0), tone, tone};
             }
             grounded = true;
-            style.begin(rule, ground);
+            // A base moves the ground itself: all the view draws follows it by its written offset.
+            Level floor = ground;
+            if (based) floor.styled = base;
+            style.begin(rule, floor);
             if (tinted) style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint);
         }
         style_top() = styling ? &style : nullptr;
@@ -181,6 +191,11 @@ struct RetainedCapture {
     void restyle(void* rule_, bool tinted_, float r, float g, float b, bool portal_) {
         rule = rule_; tinted = tinted_; portal = portal_;
         if (tinted) tint = tone_of_srgb(r, g, b);
+    }
+    // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
+    void rebase(bool based_, float r, float g, float b) {
+        based = based_;
+        if (based) base = tone_of_srgb(r, g, b);
     }
     // Seat `child`, now at (x, y) of this view, on the level this view's finished run has for it: its
     // own ground for one that floats, else the last fill drawn that holds the child. A child is drawn

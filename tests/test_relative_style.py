@@ -122,6 +122,20 @@ def test_a_tint_is_the_first_level(frame):
     assert grey(colours(capture)[-1]) == pytest.approx(153, abs=1)
 
 
+def test_a_base_moves_the_ground_and_all_that_is_drawn_follows(frame):
+    capture = frame('base')
+    capture.restyle(lambda parent, delta: parent + delta, None, False, (0.5, 0.5, 0.5))
+    capture.begin(100, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_text(8, 8, (0.26, 0.26, 0.26), 'label')           # 0.2 over the window's 0.06
+    draw.add_rect_filled(10, 10, 60, 30, (0.16, 0.16, 0.16))   # 0.1 over it
+    capture.end()
+    packed = colours(capture)
+    assert grey(packed[0]) == 128                              # the base, painted behind the view
+    assert grey(packed[4]) == pytest.approx(179, abs=1)        # 0.7
+    assert grey(packed[-1]) == pytest.approx(153, abs=1)       # 0.6
+
+
 def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
     parent, child, popup = frame('parent'), frame('child'), frame('popup')
     for capture in (parent, child):
