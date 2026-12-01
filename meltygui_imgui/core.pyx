@@ -51,6 +51,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         cimgui.ImDrawList draw
         bool active
         void restyle(void* rule, bool tinted, float r, float g, float b, bool portal)
+        void rebase(bool based, float r, float g, float b)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
@@ -4027,7 +4028,7 @@ cdef class DrawCapture:
     cdef RetainedCapture* _capture
     cdef object _rule
 
-    def restyle(self, rule, tint=None, bint portal=False):
+    def restyle(self, rule, tint=None, bint portal=False, base=None):
         """Style the runs from now on with ``rule(parent, delta)``, or leave them as written (None).
 
         While the view draws, an opaque filled rectangle is a level: each channel of its colour is
@@ -4035,11 +4036,17 @@ cdef class DrawCapture:
         its own offset from that level as written. Everything else keeps its written offset from
         the level it is drawn on. Channels are extended Display P3 (the sRGB curve, no ceiling).
         ``tint`` is the view's own opaque background as extended sRGB ``(r, g, b)``, its first
-        level; ``portal`` says the view floats over the view that declares it.
+        level; ``portal`` says the view floats over the view that declares it. ``base``, extended
+        sRGB ``(r, g, b)``, is drawn in place of what the view sits on: it is painted behind the
+        view, and all the view draws follows it by its written offset.
         """
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         self._rule = rule
+        if base is None:
+            self._capture.rebase(False, 0, 0, 0)
+        else:
+            self._capture.rebase(True, base[0], base[1], base[2])
         if tint is None:
             self._capture.restyle(<void*>rule if rule is not None else NULL, False, 0, 0, 0, portal)
         else:

@@ -87,8 +87,9 @@ draw_list.add_text(8, 12, (1.0, 1.0, 1.0, 0.8), "label")
 ## Relative styles
 
 From 2.0.7 a retained view can be drawn with relative colours. `DrawCapture.restyle(rule,
-tint=None, portal=False)` sets it for the view's runs from then on; `rule` None leaves
-the view as written. While the view draws, into its own draw list or those of ImGui's
+tint=None, portal=False, base=None)` sets it for the view's runs from then on; `rule` None
+leaves the view as written. `base`, extended sRGB `(r, g, b)`, is drawn in place of what
+the view sits on: it is painted behind the view, and all the view draws follows it. While the view draws, into its own draw list or those of ImGui's
 child windows:
 
 - An opaque filled rectangle is a level. Each channel of its colour is
