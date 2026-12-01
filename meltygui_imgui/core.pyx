@@ -50,6 +50,16 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         cimgui.ImDrawList* draw_at(int index) except +
         cimgui.ImDrawList draw
         bool active
+        void restyle(void* rule, bool tinted, float r, float g, float b, bool portal)
+        int seat(RetainedCapture& child, float x, float y)
+        bool tint_styled(float* out)
+        bool moved
+
+cdef extern from "relative_style.h" namespace "meltygui":
+    ctypedef void (*StyleRule)(void* rule, const float* parent, const float* delta, float* styled)
+    void style_answers(StyleRule rule)
+    void style_curve_set(float range, float octaves)
+    void style_forget()
 
 from cpython.version cimport PY_MAJOR_VERSION
 
@@ -3978,6 +3988,35 @@ def is_frame_active():
     return frame_active()
 
 
+# What a style rule raised while a shape was drawn: raised again by DrawCapture.buffers, once the
+# capture has ended.
+cdef object _style_error = None
+
+
+cdef void _style_answer(void* rule, const float* parent, const float* delta, float* styled) with gil:
+    """rule(parent, delta) for each of three channels (relative_style.h asks once per new pair)."""
+    global _style_error
+    cdef int channel
+    try:
+        for channel in range(3):
+            styled[channel] = (<object>rule)(parent[channel], delta[channel])
+    except BaseException as error:
+        _style_error = error
+
+style_answers(_style_answer)
+
+
+def set_style_curve(float range, float octaves):
+    """The host's HDR byte curve, for the colours a relative style moves outside [0, 1]
+    (MeltyGUI: Toggles.HDR.vertex_range and vertex_octaves, as hdr_color.pack_color uses them)."""
+    style_curve_set(range, octaves)
+
+
+def forget_styles():
+    """Drop what the style rules answered so far: call when a rule is replaced."""
+    style_forget()
+
+
 cdef class DrawCapture:
     """An owned draw buffer scoped inside the current host ImGui context.
 
@@ -3986,6 +4025,46 @@ cdef class DrawCapture:
     Unfinished child/group/style scopes are unwound before restoring the host.
     """
     cdef RetainedCapture* _capture
+    cdef object _rule
+
+    def restyle(self, rule, tint=None, bint portal=False):
+        """Style the runs from now on with ``rule(parent, delta)``, or leave them as written (None).
+
+        While the view draws, an opaque filled rectangle is a level: each channel of its colour is
+        ``rule(parent, delta)``, with ``parent`` the level it is drawn on (as styled) and ``delta``
+        its own offset from that level as written. Everything else keeps its written offset from
+        the level it is drawn on. Channels are extended Display P3 (the sRGB curve, no ceiling).
+        ``tint`` is the view's own opaque background as extended sRGB ``(r, g, b)``, its first
+        level; ``portal`` says the view floats over the view that declares it.
+        """
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._rule = rule
+        if tint is None:
+            self._capture.restyle(<void*>rule if rule is not None else NULL, False, 0, 0, 0, portal)
+        else:
+            self._capture.restyle(<void*>rule if rule is not None else NULL, True, tint[0], tint[1], tint[2], portal)
+
+    def seat(self, DrawCapture child, float x, float y):
+        """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
+        has for it. 0: the child was styled on that level already. Otherwise its next run is styled
+        on it, and the child is to run again: 1 when it has not run in this frame, 2 when it has."""
+        if self._capture == NULL or child._capture == NULL:
+            return 0
+        return self._capture.seat(deref(child._capture), x, y)
+
+    @property
+    def tint(self):
+        """The view's own background as the last run styled it, extended sRGB ``(r, g, b)``; None without one."""
+        cdef float[3] out
+        if self._capture == NULL or not self._capture.tint_styled(out):
+            return None
+        return out[0], out[1], out[2]
+
+    @property
+    def moved(self):
+        """Whether the last styled run drew other levels than the run before it."""
+        return self._capture != NULL and self._capture.moved
 
     def __cinit__(self, identity=None):
         cdef bytes key
@@ -4035,8 +4114,12 @@ cdef class DrawCapture:
         index_count)``. Valid until this capture begins again or closes."""
         cdef int index
         cdef cimgui.ImDrawList* draw
+        global _style_error
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
+        if _style_error is not None:
+            error, _style_error = _style_error, None
+            raise error
         result = []
         for index in range(self._capture.draw_count()):
             draw = self._capture.draw_at(index)

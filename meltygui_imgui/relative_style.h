@@ -1,0 +1,204 @@
+#pragma once
+// Relative styles: a colour is kept as its offset from the fill it is drawn on.
+//
+// While a Style is on top (style_top, set by a RetainedCapture for the run of its view), ImDrawList
+// asks it for every colour it is about to write (the hooks in imgui_draw.cpp):
+//   - fill(): an opaque filled rectangle is a level. Its colour is what the rule makes of the level
+//     under it and of its own offset from that level as written. What is drawn inside it later sits on it.
+//   - mark(): everything else (text, lines, outlines, other shapes, see-through fills) keeps its
+//     written offset from the level it is drawn on.
+// A colour is worked on as extended Display P3: P3 primaries, the sRGB curve, no ceiling, so a result
+// above white is packed as an HDR colour and nothing is clamped but black.
+//
+// Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
+#include "imgui.h"
+#include <cmath>
+#include <cstring>
+#include <unordered_map>
+#include <vector>
+
+namespace meltygui {
+
+const float STYLE_EDGE = 1.0f;      // pixels a shape may reach past a fill and still be drawn on it
+const float STYLE_LEAST = 4.0f;     // a fill thinner than this is a mark (a caret, a rule), not a level
+
+struct Tone {
+    float r, g, b;
+    bool operator==(const Tone& o) const { return r == o.r && g == o.g && b == o.b; }
+};
+// A fill: where it is, its colour as written and as drawn.
+struct Level { ImVec2 min, max; Tone written, styled; };
+
+// rule(parent, delta) for three channels, answered by the binding (core.pyx).
+typedef void (*StyleRule)(void* rule, const float* parent, const float* delta, float* styled);
+inline StyleRule& style_rule() { static StyleRule value = nullptr; return value; }
+
+// The host's HDR byte curve (hdr_color.py: Toggles.HDR.vertex_range / vertex_octaves).
+struct StyleCurve { float range = 64.0f, octaves = 16.0f; };
+inline StyleCurve& style_curve() { static StyleCurve value; return value; }
+
+inline float srgb_decode(float c) {
+    float s = c < 0.0f ? -1.0f : 1.0f; c = fabsf(c);
+    return s * (c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f));
+}
+inline float srgb_encode(float v) {
+    float s = v < 0.0f ? -1.0f : 1.0f; v = fabsf(v);
+    return s * (v <= 0.0031308f ? v * 12.92f : 1.055f * powf(v, 1.0f / 2.4f) - 0.055f);
+}
+// Linear sRGB <-> linear Display P3 (hdr_color.py: SRGB_TO_P3, P3_TO_SRGB).
+inline Tone to_p3(Tone c) {
+    return {0.8224620f * c.r + 0.1775380f * c.g, 0.0331942f * c.r + 0.9668058f * c.g,
+            0.0170827f * c.r + 0.0723974f * c.g + 0.9105199f * c.b};
+}
+inline Tone to_srgb(Tone c) {
+    return {1.2249402f * c.r - 0.2249402f * c.g, -0.0420570f * c.r + 1.0420570f * c.g,
+            -0.0196376f * c.r - 0.0786361f * c.g + 1.0982737f * c.b};
+}
+// Extended sRGB floats (a Melty colour tuple) <-> extended Display P3.
+inline Tone tone_of_srgb(float r, float g, float b) {
+    Tone p = to_p3({srgb_decode(r), srgb_decode(g), srgb_decode(b)});
+    return {srgb_encode(p.r), srgb_encode(p.g), srgb_encode(p.b)};
+}
+inline Tone srgb_of_tone(Tone t) {
+    Tone s = to_srgb({srgb_decode(t.r), srgb_decode(t.g), srgb_decode(t.b)});
+    return {srgb_encode(s.r), srgb_encode(s.g), srgb_encode(s.b)};
+}
+// A packed vertex colour (hdr_color.py: bit 31 says plain sRGB bytes, else P3 on the log curve).
+inline Tone unpack_tone(ImU32 col) {
+    float r = (float)(col & 0xFF), g = (float)((col >> 8) & 0xFF), b = (float)((col >> 16) & 0xFF);
+    if (col & 0x80000000u) return tone_of_srgb(r / 255.0f, g / 255.0f, b / 255.0f);
+    const StyleCurve& curve = style_curve();
+    auto light = [&](float code) { return code <= 0.0f ? 0.0f : curve.range * exp2f(curve.octaves * ((code - 1.0f) / 254.0f - 1.0f)); };
+    return {srgb_encode(light(r)), srgb_encode(light(g)), srgb_encode(light(b))};
+}
+// Packed again with the alpha bits of `like`: plain bytes when the colour is inside sRGB, else HDR.
+inline ImU32 pack_tone(Tone t, ImU32 like) {
+    ImU32 alpha = like & 0x7F000000u;
+    Tone p = {srgb_decode(t.r > 0.0f ? t.r : 0.0f), srgb_decode(t.g > 0.0f ? t.g : 0.0f), srgb_decode(t.b > 0.0f ? t.b : 0.0f)};
+    Tone s = to_srgb(p);
+    s = {srgb_encode(s.r), srgb_encode(s.g), srgb_encode(s.b)};
+    // As pack_color: a little under zero is noise of the conversion, not a colour outside sRGB.
+    if (s.r >= -0.02f && s.g >= -0.02f && s.b >= -0.02f && s.r <= 1.0f && s.g <= 1.0f && s.b <= 1.0f) {
+        auto byte = [](float c) { return (ImU32)((c > 0.0f ? c : 0.0f) * 255.0f + 0.5f); };
+        return 0x80000000u | alpha | (byte(s.b) << 16) | (byte(s.g) << 8) | byte(s.r);
+    }
+    const StyleCurve& curve = style_curve();
+    auto code = [&](float v) -> ImU32 {
+        if (v <= 0.0f) return 0;
+        if (v > curve.range) v = curve.range;
+        int c = (int)(1.0f + 254.0f * (1.0f + log2f(v / curve.range) / curve.octaves) + 0.5f);
+        return (ImU32)(c < 1 ? 0 : (c > 255 ? 255 : c));
+    };
+    return alpha | (code(p.b) << 16) | (code(p.g) << 8) | code(p.r);
+}
+
+// What a rule answered: the parent's colour, the offset and the rule, to the styled colour.
+struct RuleKey {
+    void* rule; Tone parent, delta;
+    bool operator==(const RuleKey& o) const { return rule == o.rule && parent == o.parent && delta == o.delta; }
+};
+struct RuleHash {
+    size_t operator()(const RuleKey& k) const {
+        const unsigned char* bytes = (const unsigned char*)&k;
+        size_t h = 1469598103934665603ull;
+        for (size_t i = 0; i < sizeof(RuleKey); ++i) h = (h ^ bytes[i]) * 1099511628211ull;
+        return h;
+    }
+};
+inline std::unordered_map<RuleKey, Tone, RuleHash>& rule_answers() {
+    static std::unordered_map<RuleKey, Tone, RuleHash> value;
+    return value;
+}
+
+struct Style {
+    void* rule = nullptr;           // borrowed from the capture that owns this Style
+    std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
+    bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
+    struct Seen { ImU32 col; int under; ImU32 styled; };
+    Seen seen[16];                  // the last colours marked, by colour and level
+
+    void begin(void* rule_, const Level& ground) {
+        rule = rule_;
+        levels.clear();
+        levels.push_back(ground);
+        busy = false;
+        for (auto& s : seen) s.under = -1;
+    }
+    // The last fill drawn that holds the point, or the rectangle. 0: none, the view's own ground.
+    int under(const ImVec2& p) const {
+        for (int i = (int)levels.size() - 1; i > 0; --i) {
+            const Level& l = levels[i];
+            if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x <= l.max.x + STYLE_EDGE && p.y <= l.max.y + STYLE_EDGE)
+                return i;
+        }
+        return 0;
+    }
+    int under(const ImVec2& a, const ImVec2& c) const {
+        for (int i = (int)levels.size() - 1; i > 0; --i) {
+            const Level& l = levels[i];
+            if (a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && c.x <= l.max.x + STYLE_EDGE && c.y <= l.max.y + STYLE_EDGE)
+                return i;
+        }
+        return 0;
+    }
+    // A new level over the one that holds it: its colour is the rule's.
+    Tone add(const ImVec2& a, const ImVec2& c, Tone written) {
+        const Level& below = levels[under(a, c)];
+        RuleKey key;
+        memset(&key, 0, sizeof key);    // the padding is hashed
+        key.rule = rule; key.parent = below.styled;
+        key.delta = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
+        auto& answers = rule_answers();
+        auto found = answers.find(key);
+        Tone styled;
+        if (found != answers.end()) styled = found->second;
+        else {
+            styled = {key.parent.r + key.delta.r, key.parent.g + key.delta.g, key.parent.b + key.delta.b};
+            if (style_rule()) style_rule()(rule, &key.parent.r, &key.delta.r, &styled.r);
+            // A rule that leaves the colour where it was written leaves it exactly there: what is
+            // drawn on such a fill is not moved at all (mark).
+            if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
+                styled = written;
+            if (answers.size() > 65536) answers.clear();
+            answers[key] = styled;
+        }
+        levels.push_back({a, c, written, styled});
+        return styled;
+    }
+    ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col) {
+        return pack_tone(add(a, c, unpack_tone(col)), col);
+    }
+    // A colour drawn at `p`: moved by what the level under it moved.
+    ImU32 mark(const ImVec2& p, ImU32 col) {
+        int at = under(p);
+        const Level& l = levels[at];
+        if (l.written == l.styled) return col;
+        Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)at) & 15];
+        if (s.col == col && s.under == at) return s.styled;
+        Tone t = unpack_tone(col);
+        t = {t.r + l.styled.r - l.written.r, t.g + l.styled.g - l.written.g, t.b + l.styled.b - l.written.b};
+        s.col = col; s.under = at; s.styled = pack_tone(t, col);
+        return s.styled;
+    }
+    // What a second run would have to repeat for the views inside to sit where they sit.
+    size_t shape() const {
+        size_t h = 1469598103934665603ull;
+        for (const Level& l : levels) {
+            const unsigned char* bytes = (const unsigned char*)&l;
+            for (size_t i = 0; i < sizeof(Level); ++i) h = (h ^ bytes[i]) * 1099511628211ull;
+        }
+        return h;
+    }
+};
+
+// What the binding sets: who answers a rule, the host's curve, and a fresh start for the answers.
+inline void style_answers(StyleRule rule) { style_rule() = rule; }
+inline void style_curve_set(float range, float octaves) { style_curve().range = range; style_curve().octaves = octaves; }
+inline void style_forget() { rule_answers().clear(); }
+
+// The Style of the view that is drawing, or null: nothing is styled.
+inline Style*& style_top() {
+    static thread_local Style* value = nullptr;
+    return value;
+}
+}

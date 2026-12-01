@@ -1,6 +1,7 @@
 #pragma once
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "relative_style.h"
 #include <stdexcept>
 #include <vector>
 #include <memory>
@@ -47,6 +48,19 @@ struct RetainedCapture {
     std::string scope_key;
     ImGuiID previous_alive = 0;
     ImGuiID child_active = 0;
+    // The view's relative style (relative_style.h). `rule`, `tinted`, `tint` and `portal` are told
+    // before each run (restyle); a null rule leaves the view as written.
+    Style style;
+    void* rule = nullptr;
+    bool tinted = false, portal = false;
+    Tone tint = {0, 0, 0};
+    Level ground = {};          // the level the view sits on, as its parent's run last found it
+    ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
+    bool grounded = false;
+    bool styling = false;       // this run is styled
+    Style* style_above = nullptr;
+    size_t shape = 0;           // Style::shape of the last styled run
+    bool moved = false;         // that run's levels were not the ones of the run before
 
     RetainedCapture(const char* key) : context(ImGui::GetCurrentContext()), draw(ImGui::GetDrawListSharedData()), scope_key(key) {
         if (!context) throw std::runtime_error("DrawCapture requires the host ImGui context");
@@ -80,6 +94,7 @@ struct RetainedCapture {
         tab_at_begin = context->CurrentTabBar;
         child_draw_count = 0;
         handled_children.clear();
+        style_begin(delta, width, height);
         hover_children(shifted(context->IO.MousePos, parent_origin));
         renew_children();
         previous_alive = context->ActiveIdIsAlive;
@@ -127,6 +142,64 @@ struct RetainedCapture {
         ImGui::PushID(scope_key.c_str());
         capture_top() = this;
         active = true;
+    }
+    // The view's style for this run. A view sits where its parent's last finished run seated it (seat).
+    // In its first run that is not known yet: it takes the fill of its running parent that holds it,
+    // of those drawn so far (a popup or floating window: where the parent sits), and a view with no
+    // styled parent the window's background.
+    void style_begin(ImVec2 place, float width, float height) {
+        style_above = style_top();
+        styling = rule != nullptr;
+        if (styling) {
+            sized = ImVec2(width, height >= 8192.0f ? 1.0f : height);
+            RetainedCapture* above = parent && parent->styling ? parent : nullptr;
+            if (above && portal) ground = above->style.levels[0];
+            else if (above && !grounded) {
+                const Style& held = above->style;
+                ground = held.levels[held.under(place, ImVec2(place.x + sized.x, place.y + sized.y))];
+            } else if (!grounded) {
+                ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+                Tone tone = tone_of_srgb(back.x, back.y, back.z);
+                ground = {ImVec2(0, 0), ImVec2(0, 0), tone, tone};
+            }
+            grounded = true;
+            style.begin(rule, ground);
+            if (tinted) style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint);
+        }
+        style_top() = styling ? &style : nullptr;
+    }
+    void style_end() {
+        style_top() = style_above;
+        if (styling) {
+            size_t now = style.shape();
+            moved = now != shape;
+            shape = now;
+        }
+    }
+    // What the next run is styled with: the rule (borrowed, null for none), the view's own opaque
+    // background as an extended sRGB colour, and whether the view floats over its parent.
+    void restyle(void* rule_, bool tinted_, float r, float g, float b, bool portal_) {
+        rule = rule_; tinted = tinted_; portal = portal_;
+        if (tinted) tint = tone_of_srgb(r, g, b);
+    }
+    // Seat `child`, now at (x, y) of this view, on the level this view's finished run has for it: its
+    // own ground for one that floats, else the last fill drawn that holds the child. A child is drawn
+    // over everything its parent draws, so this is known only once the parent has finished.
+    // 0: the child was styled on that level. 1: it was not, and has not run in this frame.
+    // 2: it was not, and has run in this frame.
+    int seat(RetainedCapture& child, float x, float y) const {
+        if (!child.grounded || style.levels.empty()) return 0;
+        const Level& l = style.levels[child.portal ? 0 : style.under(ImVec2(x, y), ImVec2(x + child.sized.x, y + child.sized.y))];
+        if (l.written == child.ground.written && l.styled == child.ground.styled) return 0;
+        child.ground = l;
+        return child.begun_frame == context->FrameCount ? 2 : 1;
+    }
+    // The view's own background as styled, in extended sRGB. False without one.
+    bool tint_styled(float* out) const {
+        if (!styling || !tinted || style.levels.size() < 2) return false;
+        Tone s = srgb_of_tone(style.levels[1].styled);
+        out[0] = s.r; out[1] = s.g; out[2] = s.b;
+        return true;
     }
     // One retained view in a single call: the capture scope, the view's ID
     // scope and the group that measures its content.
@@ -270,6 +343,7 @@ struct RetainedCapture {
         window->ClipRect = clip; window->ContentRegionRect = content_region;
         capture_top() = parent;
         active = false;
+        style_end();
     }
 };
 }
