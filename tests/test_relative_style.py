@@ -266,3 +266,34 @@ def test_the_rules_of_a_run_can_be_replaced_while_it_draws(frame):
     imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
     plain.end()
     assert grey(colours(plain)[0]) == 51
+
+
+def test_a_rule_that_reads_outside_itself_is_asked_again(frame):
+    step, calls = [0.1], []
+
+    def rule(parent, delta):
+        calls.append(parent)
+        return parent + delta + step[0]
+
+    capture = frame('live')
+    capture.restyle(rule)
+
+    def draw():
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        capture.end()
+        return grey(colours(capture)[0])
+
+    assert draw() == 76
+    assert not imgui.style_changed(rule)                # the same answers: they are kept
+    step[0] = 0.2
+    assert draw() == 76                                 # not asked, so the answer of before
+    asked = len(calls)
+    assert not imgui.style_changed(rule)                # once a frame, and this frame has asked
+    assert len(calls) == asked
+    imgui.end()
+    imgui.render()
+    imgui.new_frame()
+    imgui.begin('host')
+    assert imgui.style_changed(rule) and draw() == 102  # another answer now: dropped, and asked as it draws
+    assert not imgui.style_changed(lambda parent, delta: parent)    # a rule that was never asked

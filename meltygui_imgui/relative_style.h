@@ -100,9 +100,9 @@ inline ImU32 pack_tone(Tone t, ImU32 like) {
     return alpha | (code(p.b) << 16) | (code(p.g) << 8) | code(p.r);
 }
 
-// What a rule answered: the rule, the parent's values and the offsets (three or four, the rest 0).
+// What a rule answered: the rule, how many values, the parent's values and the offsets (the rest 0).
 struct RuleKey {
-    void* rule; float parent[4], delta[4];
+    void* rule; int count; float parent[4], delta[4];
     bool operator==(const RuleKey& o) const { return memcmp(this, &o, sizeof(RuleKey)) == 0; }
 };
 struct RuleAnswer { float styled[4]; };
@@ -118,11 +118,18 @@ inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
     static std::unordered_map<RuleKey, RuleAnswer, RuleHash> value;
     return value;
 }
+// What each rule was asked, to ask it again (style_recheck), and the frame that was last done in.
+struct RuleAsked { std::vector<RuleKey> keys; int checked = -1; };
+inline std::unordered_map<void*, RuleAsked>& rule_asked() {
+    static std::unordered_map<void*, RuleAsked> value;
+    return value;
+}
 // rule(parent[i], offset[i]) for each of `count` values, asked of the binding once per new pair.
 inline void rule_ask(void* rule, int count, const float* parent, const float* offset, float* styled) {
     RuleKey key;
     memset(&key, 0, sizeof key);    // the padding and the unused values are hashed
     key.rule = rule;
+    key.count = count;
     for (int i = 0; i < count; ++i) { key.parent[i] = parent[i]; key.delta[i] = offset[i]; }
     auto& answers = rule_answers();
     auto found = answers.find(key);
@@ -130,8 +137,9 @@ inline void rule_ask(void* rule, int count, const float* parent, const float* of
         RuleAnswer answer = {};
         for (int i = 0; i < count; ++i) answer.styled[i] = parent[i] + offset[i];
         if (style_rule()) style_rule()(rule, count, key.parent, key.delta, answer.styled);
-        if (answers.size() > 65536) answers.clear();
+        if (answers.size() > 65536) { answers.clear(); rule_asked().clear(); }
         found = answers.emplace(key, answer).first;
+        rule_asked()[rule].keys.push_back(key);
     }
     for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
 }
@@ -229,7 +237,29 @@ struct Style {
 // What the binding sets: who answers a rule, the host's curve, and a fresh start for the answers.
 inline void style_answers(StyleRule rule) { style_rule() = rule; }
 inline void style_curve_set(float range, float octaves) { style_curve().range = range; style_curve().octaves = octaves; }
-inline void style_forget() { rule_answers().clear(); }
+inline void style_forget() { rule_answers().clear(); rule_asked().clear(); }
+// Ask `rule` again for all it has answered, once a frame: a rule may read what is outside it. True
+// when an answer is another one now; its answers are dropped then, and it is asked as shapes are drawn.
+inline bool style_recheck(void* rule, int frame) {
+    auto asked = rule_asked().find(rule);
+    if (asked == rule_asked().end() || asked->second.checked == frame || !style_rule()) return false;
+    asked->second.checked = frame;
+    auto& answers = rule_answers();
+    bool changed = false;
+    for (const RuleKey& key : asked->second.keys) {
+        auto found = answers.find(key);
+        if (found == answers.end()) continue;
+        float now[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        for (int i = 0; i < key.count; ++i) now[i] = key.parent[i] + key.delta[i];
+        style_rule()(rule, key.count, key.parent, key.delta, now);
+        if (memcmp(now, found->second.styled, sizeof(float) * key.count) != 0) { changed = true; break; }
+    }
+    if (changed) {
+        for (const RuleKey& key : asked->second.keys) answers.erase(key);
+        rule_asked().erase(asked);
+    }
+    return changed;
+}
 
 // The Style of the view that is drawing, or null: nothing is styled.
 inline Style*& style_top() {

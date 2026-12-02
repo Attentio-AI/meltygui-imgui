@@ -118,6 +118,11 @@ began with, and the levels drawn so far stay. A host uses it for a style that ho
 a part of a view's body. The next run begins with the rules of `restyle` again; a run
 that is not styled ignores it. `STYLE_RULES` says the binding has it.
 
+From 2.0.10 a rule may read what is outside it: `style_changed(rule)` asks the rule again
+for all it has answered, at most once a frame, and is True when an answer is another one
+now. The rule's answers are dropped then; the host runs again the views that were drawn
+with the old ones.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says
