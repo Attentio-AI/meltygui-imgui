@@ -63,6 +63,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_answers(StyleRule rule)
     void style_curve_set(float range, float octaves)
     void style_forget()
+    bool style_recheck(void* rule, int frame)
 
 from cpython.version cimport PY_MAJOR_VERSION
 
@@ -4025,6 +4026,13 @@ def set_style_curve(float range, float octaves):
 def forget_styles():
     """Drop what the style rules answered so far: call when a rule is replaced."""
     style_forget()
+
+
+def style_changed(rule):
+    """Ask ``rule`` again for all it has answered, at most once a frame: True when an answer is
+    another one now, for a rule that reads what is outside it. Its answers are dropped then, so the
+    shapes drawn from here on ask it again; the host runs the views that were drawn with the old ones."""
+    return style_recheck(<void*>rule, cimgui.GetFrameCount())
 
 
 cdef class DrawCapture:
