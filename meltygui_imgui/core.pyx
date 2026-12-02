@@ -53,6 +53,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void restyle(void* rule, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule)
+        void rules(void* rule, void* round)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
@@ -4011,6 +4012,8 @@ style_answers(_style_answer)
 
 # Relative styles take a rule for corner radii (DrawCapture.restyle(radius=...)): a host checks for this.
 STYLE_RADIUS = True
+# A run's rules can be replaced while it draws (DrawCapture.rules): a host checks for this.
+STYLE_RULES = True
 
 
 def set_style_curve(float range, float octaves):
@@ -4034,6 +4037,7 @@ cdef class DrawCapture:
     cdef RetainedCapture* _capture
     cdef object _rule
     cdef object _radius
+    cdef object _now
 
     def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None):
         """Style the runs from now on with ``rule(parent, delta)``, or leave them as written (None).
@@ -4066,6 +4070,18 @@ cdef class DrawCapture:
             self._capture.restyle(<void*>rule if rule is not None else NULL, False, 0, 0, 0, portal)
         else:
             self._capture.restyle(<void*>rule if rule is not None else NULL, True, tint[0], tint[1], tint[2], portal)
+
+    def rules(self, rule, radius=None):
+        """Style what the running view draws from here on with ``rule`` and ``radius`` (as
+        ``restyle`` takes them; None draws corners as written), in place of the rules its run began
+        with: a style pushed or popped inside the view's body. The levels drawn so far stay. Nothing
+        happens in a run that is not styled; the next run begins with the rules of ``restyle``."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        if rule is None:
+            raise TypeError('rules takes a rule of (parent, delta)')
+        self._now = rule, radius
+        self._capture.rules(<void*>rule, <void*>radius if radius is not None else NULL)
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run

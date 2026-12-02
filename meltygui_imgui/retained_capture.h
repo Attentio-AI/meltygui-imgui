@@ -201,6 +201,14 @@ struct RetainedCapture {
     }
     // The rule of corner radii from the next run on (borrowed), or null: corners as written.
     void reround(void* rule_) { round = rule_; }
+    // The rules of the shapes drawn from here on in the run that is drawing (both borrowed; a null
+    // `round_` draws corners as written): a style pushed or popped inside the view's body. The next
+    // run begins with the rules of restyle and reround again.
+    void rules(void* rule_, void* round_) {
+        if (!styling || !rule_) return;
+        style.rule = rule_;
+        style.round = round_;
+    }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
         based = based_;
