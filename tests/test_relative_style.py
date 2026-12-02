@@ -243,3 +243,26 @@ def test_a_rule_is_asked_once_and_what_it_raises_reaches_buffers(frame):
     with pytest.raises(ZeroDivisionError):
         capture.buffers()
     capture.buffers()
+
+
+def test_the_rules_of_a_run_can_be_replaced_while_it_draws(frame):
+    capture = frame('pushed')
+    capture.restyle(lambda parent, delta: parent + delta)
+    for run in range(2):                                                    # each run begins with restyle's rules
+        capture.begin(200, 40)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 40, 40, (0.2, 0.2, 0.2))
+        capture.rules(step)                                                 # a style pushed in the body
+        draw.add_rect_filled(50, 0, 90, 40, (0.2, 0.2, 0.2))
+        capture.rules(lambda parent, delta: parent + delta, lambda parent, delta: 0.0)
+        draw.add_rect_filled(100, 0, 140, 40, (0.2, 0.2, 0.2), 8.0)
+        capture.end()
+        drawn = colours(capture)
+        assert len(drawn) == 12                                             # the last one squared: 4 vertices
+        assert [grey(drawn[at]) for at in (0, 4, 8)] == [51, 76, 51]
+    plain = frame('plain')
+    plain.begin(100, 40)
+    plain.rules(step)                                                       # no styled run: nothing happens
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+    plain.end()
+    assert grey(colours(plain)[0]) == 51

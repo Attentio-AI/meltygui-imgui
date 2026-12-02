@@ -112,6 +112,12 @@ written offsets from them. An outline or a thin fill keeps its written offset fr
 corners of the fill under it, so it follows that fill's shape. Each corner is drawn with
 its own radius.
 
+From 2.0.9 the rules of a run can be replaced while it draws: `capture.rules(rule,
+radius=None)` styles what the view draws from there on, in place of the rules its run
+began with, and the levels drawn so far stay. A host uses it for a style that holds for
+a part of a view's body. The next run begins with the rules of `restyle` again; a run
+that is not styled ignores it. `STYLE_RULES` says the binding has it.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says
