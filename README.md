@@ -123,6 +123,10 @@ for all it has answered, at most once a frame, and is True when an answer is ano
 now. The rule's answers are dropped then; the host runs again the views that were drawn
 with the old ones.
 
+From 2.0.11 one rule's answers can be dropped: `forget_style(address)`, with the rule's
+`id`. Answers are kept by that address, so a host that frees a rule calls it before
+another rule can be given the address.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says

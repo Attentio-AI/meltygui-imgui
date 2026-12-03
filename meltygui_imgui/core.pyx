@@ -63,6 +63,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_answers(StyleRule rule)
     void style_curve_set(float range, float octaves)
     void style_forget()
+    void style_forget_rule(void* rule)
     bool style_recheck(void* rule, int frame)
 
 from cpython.version cimport PY_MAJOR_VERSION
@@ -4026,6 +4027,12 @@ def set_style_curve(float range, float octaves):
 def forget_styles():
     """Drop what the style rules answered so far: call when a rule is replaced."""
     style_forget()
+
+
+def forget_style(size_t address):
+    """Drop what the rule at ``address`` (its ``id``) answered: call when the rule is freed, since
+    answers are kept by that address and another rule may be given it."""
+    style_forget_rule(<void*>address)
 
 
 def style_changed(rule):
