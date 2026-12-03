@@ -109,8 +109,8 @@ def test_a_rule_is_asked_for_each_side_with_the_margin_around(frame):
     assert outer == (4, 4)                      # 2 around the view, 2 around its items
     assert inner == (2 + 4, 2 + 4)              # 4 of its own: 2 of them the flow gave, and 4 around its items
     assert asked == [0.0] * 4 + [2.0] * 4       # four sides, once per margin around
-    with pytest.raises(TypeError, match='depth'):
-        parent.remargin(lambda depth: 1.0)
+    with pytest.raises(TypeError, match='width'):
+        parent.remargin(lambda width: 1.0)
     with pytest.raises(TypeError, match='four sides'):
         parent.remargin((1.0, 2.0))
 

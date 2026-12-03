@@ -4018,6 +4018,11 @@ cdef tuple _style_names = tuple([style_argument_name(_at).decode() for _at in ra
 # The shape (relative_style.h) of a rule written as (parent, delta), and of any callable whose
 # signature is not read: one hex digit per argument, its place in `_style_names` plus one.
 cdef int _STYLE_PAIR = 0x21
+# What a margin rule is asked for, as its `kind` names it (relative_style.h: STYLE_VIEW ...).
+cdef tuple _style_kinds = ('view', 'box', 'rect', 'line')
+cdef int _STYLE_KIND = _style_names.index('kind')
+# A rule's None, as relative_style.h reads it: no margin and no level of it, a colour or a corner as written.
+cdef float _STYLE_NONE = float('nan')
 # The code of a rule (with how many defaults it has, when it has any) -> its shape.
 cdef dict _style_shapes = {}
 
@@ -4055,19 +4060,21 @@ cdef void _style_answer(void* rule, int shape, int count, const float* given, fl
     the arguments of its `shape`: `given` holds four floats per argument (relative_style.h asks
     once per new set)."""
     global _style_error
-    cdef int channel, places
+    cdef int channel, places, place
     try:
-        if shape == _STYLE_PAIR:
-            for channel in range(count):
-                styled[channel] = (<object>rule)(given[channel], given[4 + channel])
-        else:
-            for channel in range(count):
+        for channel in range(count):
+            if shape == _STYLE_PAIR:
+                answer = (<object>rule)(given[channel], given[4 + channel])
+            else:
                 arguments = []
                 places = shape
                 while places:
-                    arguments.append(given[((places & 15) - 1) * 4 + channel])
+                    place = (places & 15) - 1
+                    arguments.append(_style_kinds[<int>given[place * 4 + channel]] if place == _STYLE_KIND
+                                     else given[place * 4 + channel])
                     places >>= 4
-                styled[channel] = (<object>rule)(*arguments)
+                answer = (<object>rule)(*arguments)
+            styled[channel] = _STYLE_NONE if answer is None else answer
     except BaseException as error:
         _style_error = error
 
@@ -4136,6 +4143,7 @@ cdef class DrawCapture:
     cdef object _now
     cdef object _margin
     cdef object _margin_now
+    cdef object _asked      # the margin rules told since the run began: its fills ask them as it ends (cascade)
     cdef DrawCapture _above
 
     cdef _sides(self, margin, bint running, bint scrolls=False):
@@ -4148,6 +4156,9 @@ cdef class DrawCapture:
         if callable(margin):
             shape = _shape(margin)
             rule = <void*>margin
+            if self._asked is None:
+                self._asked = []
+            self._asked.append(margin)
         elif margin is not None:
             if len(margin) != 4:
                 raise TypeError('a margin is a rule or four sides: left, top, right, bottom')
@@ -4303,6 +4314,7 @@ cdef class DrawCapture:
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         self._capture.begin(width, height, x, y)
+        self._asked = None      # a begin that is refused leaves the run that is drawing its rules
 
     def end(self):
         if self._capture == NULL:
@@ -4320,6 +4332,7 @@ cdef class DrawCapture:
             link._capture.above = link._above._capture if link._above is not None else NULL
             link = link._above
         self._capture.begin_view(width, height, x, y, label)
+        self._asked = None
 
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.

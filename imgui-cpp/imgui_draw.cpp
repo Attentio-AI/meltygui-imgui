@@ -1419,6 +1419,7 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         {
             col = style->mark(p_min, col);
             corners = style->turned(p_min, p_max, corners);
+            style->line(p_min, p_max);
         }
         style->busy = true;
         if (style->round)
