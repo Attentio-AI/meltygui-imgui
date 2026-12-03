@@ -55,13 +55,18 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule, int shape)
         void rules(void* rule, int shape, void* round, int round_shape)
-        void remargin(void* rule, int shape, float l, float t, float r, float b, bool on) except +
+        void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
         bool paint(float r, float g, float b, float a, bool wide, bool tall)
         void surround(const RetainedCapture& above)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
+        bool cascaded
+        float grown
+        RetainedCapture* above
+        void remap(float* x, float* y, float* wide)
+        bool unmap(cimgui.ImVec2& p)
 
 cdef extern from "relative_style.h" namespace "meltygui":
     ctypedef void (*StyleRule)(void* rule, int shape, int count, const float* given, float* styled)
@@ -71,6 +76,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_curve_set(float range, float octaves)
     void style_forget()
     void style_forget_rule(void* rule)
+    void style_own_set(bool own)
     bool style_recheck(void* rule, int shape, int frame)
 
 from cpython.version cimport PY_MAJOR_VERSION
@@ -944,6 +950,7 @@ cdef class _DrawList(object):
                 ImDrawFlags flags = 0
             )
         """
+        style_own_set(True)        # written by the view's code: under a margin it may be a container
         self._ptr.AddRectFilled(
             _cast_args_ImVec2(upper_left_x, upper_left_y),
             _cast_args_ImVec2(lower_right_x, lower_right_y),
@@ -951,6 +958,7 @@ cdef class _DrawList(object):
             rounding,
             flags
         )
+        style_own_set(False)
 
     def add_rect_filled_multicolor(
             self,
@@ -4072,6 +4080,8 @@ STYLE_RADIUS = True
 STYLE_RULES = True
 # A view takes a margin (DrawCapture.remargin, margins, paint): a host checks for this.
 STYLE_MARGIN = True
+# The fills a view writes take the margin too (DrawCapture.remap, unmap, grown, cascaded).
+STYLE_CASCADE = True
 
 
 def style_arguments(rule=None):
@@ -4126,8 +4136,9 @@ cdef class DrawCapture:
     cdef object _now
     cdef object _margin
     cdef object _margin_now
+    cdef DrawCapture _above
 
-    cdef _sides(self, margin, bint running):
+    cdef _sides(self, margin, bint running, bint scrolls=False):
         """Tell the capture a margin: None, four sides, or a rule asked for each side."""
         cdef void* rule = NULL
         cdef int shape = 0
@@ -4146,15 +4157,21 @@ cdef class DrawCapture:
             self._capture.margins(rule, shape, left, top, right, bottom, margin is not None)
         else:
             self._margin = margin
-            self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None)
+            self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls)
 
-    def remargin(self, margin=None):
+    def remargin(self, margin=None, bint scrolls=False):
         """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
         bottom)`` in pixels, or a rule asked for each side, with ``parent`` the margin of the view
         this one runs in. A margin is around the view and around each item its body lays out: a
         view that wraps measures that much larger, one called in the flow of a margin keeps what
-        the flow gave it."""
-        self._sides(margin, False)
+        the flow gave it.
+
+        A fill the view's code writes takes the margin too when it holds an item (a widget, a view
+        called on it): it is a container, inset from the fill it sits on, with ``parent`` that
+        fill's margin, and what is drawn on it moves with it (``cascaded``). That needs room: in a
+        view of a fixed height the containers stay as written when they would reach past it,
+        unless the view ``scrolls``."""
+        self._sides(margin, False, scrolls)
 
     def margins(self, margin=None):
         """The margin around the items laid out from here on in the run that is drawing (as
@@ -4166,8 +4183,37 @@ cdef class DrawCapture:
         """Tell the capture the view it is called in, before a run that may be of this view alone:
         a margin rule is asked with that view's margin as it is now, not as this view's last run
         inside it found it."""
+        self._above = above
         if self._capture != NULL and above._capture != NULL:
             self._capture.surround(deref(above._capture))
+
+    @property
+    def cascaded(self):
+        """Whether the last finished run drew containers: fills the view's code wrote under a
+        margin that hold an item. They are inset and what is drawn on them is moved, so a layout
+        position is drawn elsewhere (``remap``, ``unmap``)."""
+        return self._capture != NULL and self._capture.cascaded
+
+    @property
+    def grown(self):
+        """How many pixels taller the margins of its containers made what the last run drew."""
+        return self._capture.grown if self._capture != NULL else 0.0
+
+    def remap(self, float x, float y, float width, float height):
+        """Where a rectangle of the view's layout is drawn, ``(x, y, width, height)``: moved with
+        the fill it begins on, and no wider than that container. For a view the host places by
+        position."""
+        if self._capture != NULL:
+            self._capture.remap(&x, &y, &width)
+        return x, y, width, height
+
+    def unmap(self, float x, float y):
+        """The point of the view's layout that is drawn at ``(x, y)``, for the pointer. None over
+        the margin of a container: nothing is there."""
+        cdef cimgui.ImVec2 point = _cast_args_ImVec2(x, y)
+        if self._capture != NULL and not self._capture.unmap(point):
+            return None
+        return point.x, point.y
 
     def paint(self, colour, bint wide, bint tall):
         """Draw the view's own background, extended sRGB ``(r, g, b, a)``, inside its margin, once
@@ -4266,8 +4312,13 @@ cdef class DrawCapture:
     def begin_view(self, float width, float height, float x, float y, bytes label):
         """begin() plus the view's ID scope (push_id of ``label``) and the group
         that measures its content, in one call."""
+        cdef DrawCapture link = self
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
+        # The views it is called in (surround), for a run alone: its pointer is read through them.
+        while link is not None and link._capture != NULL:
+            link._capture.above = link._above._capture if link._above is not None else NULL
+            link = link._above
         self._capture.begin_view(width, height, x, y, label)
 
     def end_view(self, bint end_if_idle):
