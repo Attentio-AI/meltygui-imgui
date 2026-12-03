@@ -238,6 +238,13 @@ struct Style {
 inline void style_answers(StyleRule rule) { style_rule() = rule; }
 inline void style_curve_set(float range, float octaves) { style_curve().range = range; style_curve().octaves = octaves; }
 inline void style_forget() { rule_answers().clear(); rule_asked().clear(); }
+// Drop what one rule answered: the host freed it, and its address may be the next rule's.
+inline void style_forget_rule(void* rule) {
+    auto asked = rule_asked().find(rule);
+    if (asked == rule_asked().end()) return;
+    for (const RuleKey& key : asked->second.keys) rule_answers().erase(key);
+    rule_asked().erase(asked);
+}
 // Ask `rule` again for all it has answered, once a frame: a rule may read what is outside it. True
 // when an answer is another one now; its answers are dropped then, and it is asked as shapes are drawn.
 inline bool style_recheck(void* rule, int frame) {

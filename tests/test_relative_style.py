@@ -297,3 +297,34 @@ def test_a_rule_that_reads_outside_itself_is_asked_again(frame):
     imgui.begin('host')
     assert imgui.style_changed(rule) and draw() == 102  # another answer now: dropped, and asked as it draws
     assert not imgui.style_changed(lambda parent, delta: parent)    # a rule that was never asked
+
+
+def test_a_rule_that_is_gone_takes_its_answers_with_it(frame):
+    calls = {'gone': 0, 'stays': 0}
+
+    def gone(parent, delta):
+        calls['gone'] += 1
+        return parent + delta + 0.1
+
+    def stays(parent, delta):
+        calls['stays'] += 1
+        return parent + delta + 0.1
+
+    captures = {}
+    for rule in (gone, stays):
+        captures[rule] = frame(rule.__name__)
+        captures[rule].restyle(rule)
+
+    def draw(rule):
+        captures[rule].begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        captures[rule].end()
+        return grey(colours(captures[rule])[0])
+
+    assert draw(gone) == 76 and draw(stays) == 76
+    asked = dict(calls)
+    assert draw(gone) == 76 and draw(stays) == 76 and calls == asked    # answered once, then kept
+    imgui.forget_style(id(gone))                        # the host: that rule was freed
+    assert draw(gone) == 76 and calls['gone'] == 2 * asked['gone']      # its address is asked as a new rule
+    assert draw(stays) == 76 and calls['stays'] == asked['stays']       # the others keep their answers
+    imgui.forget_style(id(calls))                       # an address that was never a rule
