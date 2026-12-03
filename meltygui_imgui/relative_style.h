@@ -37,8 +37,41 @@ struct Radii {
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; };
 
-// rule(parent, delta) for `count` values (three channels, four corners), answered by the binding (core.pyx).
-typedef void (*StyleRule)(void* rule, int count, const float* parent, const float* delta, float* styled);
+// The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
+// corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
+// other is one line here, with `value` a float read from `s`, the Style of the view that draws:
+//     X(depth, (float)s.levels.size())
+// A rule is given the ones its signature names (core.pyx: style_arguments), and only those tell
+// its answers apart. They travel as the rule's shape: one hex digit per argument it names, in the
+// order it names them, each the argument's place here plus one (so at most 15 here, 7 in a rule).
+#define STYLE_ARGUMENTS(X) \
+    X(parent, 0.0f) \
+    X(delta, 0.0f)
+#define X(name, value) STYLE_##name,
+enum { STYLE_ARGUMENTS(X) STYLE_ARGUMENT_COUNT };
+#undef X
+static_assert(STYLE_ARGUMENT_COUNT <= 15, "a shape holds an argument's place in one hex digit");
+const int STYLE_PER_VALUE = 1 << STYLE_parent | 1 << STYLE_delta;
+// One bit per argument a shape names.
+inline int style_mask(int shape) {
+    int mask = 0;
+    for (; shape; shape >>= 4) mask |= 1 << ((shape & 15) - 1);
+    return mask;
+}
+inline int style_argument_count() { return STYLE_ARGUMENT_COUNT; }
+inline const char* style_argument_name(int at) {
+#define X(name, value) #name,
+    static const char* const names[] = {STYLE_ARGUMENTS(X)};
+#undef X
+    return names[at];
+}
+struct Style;
+// The arguments of `mask` that are read from the view that draws, for each of `count` values.
+inline void style_context(const Style& s, int mask, int count, float (*given)[4]);
+
+// A rule for `count` values (three channels, four corners), answered by the binding (core.pyx):
+// `given` is four floats per argument, in the order of STYLE_ARGUMENTS; `shape` says which to pass.
+typedef void (*StyleRule)(void* rule, int shape, int count, const float* given, float* styled);
 inline StyleRule& style_rule() { static StyleRule value = nullptr; return value; }
 
 // The host's HDR byte curve (hdr_color.py: Toggles.HDR.vertex_range / vertex_octaves).
@@ -100,9 +133,9 @@ inline ImU32 pack_tone(Tone t, ImU32 like) {
     return alpha | (code(p.b) << 16) | (code(p.g) << 8) | code(p.r);
 }
 
-// What a rule answered: the rule, how many values, the parent's values and the offsets (the rest 0).
+// What a rule answered: the rule, how many values, and the arguments it names (the rest 0).
 struct RuleKey {
-    void* rule; int count; float parent[4], delta[4];
+    void* rule; int count; float given[STYLE_ARGUMENT_COUNT][4];
     bool operator==(const RuleKey& o) const { return memcmp(this, &o, sizeof(RuleKey)) == 0; }
 };
 struct RuleAnswer { float styled[4]; };
@@ -119,27 +152,32 @@ inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
     return value;
 }
 // What each rule was asked, to ask it again (style_recheck), and the frame that was last done in.
-struct RuleAsked { std::vector<RuleKey> keys; int checked = -1; };
+struct RuleAsked { std::vector<RuleKey> keys; int checked = -1; int shape = 0; };
 inline std::unordered_map<void*, RuleAsked>& rule_asked() {
     static std::unordered_map<void*, RuleAsked> value;
     return value;
 }
-// rule(parent[i], offset[i]) for each of `count` values, asked of the binding once per new pair.
-inline void rule_ask(void* rule, int count, const float* parent, const float* offset, float* styled) {
+// The rule for each of `count` values, asked of the binding once per new set of the arguments in
+// `mask` (style_mask of its `shape`).
+inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count, const float* parent, const float* offset, float* styled) {
     RuleKey key;
     memset(&key, 0, sizeof key);    // the padding and the unused values are hashed
     key.rule = rule;
     key.count = count;
-    for (int i = 0; i < count; ++i) { key.parent[i] = parent[i]; key.delta[i] = offset[i]; }
+    if (mask & 1 << STYLE_parent) for (int i = 0; i < count; ++i) key.given[STYLE_parent][i] = parent[i];
+    if (mask & 1 << STYLE_delta) for (int i = 0; i < count; ++i) key.given[STYLE_delta][i] = offset[i];
+    if (mask & ~STYLE_PER_VALUE) style_context(s, mask, count, key.given);
     auto& answers = rule_answers();
     auto found = answers.find(key);
     if (found == answers.end()) {
         RuleAnswer answer = {};
         for (int i = 0; i < count; ++i) answer.styled[i] = parent[i] + offset[i];
-        if (style_rule()) style_rule()(rule, count, key.parent, key.delta, answer.styled);
+        if (style_rule()) style_rule()(rule, shape, count, &key.given[0][0], answer.styled);
         if (answers.size() > 65536) { answers.clear(); rule_asked().clear(); }
         found = answers.emplace(key, answer).first;
-        rule_asked()[rule].keys.push_back(key);
+        RuleAsked& asked = rule_asked()[rule];
+        asked.shape = shape;
+        asked.keys.push_back(key);
     }
     for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
 }
@@ -147,14 +185,20 @@ inline void rule_ask(void* rule, int count, const float* parent, const float* of
 struct Style {
     void* rule = nullptr;           // the rule of colours, borrowed from the capture that owns this Style
     void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
+    int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
+    int rule_mask = 0, round_mask = 0;      // style_mask of each
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
 
-    void begin(void* rule_, void* round_, const Level& ground) {
-        rule = rule_;
-        round = round_;
+    // The rules of what is drawn from here on, each with its shape.
+    void told(void* rule_, int rule_shape_, void* round_, int round_shape_) {
+        rule = rule_; rule_shape = rule_shape_; rule_mask = style_mask(rule_shape_);
+        round = round_; round_shape = round_shape_; round_mask = style_mask(round_shape_);
+    }
+    void begin(void* rule_, int rule_shape_, void* round_, int round_shape_, const Level& ground) {
+        told(rule_, rule_shape_, round_, round_shape_);
         levels.clear();
         levels.push_back(ground);
         busy = false;
@@ -182,7 +226,7 @@ struct Style {
         const Level below = levels[under(a, c)];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         Tone styled;
-        rule_ask(rule, 3, &below.styled.r, &offset.r, &styled.r);
+        rule_ask(*this, rule, rule_shape, rule_mask, 3, &below.styled.r, &offset.r, &styled.r);
         // A rule that leaves the colour where it was written leaves it exactly there: what is
         // drawn on such a fill is not moved at all (mark).
         if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
@@ -191,7 +235,7 @@ struct Style {
         if (round) {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
-            rule_ask(round, 4, &below.rounded.tl, &turn.tl, &rounded.tl);
+            rule_ask(*this, round, round_shape, round_mask, 4, &below.rounded.tl, &turn.tl, &rounded.tl);
             rounded = {fmaxf(rounded.tl, 0.0f), fmaxf(rounded.tr, 0.0f), fmaxf(rounded.br, 0.0f), fmaxf(rounded.bl, 0.0f)};
         }
         levels.push_back({a, c, written, styled, corners, rounded});
@@ -234,6 +278,16 @@ struct Style {
     }
 };
 
+inline void style_context(const Style& s, int mask, int count, float (*given)[4]) {
+    (void)s;
+    int at = 0;
+#define X(name, value) \
+    if (mask & ~STYLE_PER_VALUE & 1 << at) { float read = (value); for (int i = 0; i < count; ++i) given[at][i] = read; } \
+    ++at;
+    STYLE_ARGUMENTS(X)
+#undef X
+}
+
 // What the binding sets: who answers a rule, the host's curve, and a fresh start for the answers.
 inline void style_answers(StyleRule rule) { style_rule() = rule; }
 inline void style_curve_set(float range, float octaves) { style_curve().range = range; style_curve().octaves = octaves; }
@@ -246,19 +300,20 @@ inline void style_forget_rule(void* rule) {
     rule_asked().erase(asked);
 }
 // Ask `rule` again for all it has answered, once a frame: a rule may read what is outside it. True
-// when an answer is another one now; its answers are dropped then, and it is asked as shapes are drawn.
-inline bool style_recheck(void* rule, int frame) {
+// when an answer is another one now, or the rule names other arguments than it was asked with
+// (`shape`: its code was replaced); its answers are dropped then, and it is asked as shapes are drawn.
+inline bool style_recheck(void* rule, int shape, int frame) {
     auto asked = rule_asked().find(rule);
     if (asked == rule_asked().end() || asked->second.checked == frame || !style_rule()) return false;
     asked->second.checked = frame;
     auto& answers = rule_answers();
-    bool changed = false;
-    for (const RuleKey& key : asked->second.keys) {
+    bool changed = asked->second.shape != shape;
+    if (!changed) for (const RuleKey& key : asked->second.keys) {
         auto found = answers.find(key);
         if (found == answers.end()) continue;
-        float now[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        for (int i = 0; i < key.count; ++i) now[i] = key.parent[i] + key.delta[i];
-        style_rule()(rule, key.count, key.parent, key.delta, now);
+        float now[4];
+        memcpy(now, found->second.styled, sizeof now);      // a rule that raises leaves its answer
+        style_rule()(rule, shape, key.count, &key.given[0][0], now);
         if (memcmp(now, found->second.styled, sizeof(float) * key.count) != 0) { changed = true; break; }
     }
     if (changed) {
