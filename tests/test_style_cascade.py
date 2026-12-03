@@ -402,3 +402,145 @@ def test_a_point_on_the_edge_of_a_box_is_found_again(frame):
     assert capture.unmap(13.5, 34) == (9.5, 30)
     assert capture.remap(50, 19.5, 1, 1)[:2] == (54, 23.5)
     assert capture.unmap(54, 23.5) == (50, 19.5)
+
+
+# Which elements take a margin is the rule's to say: it names `kind` ('view', 'box', 'rect',
+# 'line') and `depth`, and answers None for one that is no element of the margin.
+def test_a_rule_is_told_the_kind_of_what_it_is_asked_for(frame):
+    capture = frame('kinds')
+    seen = set()
+
+    def rule(parent, kind):
+        seen.add(kind)
+        return 0.0
+
+    capture.remargin(rule)
+    run(capture, knob(None)[0])
+    assert seen == {'view', 'box', 'rect'}
+
+
+def test_a_fill_that_holds_nothing_takes_the_margin_a_rule_gives_it(frame):
+    capture = frame('rect')
+    capture.remargin(lambda kind: 4.0 if kind == 'rect' else None)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(20, 20, 100, 40, GREY)
+        draw.add_rect_filled(20, 50, 100, 60, GREY)
+        return first
+
+    first = run(capture, body)
+    assert box(capture, first, first + 4) == (24, 24, 96, 44)
+    assert box(capture, first + 4, first + 8) == (24, 62, 96, 72)      # under the first one's margins, and its own
+
+
+def knob(answer):
+    """A view of margin 3 with a box (`answer` is the rule's for it) and a knob on that: the knob's bounds."""
+    def body():
+        marks = boxes()
+        imgui.get_window_draw_list().add_rect_filled(100, 30, 120, 40, DARK)
+        return marks[-1]
+    return body, lambda parent, kind: 3.0 if kind == 'view' else answer if kind == 'box' else parent + 1.0
+
+
+def test_none_is_no_element_and_what_is_on_it_sees_the_margin_around(frame):
+    capture = frame('none')
+    body, rule = knob(None)
+    capture.remargin(rule)
+    first = run(capture, body)
+    assert box(capture, first, first + 4) == (104, 34, 116, 44)        # the view's 3 and 1
+
+
+def test_zero_is_a_level_with_no_room(frame):
+    capture = frame('zero')
+    body, rule = knob(0.0)
+    capture.remargin(rule)
+    first = run(capture, body)
+    assert box(capture, first, first + 4) == (101, 31, 119, 41)        # the box's 0 and 1
+
+
+def test_a_rule_is_told_how_many_margins_are_around(frame):
+    capture = frame('depth')
+    capture.remargin(lambda kind, depth: 6.0 if kind == 'box' and depth < 1 else None)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, 200, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(0, 10, WIDE, 80, GREY)
+        draw.add_rect_filled(0, 30, WIDE, 60, DARK)
+        imgui.set_cursor_screen_pos((20, 40))
+        imgui.dummy(10, 10)
+        return first
+
+    first = run(capture, body)
+    assert box(capture, first, first + 4) == (6, 16, WIDE - 6, 86)
+    assert box(capture, first + 4, first + 8) == (6, 36, WIDE + 6, 66)     # on the box, with no margin of its own
+
+
+def test_a_thin_fill_is_a_line(frame):
+    capture = frame('line')
+    seen = set()
+
+    def rule(kind):
+        seen.add(kind)
+        return 4.0 if kind == 'line' else None
+
+    capture.remargin(rule)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 20, 190, 22, GREY)
+        draw.add_rect_filled(10, 30, 190, 50, GREY)
+        return first
+
+    first = run(capture, body)
+    assert 'line' in seen
+    assert box(capture, first, first + 4) == (14, 24, 186, 26)
+    assert box(capture, first + 4, first + 8) == (10, 38, 190, 58)     # under the line's margins
+
+
+def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
+    capture = frame('plain')
+    asked = []
+
+    def rule(parent):
+        asked.append(parent)
+        return parent + 2.0
+
+    capture.remargin(rule)
+    run(capture, boxes)
+    assert sorted(set(asked)) == [0.0, 2.0]             # the view, and the boxes on it
+    assert imgui.style_arguments(lambda parent, kind, depth: 0.0) == ('parent', 'kind', 'depth')
+
+
+def test_a_pushed_rule_is_kept_until_the_run_has_asked_it(frame):
+    capture = frame('pushed')
+    capture.remargin(FOUR, True)
+    capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
+    capture.margins(lambda kind: 4.0 if kind == 'rect' else None)       # nothing else holds it
+    draw = imgui.get_window_draw_list()
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(20, 20, 120, 40, GREY)
+    capture.margins(None)
+    capture.end_view(True)
+    assert box(capture, first, first + 4) == (24, 24, 116, 44)
+
+
+def test_a_refused_begin_leaves_the_run_its_rules(frame):
+    capture = frame('refused')
+    capture.remargin(FOUR, True)
+    capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
+    capture.margins(lambda kind: 4.0 if kind == 'rect' else None)
+    draw = imgui.get_window_draw_list()
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(20, 20, 120, 40, GREY)
+    capture.margins(None)
+    with pytest.raises(RuntimeError, match='Recursive'):
+        capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
+    capture.end_view(True)
+    assert box(capture, first, first + 4) == (24, 24, 116, 44)

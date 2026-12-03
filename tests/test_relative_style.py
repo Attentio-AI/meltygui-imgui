@@ -338,7 +338,7 @@ def fill(capture, shade, left=0):
 
 
 def test_a_rule_is_given_the_arguments_it_names(frame):
-    assert imgui.style_arguments() == ('parent', 'delta')
+    assert imgui.style_arguments() == ('parent', 'delta', 'kind', 'depth')
     assert imgui.style_arguments(lambda delta, parent: 0) == ('delta', 'parent')
     capture = frame('named')
     held = []                   # answers are kept by a rule's address: none is freed here
@@ -366,12 +366,12 @@ def test_a_rule_is_given_the_arguments_it_names(frame):
 
 def test_a_name_that_is_no_argument_is_refused(frame):
     with pytest.raises(TypeError, match='parent, delta'):
-        imgui.style_arguments(lambda parent, depth: parent)
+        imgui.style_arguments(lambda parent, width: parent)
     capture = frame('refused')
-    with pytest.raises(TypeError, match='depth'):
-        capture.restyle(lambda parent, depth: parent)
-    with pytest.raises(TypeError, match='depth'):
-        capture.restyle(step, radius=lambda depth: depth)
+    with pytest.raises(TypeError, match='width'):
+        capture.restyle(lambda parent, width: parent)
+    with pytest.raises(TypeError, match='width'):
+        capture.restyle(step, radius=lambda width: width)
 
 
 def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):

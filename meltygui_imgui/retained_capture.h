@@ -61,6 +61,9 @@ struct RetainedCapture {
     Sides edges = {0, 0, 0, 0};
     bool margined = false;
     Sides margin = {0, 0, 0, 0};    // this run's own margin: what `edge` made of the margin around
+    Sides chain = {0, 0, 0, 0};     // the margin what is in it sees around itself: its own, or the one around when it took none
+    bool taken = false;             // it took a margin (Style::room): it is one of those around what is in it
+    int deep = 0, above_deep = 0;   // how many margins are around it, and around a view called in the one set with surround
     Sides items = {0, 0, 0, 0};     // the margin around each item its body lays out now (margins changes it)
     Sides band = {0, 0, 0, 0};      // its margin beyond what the flow of the view around it gave it: kept clear inside its rectangle
     Sides reach = {0, 0, 0, 0};     // how far its rectangle is past the content of the view around it (right, bottom)
@@ -120,7 +123,8 @@ struct RetainedCapture {
         style_begin(delta, width, height);
         margin_above = style_margin();
         style_margin() = ItemMargin();
-        margin = items = band = Sides{0, 0, 0, 0};
+        margin = items = band = chain = Sides{0, 0, 0, 0};
+        taken = false;
         given = ImVec2(width, height);
         paint_at = -1;
         hover_children(shifted(context->IO.MousePos, parent_origin));
@@ -283,6 +287,7 @@ struct RetainedCapture {
         float grow = 0;         // how much taller the containers on it make it
         float after = 0;        // a container's margin above and below it
         int on = 0, kind = 0;   // the level it sits on; 0: the view's ground, 1: a mark, 2: a container
+        int deep = 0;           // how many margins are around what is on it
     };
     std::vector<Placed> placed;
     bool cascaded = false;      // the last finished run has containers: `placed` holds its levels
@@ -325,11 +330,26 @@ struct RetainedCapture {
         for (int i = count - 1; i > 0; --i)
             if (levels[i].holds) levels[levels[i].on].holds = 1;
         placed.assign(count, Placed());
+        size_t gap = 0;
         for (int i = 0; i < count; ++i) {
-            const Level& l = levels[i];
+            Level& l = levels[i];
             Placed& p = placed[i];
             p.min = p.near = l.min; p.max = p.far = l.max;
-            p.kind = !i || l.kind == 0 ? 0 : (l.kind == 1 && l.holds && !l.edge.none() ? 2 : 1);
+            p.deep = i ? placed[l.on].deep : deep + taken;
+            p.kind = !i || l.kind == 0 ? 0 : 1;
+            if (p.kind) {
+                // Its margin is the rule's for its kind: one that takes none sees the margin of the level under it.
+                l.edge = levels[l.on].edge;
+                if (gap < style.gaps.size() && style.gaps[gap].level == i) {
+                    const Style::Gap& asked = style.gaps[gap++];
+                    Sides edge;
+                    if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, edge)) {
+                        l.edge = edge;
+                        ++p.deep;
+                        if (!edge.none()) p.kind = 2;
+                    }
+                }
+            }
             int on = i ? l.on : 0;
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
@@ -494,14 +514,6 @@ struct RetainedCapture {
         if (cascaded && !unmap(p)) p = ImVec2(-FLT_MAX, -FLT_MAX);
         return p;
     }
-    // What a margin is now: a rule's answer for each side, with `parent` the margin around.
-    Sides sides_of(void* rule_, int shape_, const Sides& fixed, const Sides& around_) {
-        if (!rule_) return fixed;
-        const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        float out[4];
-        rule_ask(style, rule_, shape_, style_mask(shape_), 4, &around_.l, none, out);
-        return {fmaxf(out[0], 0.0f), fmaxf(out[1], 0.0f), fmaxf(out[2], 0.0f), fmaxf(out[3], 0.0f)};
-    }
     // The room its body lays its items out in, and the margin between them.
     void lay(const Sides& now) {
         ImGuiWindowTempData& dc = window->DC;
@@ -518,19 +530,26 @@ struct RetainedCapture {
     // past the content of the view around it is kept clear too (`reach`).
     void margin_enter() {
         if (parent) {
-            around = parent->margin; flow = parent->items;
+            around = parent->chain; flow = parent->items;
+            deep = parent->deep + parent->taken;
             surrounded = false;
             reaching(parent->origin, parent->given, ImVec2(parent->band.r + parent->reach.r + flow.r, parent->band.b + parent->reach.b + flow.b));
         } else if (surrounded) {
+            deep = above_deep;
             reaching(above_origin, above_given, above_clear);
+        } else {
+            deep = 0;
         }
         // A popup or a floating window is in no flow and has no place among the items around it:
         // its margin is the one around its own items.
         if (portal) flow = reach = Sides{0, 0, 0, 0};
         if (!margined && flow.none() && reach.none()) return;
-        if (margined) margin = sides_of(edge, edge_shape, edges, around);
+        if (margined) {
+            taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, margin);
+            chain = taken ? margin : around;
+        }
         if (styling) {
-            for (Level& level : style.levels) level.edge = margin;      // its ground and its tint
+            for (Level& level : style.levels) level.edge = chain;       // its ground and its tint
             style.space(edge, edge_shape, edges, margined);
         }
         if (!portal)
@@ -564,7 +583,8 @@ struct RetainedCapture {
     // this view was placed by, unless that was a pushed one.
     void surround(const RetainedCapture& above) {
         if (flow == around) flow = above.margin;
-        around = above.margin;
+        around = above.chain;
+        above_deep = above.deep + above.taken;
         surrounded = true;
         above_origin = above.origin; above_given = above.given;
         above_clear = ImVec2(above.band.r + above.reach.r + flow.r, above.band.b + above.reach.b + flow.b);
@@ -580,7 +600,9 @@ struct RetainedCapture {
         if (!active || capture_top() != this) return;
         Sides fixed = {l, t, r, b};
         bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
-        lay(!on ? Sides{0, 0, 0, 0} : own ? margin : sides_of(rule_, shape_, fixed, margin));
+        Sides pushed = {0, 0, 0, 0};
+        if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, deep + taken, pushed);
+        lay(own ? margin : pushed);
         if (styling) style.space(rule_, shape_, fixed, on);
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a

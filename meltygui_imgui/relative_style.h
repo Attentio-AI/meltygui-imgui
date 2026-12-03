@@ -54,19 +54,24 @@ inline void style_own_set(bool own) { style_own() = own; }
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
-// code wrote under a margin; 2: any other. `holds`: an item was laid on it (Style::item).
+// code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line). `holds`: an
+// item was laid on it (Style::item).
 struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; };
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
 // corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
 // other is one line here, with `value` a float read from `s`, the Style of the view that draws:
-//     X(depth, (float)s.levels.size())
+//     X(count, (float)s.levels.size())
+// `kind` and `depth` are a margin rule's (Style::room): what it is asked for, and how many margins
+// are around that.
 // A rule is given the ones its signature names (core.pyx: style_arguments), and only those tell
 // its answers apart. They travel as the rule's shape: one hex digit per argument it names, in the
 // order it names them, each the argument's place here plus one (so at most 15 here, 7 in a rule).
 #define STYLE_ARGUMENTS(X) \
     X(parent, 0.0f) \
-    X(delta, 0.0f)
+    X(delta, 0.0f) \
+    X(kind, s.ask_kind) \
+    X(depth, s.ask_depth)
 #define X(name, value) STYLE_##name,
 enum { STYLE_ARGUMENTS(X) STYLE_ARGUMENT_COUNT };
 #undef X
@@ -85,6 +90,11 @@ inline const char* style_argument_name(int at) {
 #undef X
     return names[at];
 }
+// What a margin rule is asked for, its `kind` (core.pyx names them: _style_kinds): a view or an
+// ImGui widget, a fill of the view's that holds one, a fill that holds none, a thin fill.
+enum { STYLE_VIEW, STYLE_BOX, STYLE_RECT, STYLE_LINE };
+// A rule that answers None (core.pyx gives NaN) leaves a colour or a corner as written.
+inline float style_or(float answer, float written) { return answer != answer ? written : answer; }
 struct Style;
 // The arguments of `mask` that are read from the view that draws, for each of `count` values.
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]);
@@ -161,10 +171,12 @@ struct RuleKey {
 struct RuleAnswer { float styled[4]; };
 struct RuleHash {
     size_t operator()(const RuleKey& k) const {
-        const unsigned char* bytes = (const unsigned char*)&k;
+        static_assert(sizeof(RuleKey) % sizeof(size_t) == 0, "a key is hashed a word at a time");
+        size_t words[sizeof(RuleKey) / sizeof(size_t)];
+        memcpy(words, &k, sizeof words);
         size_t h = 1469598103934665603ull;
-        for (size_t i = 0; i < sizeof(RuleKey); ++i) h = (h ^ bytes[i]) * 1099511628211ull;
-        return h;
+        for (size_t word : words) h = (h ^ word) * 1099511628211ull;
+        return h ^ h >> 29;
     }
 };
 inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
@@ -220,6 +232,28 @@ struct Style {
     Sides gap_fixed = {0, 0, 0, 0};
     ImVec2 whole;
     void space(void* rule_, int shape_, const Sides& fixed, bool on) { gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; }
+    // The margin each fill of the view's was written under, by level: asked as the run ends
+    // (RetainedCapture::cascade), when it is known which of them hold an item.
+    struct Gap { int level; void* rule; int shape; Sides fixed; };
+    std::vector<Gap> gaps;
+    float ask_kind = 0.0f, ask_depth = 0.0f;    // the `kind` and `depth` of what a margin rule is asked for now
+    // The margin of one thing of `kind` with `depth` margins around it, the nearest of them
+    // `around`. False: it takes none and is no level of the margin (the rule answered None; fixed
+    // sides, or a rule that names no `kind`, are for views and boxes).
+    // Lever: who takes a margin without being named.
+    bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind, int depth, Sides& out) {
+        out = Sides{0, 0, 0, 0};
+        const int mask = rule_ ? style_mask(shape_) : 0;
+        if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
+        if (!rule_) { out = fixed; return true; }
+        ask_kind = (float)kind; ask_depth = (float)depth;
+        const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float got[4];
+        rule_ask(*this, rule_, shape_, mask, 4, &around.l, none, got);
+        if (got[0] != got[0] || got[1] != got[1] || got[2] != got[2] || got[3] != got[3]) return false;
+        out = {fmaxf(got[0], 0.0f), fmaxf(got[1], 0.0f), fmaxf(got[2], 0.0f), fmaxf(got[3], 0.0f)};
+        return true;
+    }
     // An item laid at `p` under a margin: the fill that holds it, drawn before or after it, is a
     // container (RetainedCapture::cascade finds it as the run ends).
     std::vector<ImVec2> laid;
@@ -238,6 +272,7 @@ struct Style {
         levels[0].on = levels[0].kind = levels[0].holds = 0;
         gap_on = cascades = false;
         laid.clear();
+        gaps.clear();
         busy = false;
         for (auto& s : seen) s.under = -1;
     }
@@ -264,7 +299,10 @@ struct Style {
         const Level below = levels[on];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         Tone styled = written;      // no rule of colours (a margin alone): as written
-        if (rule) rule_ask(*this, rule, rule_shape, rule_mask, 3, &below.styled.r, &offset.r, &styled.r);
+        if (rule) {
+            rule_ask(*this, rule, rule_shape, rule_mask, 3, &below.styled.r, &offset.r, &styled.r);
+            styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b)};
+        }
         // A rule that leaves the colour where it was written leaves it exactly there: what is
         // drawn on such a fill is not moved at all (mark).
         if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
@@ -274,24 +312,33 @@ struct Style {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
             rule_ask(*this, round, round_shape, round_mask, 4, &below.rounded.tl, &turn.tl, &rounded.tl);
-            rounded = {fmaxf(rounded.tl, 0.0f), fmaxf(rounded.tr, 0.0f), fmaxf(rounded.br, 0.0f), fmaxf(rounded.bl, 0.0f)};
+            rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
+                       fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
             level.kind = 1;
-            level.edge = gap_fixed;
-            if (gap) {
-                const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-                float out[4];
-                rule_ask(*this, gap, gap_shape, style_mask(gap_shape), 4, &below.edge.l, none, out);
-                level.edge = {fmaxf(out[0], 0.0f), fmaxf(out[1], 0.0f), fmaxf(out[2], 0.0f), fmaxf(out[3], 0.0f)};
+            if (gap || !gap_fixed.none()) {
+                gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
+                cascades = true;
             }
-            cascades = cascades || !level.edge.none();
         }
         levels.push_back(level);
         return levels.back();
+    }
+    // A thin fill of the view's (imgui_draw.cpp: under STYLE_LEAST) under a margin rule that names
+    // `kind`: a level of the margin only, coloured and cornered as a mark on the fill under it.
+    void line(const ImVec2& a, const ImVec2& c) {
+        if (!gap_on || !gap || !style_own() || !(style_mask(gap_shape) & 1 << STYLE_kind)) return;
+        if (c.x - a.x >= STYLE_LEAST && c.y - a.y >= STYLE_LEAST) return;      // a translucent fill: a mark
+        const int on = under(a, c);
+        Level level = levels[on];
+        level.min = a; level.max = c; level.on = on; level.kind = 3; level.holds = 0;
+        gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
+        levels.push_back(level);
+        cascades = true;
     }
     // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
     ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
@@ -333,7 +380,6 @@ struct Style {
 };
 
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]) {
-    (void)s;
     int at = 0;
 #define X(name, value) \
     if (mask & ~STYLE_PER_VALUE & 1 << at) { float read = (value); for (int i = 0; i < count; ++i) given[at][i] = read; } \
