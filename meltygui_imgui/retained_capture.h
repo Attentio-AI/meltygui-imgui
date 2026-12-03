@@ -365,8 +365,8 @@ struct RetainedCapture {
             Sides edge = p.kind == 2 ? levels[i].edge : Sides{0, 0, 0, 0};
             // It moves with the fill under it and ends where that one ends; its own margin is
             // inside that, and leaves it STYLE_LEAST wide at least.
-            const float left = p.min.x + under.cx;
-            const float right = p.on && placed[p.on].kind == 2 ? ImMin(p.max.x + under.cx, under.far.x) : p.max.x + under.cx;
+            const float right = p.on ? ImMin(p.max.x + under.cx, under.far.x) : p.max.x + under.cx;
+            const float left = ImMin(p.min.x + under.cx, right);     // written in the part the fill under it lost: nothing of it is left
             const float room = ImMax(right - left - STYLE_LEAST, 0.0f);
             if (edge.l + edge.r > room) {
                 const float scale = room / (edge.l + edge.r);
@@ -400,8 +400,9 @@ struct RetainedCapture {
                 const ImVec2 moved = place(first, last, cmd.TextureId == font, &on);
                 if (!clipped) return;
                 clipped = false;
+                const float written = clip.z;
                 clip.x += moved.x; clip.z += moved.x; clip.y += moved.y; clip.w += moved.y;
-                if (placed[on].kind == 2) clip.z = ImMin(clip.z, placed[on].far.x);
+                clip.z = ends(on, written, clip.z);
             };
             int first = -1, last = -1;
             for (unsigned int at = 0; at + 2 < cmd.ElemCount; at += 3) {
@@ -416,9 +417,20 @@ struct RetainedCapture {
             if (first >= 0) shape(first, last);
         }
     }
-    // Move the vertices `first` to `last`, one shape: a container's own fill and outline take its
-    // drawn rectangle, anything else moves whole with the fill it begins on. Returns how far its
-    // top left moved, and in `on` the level it is on.
+    // Where what was written up to `written` on the level `at`, and is drawn up to `drawn`, ends:
+    // no further right than the nearest level around it that held it as written, or the container
+    // it is on. What a view draws on an inset box ends where the box ends.
+    float ends(int at, float written, float drawn) const {
+        for (; at; at = placed[at].on) {
+            const Placed& p = placed[at];
+            if (p.kind == 2 || written <= p.max.x + STYLE_EDGE) return ImMin(drawn, p.far.x);
+        }
+        return drawn;
+    }
+    // Move the vertices `first` to `last`, one shape: a fill's own rectangle and outline take its
+    // drawn rectangle, anything else moves whole with the fill it begins on and is cut where that
+    // one ends (text is not: a glyph is not narrowed). Returns how far its top left moved, and in
+    // `on` the level it is on.
     ImVec2 place(int first, int last, bool shape, int* on) {
         ImDrawVert* vertices = draw.VtxBuffer.Data;
         ImVec2 a = vertices[first].pos, c = a;
@@ -432,7 +444,7 @@ struct RetainedCapture {
         float nearest = STYLE_OUTLINE + 1.0f;
         if (shape) for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& p = placed[i];
-            if (p.kind != 2) continue;
+            if (!p.kind) continue;
             const float out[4] = {p.min.x - a.x, p.min.y - a.y, c.x - p.max.x, c.y - p.max.y};
             const float most = ImMax(ImMax(fabsf(out[0]), fabsf(out[1])), ImMax(fabsf(out[2]), fabsf(out[3])));
             const float low = ImMin(ImMin(out[0], out[1]), ImMin(out[2], out[3])), high = ImMax(ImMax(out[0], out[1]), ImMax(out[2], out[3]));
@@ -455,6 +467,10 @@ struct RetainedCapture {
         *on = at;
         if (moved.x != 0.0f || moved.y != 0.0f)
             for (int v = first; v <= last; ++v) { vertices[v].pos.x += moved.x; vertices[v].pos.y += moved.y; }
+        const float right = ends(at, c.x, c.x + moved.x);
+        const ImVec2 white = draw._Data->TexUvWhitePixel;
+        if (right < c.x + moved.x && vertices[first].uv.x == white.x && vertices[first].uv.y == white.y)
+            for (int v = first; v <= last; ++v) vertices[v].pos.x = ImMin(vertices[v].pos.x, right);
         return moved;
     }
     // Where the rectangle of the view's layout is drawn (a view called there by position): moved
@@ -464,8 +480,9 @@ struct RetainedCapture {
         const int at = level_at(ImVec2(*x, *y), ImVec2(*x, *y));
         const Placed& p = placed[at];
         *y += below(at, *y);
+        const float written = *x + *wide;
         *x += p.cx;
-        if (p.kind == 2) *wide = ImMax(0.0f, ImMin(*wide, p.far.x - *x));
+        *wide = ImMax(0.0f, ends(at, written, *x + *wide) - *x);
     }
     // The point of the view's layout that is drawn at `p`. False over a container's margin: nothing is there.
     bool unmap(ImVec2& p) const {

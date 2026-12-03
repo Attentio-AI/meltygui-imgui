@@ -477,7 +477,7 @@ def test_a_rule_is_told_how_many_margins_are_around(frame):
 
     first = run(capture, body)
     assert box(capture, first, first + 4) == (6, 16, WIDE - 6, 86)
-    assert box(capture, first + 4, first + 8) == (6, 36, WIDE + 6, 66)     # on the box, with no margin of its own
+    assert box(capture, first + 4, first + 8) == (6, 36, WIDE - 6, 66)     # on the box, with no margin of its own: it ends where the box ends
 
 
 def test_a_thin_fill_is_a_line(frame):
@@ -544,3 +544,66 @@ def test_a_refused_begin_leaves_the_run_its_rules(frame):
         capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
     capture.end_view(True)
     assert box(capture, first, first + 4) == (24, 24, 116, 44)
+
+
+def test_what_is_on_a_box_ends_where_the_box_ends(frame):
+    capture = frame('ends')
+    capture.remargin(FOUR, True)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, 200, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(0, 10, WIDE, 80, GREY)                 # a box
+        draw.add_rect_filled(0, 30, WIDE, 32, 0xFFFFFFFF)           # a line across it
+        draw.add_rect_filled(0, 40, WIDE, 60, 0x80FFFFFF)           # a see-through fill across it
+        draw.add_rect_filled(100, 62, 120, 72, DARK)                # a knob inside it: as written
+        imgui.set_cursor_screen_pos((20, 12))
+        imgui.dummy(10, 10)
+        return first
+
+    first = run(capture, body)
+    assert box(capture, first, first + 4) == (4, 14, WIDE - 4, 84)
+    assert box(capture, first + 4, first + 8) == (4, 34, WIDE - 4, 36)
+    assert box(capture, first + 8, first + 12) == (4, 44, WIDE - 4, 64)
+    assert box(capture, first + 12, first + 16) == (104, 66, 124, 76)
+    assert capture.remap(0, 40, WIDE, 10) == (4.0, 44.0, WIDE - 8, 10)   # a view called on the fill is no wider
+
+
+def test_a_fill_on_a_fill_on_a_box_ends_where_the_box_ends(frame):
+    capture = frame('deep')
+    capture.remargin(lambda kind, depth: 6.0 if kind == 'box' and depth < 1 else 0.0 if kind == 'box' else None, True)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, 200, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(0, 10, WIDE, 90, GREY)
+        draw.add_rect_filled(0, 30, WIDE, 80, DARK)                 # a level with no room
+        draw.add_rect_filled(0, 50, WIDE, 70, GREY)                 # and one on that
+        imgui.set_cursor_screen_pos((20, 55))
+        imgui.dummy(10, 10)
+        return first
+
+    first = run(capture, body)
+    assert box(capture, first + 4, first + 8) == (6, 36, WIDE - 6, 86)
+    assert box(capture, first + 8, first + 12) == (6, 56, WIDE - 6, 76)
+
+
+def test_a_box_in_the_part_its_parent_lost_ends_with_the_parent(frame):
+    capture = frame('lost')
+    capture.remargin((30.0, 4.0, 30.0, 4.0), True)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, 200, DARK)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 10, 110, 90, GREY)                 # drawn from 40 to 80
+        draw.add_rect_filled(80, 30, 105, 60, DARK)                 # written right of where its parent ends now
+        imgui.set_cursor_screen_pos((85, 35))
+        imgui.dummy(10, 10)
+        return first
+
+    first = run(capture, body)
+    assert box(capture, first, first + 4)[::2] == (40, 80)
+    assert max(box(capture, first + 4, first + 8)[::2]) <= 80
