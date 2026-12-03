@@ -24,6 +24,8 @@ namespace meltygui {
 
 const float STYLE_EDGE = 1.0f;      // pixels a shape may reach past a fill and still be drawn on it
 const float STYLE_LEAST = 4.0f;     // a fill thinner than this is a mark (a caret, a rule), not a level
+const float STYLE_HUG = 3.0f;       // pixels the bounds of a shape may be from a fill's and still be that fill's own (its outline)
+const float STYLE_OUTLINE = 16.0f;  // and how far outside it on every side alike: a thick outline
 
 struct Tone {
     float r, g, b;
@@ -45,8 +47,15 @@ struct Sides {
 // for its run (margin_enter) and gives it back as it ends.
 struct ItemMargin { const Sides* sides = nullptr; const void* window = nullptr; };
 inline ItemMargin& style_margin() { static thread_local ItemMargin value; return value; }
+// The shape being added was written by the view's code, not by an ImGui widget (core.pyx sets it
+// around ImDrawList.add_rect_filled): only such a fill takes a margin.
+inline bool& style_own() { static thread_local bool value = false; return value; }
+inline void style_own_set(bool own) { style_own() = own; }
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; };
+// Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
+// the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
+// code wrote under a margin; 2: any other. `holds`: an item was laid on it (Style::item).
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; };
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
 // corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
@@ -202,6 +211,19 @@ struct Style {
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
+    // The margin of the fills written from here on (space): a rule asked for each side, the fixed
+    // sides when it is null, or none. `whole` is the view's size: a fill that covers it is the
+    // view's own background. `cascades`: a fill of this run has a margin.
+    bool gap_on = false, cascades = false;
+    void* gap = nullptr;
+    int gap_shape = 0;
+    Sides gap_fixed = {0, 0, 0, 0};
+    ImVec2 whole;
+    void space(void* rule_, int shape_, const Sides& fixed, bool on) { gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; }
+    // An item laid at `p` under a margin: the fill that holds it, drawn before or after it, is a
+    // container (RetainedCapture::cascade finds it as the run ends).
+    std::vector<ImVec2> laid;
+    void item(const ImVec2& p) { if (gap_on) laid.push_back(p); }
 
     // The rules of what is drawn from here on, each with its shape.
     void told(void* rule_, int rule_shape_, void* round_, int round_shape_) {
@@ -212,6 +234,10 @@ struct Style {
         told(rule_, rule_shape_, round_, round_shape_);
         levels.clear();
         levels.push_back(ground);
+        levels[0].edge = Sides{0, 0, 0, 0};
+        levels[0].on = levels[0].kind = levels[0].holds = 0;
+        gap_on = cascades = false;
+        laid.clear();
         busy = false;
         for (auto& s : seen) s.under = -1;
     }
@@ -234,10 +260,11 @@ struct Style {
     }
     // A new level over the one that holds it: its colour and its corners are the rules'.
     const Level& add(const ImVec2& a, const ImVec2& c, Tone written, Radii corners) {
-        const Level below = levels[under(a, c)];
+        const int on = under(a, c);
+        const Level below = levels[on];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
-        Tone styled;
-        rule_ask(*this, rule, rule_shape, rule_mask, 3, &below.styled.r, &offset.r, &styled.r);
+        Tone styled = written;      // no rule of colours (a margin alone): as written
+        if (rule) rule_ask(*this, rule, rule_shape, rule_mask, 3, &below.styled.r, &offset.r, &styled.r);
         // A rule that leaves the colour where it was written leaves it exactly there: what is
         // drawn on such a fill is not moved at all (mark).
         if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
@@ -249,14 +276,28 @@ struct Style {
             rule_ask(*this, round, round_shape, round_mask, 4, &below.rounded.tl, &turn.tl, &rounded.tl);
             rounded = {fmaxf(rounded.tl, 0.0f), fmaxf(rounded.tr, 0.0f), fmaxf(rounded.br, 0.0f), fmaxf(rounded.bl, 0.0f)};
         }
-        levels.push_back({a, c, written, styled, corners, rounded});
+        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0};
+        if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
+            level.kind = 0;
+        else if (gap_on && style_own()) {
+            level.kind = 1;
+            level.edge = gap_fixed;
+            if (gap) {
+                const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                float out[4];
+                rule_ask(*this, gap, gap_shape, style_mask(gap_shape), 4, &below.edge.l, none, out);
+                level.edge = {fmaxf(out[0], 0.0f), fmaxf(out[1], 0.0f), fmaxf(out[2], 0.0f), fmaxf(out[3], 0.0f)};
+            }
+            cascades = cascades || !level.edge.none();
+        }
+        levels.push_back(level);
         return levels.back();
     }
     // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
     ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
         const Level& level = add(a, c, unpack_tone(col), corners);
         corners = level.rounded;
-        return pack_tone(level.styled, col);
+        return rule ? pack_tone(level.styled, col) : col;
     }
     // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
     // of the level under it moved.
@@ -281,9 +322,11 @@ struct Style {
     // What a second run would have to repeat for the views inside to sit where they sit.
     size_t shape() const {
         size_t h = 1469598103934665603ull;
+        static_assert(sizeof(Level) % sizeof(ImU32) == 0, "a level is hashed a word at a time");
         for (const Level& l : levels) {
-            const unsigned char* bytes = (const unsigned char*)&l;
-            for (size_t i = 0; i < sizeof(Level); ++i) h = (h ^ bytes[i]) * 1099511628211ull;
+            ImU32 words[sizeof(Level) / sizeof(ImU32)];
+            memcpy(words, &l, sizeof words);
+            for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
         }
         return h;
     }

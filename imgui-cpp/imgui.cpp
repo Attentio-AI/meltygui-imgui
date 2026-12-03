@@ -7340,6 +7340,9 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
 {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
+    // MeltyGUI: a fill that holds an item is a container of the margin (relative_style.h: Style::item).
+    if (meltygui::Style* style = meltygui::style_top())
+        style->item(bb.Min);
 
     if (id != 0)
     {
