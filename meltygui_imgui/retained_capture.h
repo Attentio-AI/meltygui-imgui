@@ -53,6 +53,7 @@ struct RetainedCapture {
     Style style;
     void* rule = nullptr;
     void* round = nullptr;      // the rule of corner radii, told with reround
+    int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
     bool tinted = false, portal = false, based = false;
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
@@ -174,7 +175,7 @@ struct RetainedCapture {
             // A base moves the ground itself: all the view draws follows it by its written offset.
             Level floor = ground;
             if (based) floor.styled = base;
-            style.begin(rule, round, floor);
+            style.begin(rule, rule_shape, round, round_shape, floor);
             // The raster paints a tint as a sharp rectangle: its corners are no rule's.
             if (tinted) {
                 void* turning = style.round;
@@ -195,19 +196,18 @@ struct RetainedCapture {
     }
     // What the next run is styled with: the rule (borrowed, null for none), the view's own opaque
     // background as an extended sRGB colour, and whether the view floats over its parent.
-    void restyle(void* rule_, bool tinted_, float r, float g, float b, bool portal_) {
-        rule = rule_; tinted = tinted_; portal = portal_;
+    void restyle(void* rule_, int shape_, bool tinted_, float r, float g, float b, bool portal_) {
+        rule = rule_; rule_shape = shape_; tinted = tinted_; portal = portal_;
         if (tinted) tint = tone_of_srgb(r, g, b);
     }
     // The rule of corner radii from the next run on (borrowed), or null: corners as written.
-    void reround(void* rule_) { round = rule_; }
+    void reround(void* rule_, int shape_) { round = rule_; round_shape = shape_; }
     // The rules of the shapes drawn from here on in the run that is drawing (both borrowed; a null
     // `round_` draws corners as written): a style pushed or popped inside the view's body. The next
     // run begins with the rules of restyle and reround again.
-    void rules(void* rule_, void* round_) {
+    void rules(void* rule_, int shape_, void* round_, int round_shape_) {
         if (!styling || !rule_) return;
-        style.rule = rule_;
-        style.round = round_;
+        style.told(rule_, shape_, round_, round_shape_);
     }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {

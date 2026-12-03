@@ -328,3 +328,105 @@ def test_a_rule_that_is_gone_takes_its_answers_with_it(frame):
     assert draw(gone) == 76 and calls['gone'] == 2 * asked['gone']      # its address is asked as a new rule
     assert draw(stays) == 76 and calls['stays'] == asked['stays']       # the others keep their answers
     imgui.forget_style(id(calls))                       # an address that was never a rule
+
+
+def fill(capture, shade, left=0):
+    capture.begin(100, 40)
+    imgui.get_window_draw_list().add_rect_filled(left, 0, left + 40, 40, (shade, shade, shade))
+    capture.end()
+    return grey(colours(capture)[0])
+
+
+def test_a_rule_is_given_the_arguments_it_names(frame):
+    assert imgui.style_arguments() == ('parent', 'delta')
+    assert imgui.style_arguments(lambda delta, parent: 0) == ('delta', 'parent')
+    capture = frame('named')
+    held = []                   # answers are kept by a rule's address: none is freed here
+    held.append(lambda delta, parent: parent + 2 * delta)       # 0.2 on the ground, 0.06
+    capture.restyle(held[-1])
+    assert fill(capture, 0.2) == 87
+    seen = []
+    held.append(lambda parent: seen.append(('parent', parent)) or 0.4)
+    capture.restyle(held[-1])
+    assert fill(capture, 0.2) == 102 and seen[0] == ('parent', pytest.approx(0.06, abs=1e-3))
+    held.append(lambda delta: seen.append(('delta', delta)) or 0.4)
+    capture.restyle(held[-1])
+    assert fill(capture, 0.2) == 102 and seen[-1] == ('delta', pytest.approx(0.14, abs=1e-3))
+    held.append(lambda: 0.4)
+    capture.restyle(held[-1])
+    assert fill(capture, 0.2) == 102
+    held.append(lambda parent, delta, lift=0.1: parent + delta + lift)  # a default is no argument
+    capture.restyle(held[-1])
+    assert fill(capture, 0.2) == 76
+    held.append(lambda: 3.0)
+    capture.restyle(step, radius=held[-1])
+    assert fill(capture, 0.2) == 76
+    capture.buffers()
+
+
+def test_a_name_that_is_no_argument_is_refused(frame):
+    with pytest.raises(TypeError, match='parent, delta'):
+        imgui.style_arguments(lambda parent, depth: parent)
+    capture = frame('refused')
+    with pytest.raises(TypeError, match='depth'):
+        capture.restyle(lambda parent, depth: parent)
+    with pytest.raises(TypeError, match='depth'):
+        capture.restyle(step, radius=lambda depth: depth)
+
+
+def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):
+    asked = []
+
+    def rule(parent):
+        asked.append(parent)
+        return parent + 0.1
+
+    capture = frame('masked')
+    capture.restyle(rule)
+    capture.begin(100, 40)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 40, 40, (0.2, 0.2, 0.2))
+    draw.add_rect_filled(50, 0, 90, 40, (0.6, 0.6, 0.6))    # another delta on the same parent
+    capture.end()
+    assert len(asked) == 3                                  # three channels, once
+
+
+def test_the_same_code_and_other_defaults_is_another_signature(frame):
+    from types import FunctionType
+
+    def rule(parent, delta):
+        return parent + delta
+
+    assert imgui.style_arguments(rule) == ('parent', 'delta')
+    lifted = FunctionType(rule.__code__, globals(), argdefs=(0.1,))     # delta is a default now
+    assert imgui.style_arguments(lifted) == ('parent',)
+
+
+def test_a_rule_takes_its_arguments_by_position(frame):
+    def named(*, parent):
+        return parent
+
+    with pytest.raises(TypeError, match='position'):
+        imgui.style_arguments(named)
+    assert imgui.style_arguments(lambda parent, *, lift=0.1: parent + lift) == ('parent',)
+
+
+def test_a_rule_whose_code_is_replaced_is_asked_with_its_new_arguments(frame):
+    def rule(delta, parent):
+        return parent + delta
+
+    def swapped(parent):
+        return parent + 0.34
+
+    capture = frame('swapped')
+    capture.restyle(rule)
+    assert fill(capture, 0.2) == 51
+    rule.__code__ = swapped.__code__                    # as a hotswap does, the function stays
+    imgui.end()
+    imgui.render()
+    imgui.new_frame()
+    imgui.begin('host')
+    assert imgui.style_changed(rule)                    # other arguments: its answers are dropped
+    capture.restyle(rule)
+    assert fill(capture, 0.2) == 102
+    capture.buffers()

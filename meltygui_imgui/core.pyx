@@ -13,6 +13,7 @@ from cython.view cimport array as cvarray
 from cython.operator cimport dereference as deref
 
 from collections import namedtuple
+from types import FunctionType as _FunctionType
 import warnings
 from contextlib import contextmanager
 try:
@@ -50,21 +51,23 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         cimgui.ImDrawList* draw_at(int index) except +
         cimgui.ImDrawList draw
         bool active
-        void restyle(void* rule, bool tinted, float r, float g, float b, bool portal)
+        void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
-        void reround(void* rule)
-        void rules(void* rule, void* round)
+        void reround(void* rule, int shape)
+        void rules(void* rule, int shape, void* round, int round_shape)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
 
 cdef extern from "relative_style.h" namespace "meltygui":
-    ctypedef void (*StyleRule)(void* rule, int count, const float* parent, const float* delta, float* styled)
+    ctypedef void (*StyleRule)(void* rule, int shape, int count, const float* given, float* styled)
+    int style_argument_count()
+    const char* style_argument_name(int at)
     void style_answers(StyleRule rule)
     void style_curve_set(float range, float octaves)
     void style_forget()
     void style_forget_rule(void* rule)
-    bool style_recheck(void* rule, int frame)
+    bool style_recheck(void* rule, int shape, int frame)
 
 from cpython.version cimport PY_MAJOR_VERSION
 
@@ -3998,14 +4001,61 @@ def is_frame_active():
 cdef object _style_error = None
 
 
-cdef void _style_answer(void* rule, int count, const float* parent, const float* delta, float* styled) with gil:
-    """rule(parent, delta) for each of `count` values: three channels of a colour, four corner
-    radii (relative_style.h asks once per new pair)."""
+# The arguments a rule can name, in the binding's order: relative_style.h (STYLE_ARGUMENTS) adds one.
+cdef tuple _style_names = tuple([style_argument_name(_at).decode() for _at in range(style_argument_count())])
+# The shape (relative_style.h) of a rule written as (parent, delta), and of any callable whose
+# signature is not read: one hex digit per argument, its place in `_style_names` plus one.
+cdef int _STYLE_PAIR = 0x21
+# The code of a rule (with how many defaults it has, when it has any) -> its shape.
+cdef dict _style_shapes = {}
+
+
+cdef int _shape(rule) except -1:
+    """The arguments `rule` is given, as a shape: a plain function the ones its signature names,
+    in its own order (a parameter with a default is none), any other callable (parent, delta).
+    They are passed by position: a keyword-only parameter needs a default."""
+    cdef int shape = 0, at = 0
+    if type(rule) is not _FunctionType:
+        return _STYLE_PAIR
+    key = code = rule.__code__
+    defaults = rule.__defaults__
+    if defaults is not None:
+        key = code, len(defaults)
+    found = _style_shapes.get(key)
+    if found is not None:
+        return found
+    if code.co_kwonlyargcount > len(rule.__kwdefaults__ or ()):
+        raise TypeError('a style rule takes its arguments by position: a keyword-only one needs a default')
+    names = code.co_varnames[:code.co_argcount - len(defaults or ())]
+    if len(names) > 7:
+        raise TypeError('a style rule names at most 7 arguments')
+    for name in names:
+        if name not in _style_names:
+            raise TypeError(f"a style rule takes {', '.join(_style_names)}: {name!r} is none of them")
+        shape |= (_style_names.index(name) + 1) << 4 * at
+        at += 1
+    _style_shapes[key] = shape
+    return shape
+
+
+cdef void _style_answer(void* rule, int shape, int count, const float* given, float* styled) with gil:
+    """The rule for each of `count` values (three channels of a colour, four corner radii), with
+    the arguments of its `shape`: `given` holds four floats per argument (relative_style.h asks
+    once per new set)."""
     global _style_error
-    cdef int channel
+    cdef int channel, places
     try:
-        for channel in range(count):
-            styled[channel] = (<object>rule)(parent[channel], delta[channel])
+        if shape == _STYLE_PAIR:
+            for channel in range(count):
+                styled[channel] = (<object>rule)(given[channel], given[4 + channel])
+        else:
+            for channel in range(count):
+                arguments = []
+                places = shape
+                while places:
+                    arguments.append(given[((places & 15) - 1) * 4 + channel])
+                    places >>= 4
+                styled[channel] = (<object>rule)(*arguments)
     except BaseException as error:
         _style_error = error
 
@@ -4016,6 +4066,21 @@ style_answers(_style_answer)
 STYLE_RADIUS = True
 # A run's rules can be replaced while it draws (DrawCapture.rules): a host checks for this.
 STYLE_RULES = True
+
+
+def style_arguments(rule=None):
+    """The arguments a style rule can name; with ``rule``, the ones it is given, in the order of
+    its signature. TypeError when it names another. A plain function is read by its parameters
+    without a default, any other callable is given ``(parent, delta)``."""
+    cdef int shape
+    if rule is None:
+        return _style_names
+    shape = _shape(rule)
+    names = []
+    while shape:
+        names.append(_style_names[(shape & 15) - 1])
+        shape >>= 4
+    return tuple(names)
 
 
 def set_style_curve(float range, float octaves):
@@ -4039,7 +4104,7 @@ def style_changed(rule):
     """Ask ``rule`` again for all it has answered, at most once a frame: True when an answer is
     another one now, for a rule that reads what is outside it. Its answers are dropped then, so the
     shapes drawn from here on ask it again; the host runs the views that were drawn with the old ones."""
-    return style_recheck(<void*>rule, cimgui.GetFrameCount())
+    return style_recheck(<void*>rule, _shape(rule), cimgui.GetFrameCount())
 
 
 cdef class DrawCapture:
@@ -4055,7 +4120,8 @@ cdef class DrawCapture:
     cdef object _now
 
     def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None):
-        """Style the runs from now on with ``rule(parent, delta)``, or leave them as written (None).
+        """Style the runs from now on with ``rule``, or leave them as written (None). A rule is
+        given the arguments its signature names (``style_arguments``), here ``(parent, delta)``.
 
         While the view draws, an opaque filled rectangle is a level: each channel of its colour is
         ``rule(parent, delta)``, with ``parent`` the level it is drawn on (as styled) and ``delta``
@@ -4074,17 +4140,18 @@ cdef class DrawCapture:
         """
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
+        cdef int shape = 0 if rule is None else _shape(rule)
+        self._capture.reround(<void*>radius if radius is not None else NULL, 0 if radius is None else _shape(radius))
         self._rule = rule
         self._radius = radius
-        self._capture.reround(<void*>radius if radius is not None else NULL)
         if base is None:
             self._capture.rebase(False, 0, 0, 0)
         else:
             self._capture.rebase(True, base[0], base[1], base[2])
         if tint is None:
-            self._capture.restyle(<void*>rule if rule is not None else NULL, False, 0, 0, 0, portal)
+            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, False, 0, 0, 0, portal)
         else:
-            self._capture.restyle(<void*>rule if rule is not None else NULL, True, tint[0], tint[1], tint[2], portal)
+            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, True, tint[0], tint[1], tint[2], portal)
 
     def rules(self, rule, radius=None):
         """Style what the running view draws from here on with ``rule`` and ``radius`` (as
@@ -4094,9 +4161,10 @@ cdef class DrawCapture:
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         if rule is None:
-            raise TypeError('rules takes a rule of (parent, delta)')
+            raise TypeError('rules takes a rule')
+        self._capture.rules(<void*>rule, _shape(rule), <void*>radius if radius is not None else NULL,
+                            0 if radius is None else _shape(radius))
         self._now = rule, radius
-        self._capture.rules(<void*>rule, <void*>radius if radius is not None else NULL)
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
