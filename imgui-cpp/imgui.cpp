@@ -772,6 +772,7 @@ CODE
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "imgui_internal.h"
+#include "relative_style.h"   // MeltyGUI: the margin between items is asked of meltygui::style_margin()
 // Melty subpixel coordinates: keep logical positions fractional through rasterization.
 
 // System includes
@@ -7309,9 +7310,12 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     window->DC.CursorPosPrevLine.x = window->DC.CursorPos.x + size.x;
     window->DC.CursorPosPrevLine.y = window->DC.CursorPos.y;
     window->DC.CursorPos.x = window->Pos.x + window->DC.Indent.x + window->DC.ColumnsOffset.x;    // Next line
-    window->DC.CursorPos.y = window->DC.CursorPos.y + line_height + g.Style.ItemSpacing.y;        // Next line
+    // MeltyGUI: under a margin (relative_style.h) the next line is this item's bottom margin and the next one's top margin further.
+    const meltygui::ItemMargin& margin = meltygui::style_margin();
+    const float spacing_y = g.Style.ItemSpacing.y + (margin.sides && margin.window == window ? margin.sides->t + margin.sides->b : 0.0f);
+    window->DC.CursorPos.y = window->DC.CursorPos.y + line_height + spacing_y;        // Next line
     window->DC.CursorMaxPos.x = ImMax(window->DC.CursorMaxPos.x, window->DC.CursorPosPrevLine.x);
-    window->DC.CursorMaxPos.y = ImMax(window->DC.CursorMaxPos.y, window->DC.CursorPos.y - g.Style.ItemSpacing.y);
+    window->DC.CursorMaxPos.y = ImMax(window->DC.CursorMaxPos.y, window->DC.CursorPos.y - spacing_y);
     //if (g.IO.KeyAlt) window->DrawList->AddCircle(window->DC.CursorMaxPos, 3.0f, IM_COL32(255,0,0,255), 4); // [DEBUG]
 
     window->DC.PrevLineSize.y = line_height;
@@ -7407,7 +7411,9 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
     }
     else
     {
-        if (spacing_w < 0.0f) spacing_w = g.Style.ItemSpacing.x;
+        // MeltyGUI: under a margin the next item is the last one's right margin and its own left margin further.
+        const meltygui::ItemMargin& margin = meltygui::style_margin();
+        if (spacing_w < 0.0f) spacing_w = g.Style.ItemSpacing.x + (margin.sides && margin.window == window ? margin.sides->l + margin.sides->r : 0.0f);
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;
     }

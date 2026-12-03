@@ -34,6 +34,17 @@ struct Radii {
     float tl, tr, br, bl;
     bool sharp() const { return tl <= 0.0f && tr <= 0.0f && br <= 0.0f && bl <= 0.0f; }
 };
+// The margins of a box, in pixels.
+struct Sides {
+    float l, t, r, b;
+    bool none() const { return l == 0.0f && t == 0.0f && r == 0.0f && b == 0.0f; }
+    bool operator==(const Sides& o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
+};
+// The margin around each item that the view which draws lays out in `window`, or none (`sides`
+// null): ImGui::ItemSize and ImGui::SameLine put it between two items. A RetainedCapture sets it
+// for its run (margin_enter) and gives it back as it ends.
+struct ItemMargin { const Sides* sides = nullptr; const void* window = nullptr; };
+inline ItemMargin& style_margin() { static thread_local ItemMargin value; return value; }
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; };
 

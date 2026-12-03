@@ -55,6 +55,10 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule, int shape)
         void rules(void* rule, int shape, void* round, int round_shape)
+        void remargin(void* rule, int shape, float l, float t, float r, float b, bool on) except +
+        void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
+        bool paint(float r, float g, float b, float a, bool wide, bool tall)
+        void surround(const RetainedCapture& above)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
@@ -4066,6 +4070,8 @@ style_answers(_style_answer)
 STYLE_RADIUS = True
 # A run's rules can be replaced while it draws (DrawCapture.rules): a host checks for this.
 STYLE_RULES = True
+# A view takes a margin (DrawCapture.remargin, margins, paint): a host checks for this.
+STYLE_MARGIN = True
 
 
 def style_arguments(rule=None):
@@ -4118,6 +4124,59 @@ cdef class DrawCapture:
     cdef object _rule
     cdef object _radius
     cdef object _now
+    cdef object _margin
+    cdef object _margin_now
+
+    cdef _sides(self, margin, bint running):
+        """Tell the capture a margin: None, four sides, or a rule asked for each side."""
+        cdef void* rule = NULL
+        cdef int shape = 0
+        cdef float left = 0, top = 0, right = 0, bottom = 0
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        if callable(margin):
+            shape = _shape(margin)
+            rule = <void*>margin
+        elif margin is not None:
+            if len(margin) != 4:
+                raise TypeError('a margin is a rule or four sides: left, top, right, bottom')
+            left, top, right, bottom = margin
+        if running:
+            self._margin_now = margin
+            self._capture.margins(rule, shape, left, top, right, bottom, margin is not None)
+        else:
+            self._margin = margin
+            self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None)
+
+    def remargin(self, margin=None):
+        """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
+        bottom)`` in pixels, or a rule asked for each side, with ``parent`` the margin of the view
+        this one runs in. A margin is around the view and around each item its body lays out: a
+        view that wraps measures that much larger, one called in the flow of a margin keeps what
+        the flow gave it."""
+        self._sides(margin, False)
+
+    def margins(self, margin=None):
+        """The margin around the items laid out from here on in the run that is drawing (as
+        ``remargin`` takes it): a style pushed or popped inside the view's body. The view's own
+        margin stays the one its run began with."""
+        self._sides(margin, True)
+
+    def surround(self, DrawCapture above):
+        """Tell the capture the view it is called in, before a run that may be of this view alone:
+        a margin rule is asked with that view's margin as it is now, not as this view's last run
+        inside it found it."""
+        if self._capture != NULL and above._capture != NULL:
+            self._capture.surround(deref(above._capture))
+
+    def paint(self, colour, bint wide, bint tall):
+        """Draw the view's own background, extended sRGB ``(r, g, b, a)``, inside its margin, once
+        its run has ended and before its buffers are copied. ``wide`` / ``tall``: the view is as
+        large as its content along that axis. False when the view is not inset: the host paints
+        its rectangle as it always did."""
+        if self._capture == NULL:
+            return False
+        return self._capture.paint(colour[0], colour[1], colour[2], colour[3], wide, tall)
 
     def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None):
         """Style the runs from now on with ``rule``, or leave them as written (None). A rule is
