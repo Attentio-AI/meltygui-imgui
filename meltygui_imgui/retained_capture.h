@@ -54,6 +54,26 @@ struct RetainedCapture {
     void* rule = nullptr;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
+    // The view's margin (relative_style.h: Sides), told with remargin: `edge` is its rule (borrowed)
+    // or null for the fixed `edges`. A margin is around the view and around each item its body lays out.
+    void* edge = nullptr;
+    int edge_shape = 0;
+    Sides edges = {0, 0, 0, 0};
+    bool margined = false;
+    Sides margin = {0, 0, 0, 0};    // this run's own margin: what `edge` made of the margin around
+    Sides items = {0, 0, 0, 0};     // the margin around each item its body lays out now (margins changes it)
+    Sides band = {0, 0, 0, 0};      // its margin beyond what the flow of the view around it gave it: kept clear inside its rectangle
+    Sides reach = {0, 0, 0, 0};     // how far its rectangle is past the content of the view around it (right, bottom)
+    Sides around = {0, 0, 0, 0};    // the margin of the view around it, and of the items where it was called (`flow`),
+    Sides flow = {0, 0, 0, 0};      // as its last run inside that view found them
+    // The view around it as surround was told it, for a run of this view alone: where it is, its
+    // size, and what it keeps clear on the right and at the bottom.
+    bool surrounded = false;
+    ImVec2 above_origin, above_given, above_clear;
+    ItemMargin margin_above;        // style_margin() of the capture this one runs in
+    ImVec2 given;                   // the size its run began with
+    ImVec2 measured;                // what end_view reported
+    int paint_at = -1;              // the first vertex of its own background (paint), or none: it is not inset
     bool tinted = false, portal = false, based = false;
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
@@ -98,6 +118,11 @@ struct RetainedCapture {
         child_draw_count = 0;
         handled_children.clear();
         style_begin(delta, width, height);
+        margin_above = style_margin();
+        style_margin() = ItemMargin();
+        margin = items = band = Sides{0, 0, 0, 0};
+        given = ImVec2(width, height);
+        paint_at = -1;
         hover_children(shifted(context->IO.MousePos, parent_origin));
         renew_children();
         previous_alive = context->ActiveIdIsAlive;
@@ -239,6 +264,104 @@ struct RetainedCapture {
         begin(width, height, x, y);
         ImGui::PushID(label);
         ImGui::BeginGroup();
+        margin_enter();
+    }
+    // What a margin is now: a rule's answer for each side, with `parent` the margin around.
+    Sides sides_of(void* rule_, int shape_, const Sides& fixed, const Sides& around_) {
+        if (!rule_) return fixed;
+        const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float out[4];
+        rule_ask(style, rule_, shape_, style_mask(shape_), 4, &around_.l, none, out);
+        return {fmaxf(out[0], 0.0f), fmaxf(out[1], 0.0f), fmaxf(out[2], 0.0f), fmaxf(out[3], 0.0f)};
+    }
+    // The room its body lays its items out in, and the margin between them.
+    void lay(const Sides& now) {
+        ImGuiWindowTempData& dc = window->DC;
+        dc.CursorPos.x += now.l - items.l; dc.CursorPos.y += now.t - items.t;
+        dc.Indent.x += now.l - items.l;
+        window->WorkRect.Max.x -= now.r - items.r; window->ContentRegionRect.Max.x -= now.r - items.r;
+        window->WorkRect.Max.y -= now.b - items.b; window->ContentRegionRect.Max.y -= now.b - items.b;
+        items = now;
+        style_margin() = items.none() ? ItemMargin() : ItemMargin{&items, window};
+    }
+    // The view's margin for this run, as its measuring group has begun. A view called in the flow
+    // of a margin was placed by it (ImGui::ItemSize), so it keeps clear only what its own margin
+    // is more (`band`). The flow gives no right or bottom edge to a view that fills: what reaches
+    // past the content of the view around it is kept clear too (`reach`).
+    void margin_enter() {
+        if (parent) {
+            around = parent->margin; flow = parent->items;
+            surrounded = false;
+            reaching(parent->origin, parent->given, ImVec2(parent->band.r + parent->reach.r + flow.r, parent->band.b + parent->reach.b + flow.b));
+        } else if (surrounded) {
+            reaching(above_origin, above_given, above_clear);
+        }
+        // A popup or a floating window is in no flow and has no place among the items around it:
+        // its margin is the one around its own items.
+        if (portal) flow = reach = Sides{0, 0, 0, 0};
+        if (!margined && flow.none() && reach.none()) return;
+        if (margined) margin = sides_of(edge, edge_shape, edges, around);
+        if (!portal)
+            band = {fmaxf(margin.l - flow.l, 0.0f), fmaxf(margin.t - flow.t, 0.0f), fmaxf(margin.r - flow.r, 0.0f), fmaxf(margin.b - flow.b, 0.0f)};
+        Sides inset = {band.l, band.t, band.r + reach.r, band.b + reach.b};
+        if (!inset.none()) {
+            // Its own background, drawn by paint once the run has measured it: under all it draws.
+            Style* styled = style_top();
+            style_top() = nullptr;
+            paint_at = draw.VtxBuffer.Size;
+            draw.PrimReserve(6, 4);
+            draw.PrimRect(ImVec2(0, 0), ImVec2(0, 0), 0);
+            style_top() = styled;
+            ImGuiWindowTempData& dc = window->DC;
+            dc.CursorPos.x += inset.l; dc.CursorPos.y += inset.t;
+            dc.Indent.x += inset.l;
+            ImRect room(inset.l, inset.t, given.x - inset.r, given.y - inset.b);
+            window->WorkRect = window->ParentWorkRect = window->ContentRegionRect = room;
+        }
+        lay(margin);
+        window->DC.CursorStartPos = window->DC.CursorPosPrevLine = window->DC.CursorPos;
+    }
+    // How far this view's rectangle is past the content of the view around it, at `at` and as
+    // large as `size`, which keeps `clear` on its right and at its bottom.
+    void reaching(ImVec2 at, ImVec2 size, ImVec2 clear) {
+        reach = {0, 0, clear.x <= 0.0f ? 0.0f : ImClamp(origin.x + given.x - (at.x + size.x - clear.x), 0.0f, clear.x),
+                 clear.y <= 0.0f ? 0.0f : ImClamp(origin.y + given.y - (at.y + size.y - clear.y), 0.0f, clear.y)};
+    }
+    // The view this one is called in, for a run of this view alone (in a run inside that one,
+    // margin_enter finds it): its margin now is the one around this view, and the one of the flow
+    // this view was placed by, unless that was a pushed one.
+    void surround(const RetainedCapture& above) {
+        if (flow == around) flow = above.margin;
+        around = above.margin;
+        surrounded = true;
+        above_origin = above.origin; above_given = above.given;
+        above_clear = ImVec2(above.band.r + above.reach.r + flow.r, above.band.b + above.reach.b + flow.b);
+    }
+    // The margin of the runs from now on: a rule (borrowed) asked for each side, the fixed sides
+    // when it is null, or none (`on` false).
+    void remargin(void* rule_, int shape_, float l, float t, float r, float b, bool on) {
+        edge = rule_; edge_shape = shape_; edges = {l, t, r, b}; margined = on;
+    }
+    // The margin around the items laid out from here on in the run that is drawing: a style pushed
+    // or popped inside the view's body. The run's own margin is the one it began with.
+    void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on) {
+        if (!active || capture_top() != this) return;
+        Sides fixed = {l, t, r, b};
+        bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
+        lay(!on ? Sides{0, 0, 0, 0} : own ? margin : sides_of(rule_, shape_, fixed, margin));
+    }
+    // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a
+    // view's whole rectangle, so one that is inset draws it here, after the run that measured it.
+    // `wide` / `tall`: the view is as large as its content along that axis. False: it is not inset.
+    bool paint(float r, float g, float b, float a, bool wide, bool tall) {
+        if (paint_at < 0 || paint_at + 4 > draw.VtxBuffer.Size) return false;
+        ImVec2 near(band.l, band.t);
+        ImVec2 far((wide ? ImMin(measured.x, given.x) : given.x - reach.r) - band.r, (tall ? measured.y : given.y - reach.b) - band.b);
+        ImU32 col = pack_tone(tone_of_srgb(r, g, b), (ImU32)(ImClamp(a, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
+        ImDrawVert* corner = draw.VtxBuffer.Data + paint_at;
+        corner[0].pos = near; corner[1].pos = ImVec2(far.x, near.y); corner[2].pos = far; corner[3].pos = ImVec2(near.x, far.y);
+        for (int i = 0; i < 4; ++i) corner[i].col = col;
+        return true;
     }
     // Close the group and ID scope and report the measured content size and
     // whether this view owns the live widget. With end_if_idle, a view without
@@ -249,7 +372,10 @@ struct RetainedCapture {
             throw std::runtime_error("Unbalanced DrawCapture scope");
         ImGui::EndGroup();
         ImGui::PopID();
-        ImVec2 measured = ImGui::GetItemRectSize();
+        measured = ImGui::GetItemRectSize();
+        // What it drew, and the margins after it: the last item's, and the view's own.
+        if (measured.x > 0.0f) measured.x += items.r + band.r;
+        if (measured.y > 0.0f) measured.y += items.b + band.b;
         *width = measured.x; *height = measured.y;
         *live = active_widget();
         if (end_if_idle && !*live) { end(); return true; }
@@ -339,6 +465,7 @@ struct RetainedCapture {
             else ImGui::End();
         }
         restore_stacks(stack_sizes);
+        style_margin() = margin_above;
         if (parent && context->ActiveId && context->ActiveIdIsAlive == context->ActiveId)
             parent->child_active = context->ActiveId;
         if (!context->ActiveIdIsAlive && previous_alive == context->ActiveId)
