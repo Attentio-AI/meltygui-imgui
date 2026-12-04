@@ -51,6 +51,10 @@ inline ItemMargin& style_margin() { static thread_local ItemMargin value; return
 // around ImDrawList.add_rect_filled): only such a fill takes a margin.
 inline bool& style_own() { static thread_local bool value = false; return value; }
 inline void style_own_set(bool own) { style_own() = own; }
+// The item being laid out is the room of a child view, which the host lays where the child is
+// declared (core.pyx: child_dummy): in a view that scrolls that is not where it is drawn.
+inline bool& style_child() { static thread_local bool value = false; return value; }
+inline void style_child_set(bool child) { style_child() = child; }
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
@@ -184,7 +188,8 @@ inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
     return value;
 }
 // What each rule was asked, to ask it again (style_recheck), and the frame that was last done in.
-struct RuleAsked { std::vector<RuleKey> keys; int checked = -1; int shape = 0; };
+// `dropped`: answers of it went with all the others (rule_ask), so there is nothing to compare.
+struct RuleAsked { std::vector<RuleKey> keys; int checked = -1; int shape = 0; bool dropped = false; };
 inline std::unordered_map<void*, RuleAsked>& rule_asked() {
     static std::unordered_map<void*, RuleAsked> value;
     return value;
@@ -205,7 +210,12 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
         RuleAnswer answer = {};
         for (int i = 0; i < count; ++i) answer.styled[i] = parent[i] + offset[i];
         if (style_rule()) style_rule()(rule, shape, count, &key.given[0][0], answer.styled);
-        if (answers.size() > 65536) { answers.clear(); rule_asked().clear(); }
+        if (answers.size() > 65536) {
+            // Lever: how many answers are kept. Past it all go, and each rule's next recheck says it
+            // answers anew: the views drawn with what it answered run again.
+            answers.clear();
+            for (auto& asked : rule_asked()) { asked.second.keys = std::vector<RuleKey>(); asked.second.dropped = true; }
+        }
         found = answers.emplace(key, answer).first;
         RuleAsked& asked = rule_asked()[rule];
         asked.shape = shape;
@@ -255,9 +265,14 @@ struct Style {
         return true;
     }
     // An item laid at `p` under a margin: the fill that holds it, drawn before or after it, is a
-    // container (RetainedCapture::cascade finds it as the run ends).
+    // container (RetainedCapture::cascade finds it as the run ends). `scrolled` is how far the
+    // view's layout is scrolled (RetainedCapture::rescroll): the room of a child is laid out that
+    // much further than the body paints its fills. What the body lays out itself is where it is drawn.
     std::vector<ImVec2> laid;
-    void item(const ImVec2& p) { if (gap_on) laid.push_back(p); }
+    ImVec2 scrolled = ImVec2(0.0f, 0.0f);
+    void item(const ImVec2& p) {
+        if (gap_on) laid.push_back(style_child() ? ImVec2(p.x - scrolled.x, p.y - scrolled.y) : p);
+    }
 
     // The rules of what is drawn from here on, each with its shape.
     void told(void* rule_, int rule_shape_, void* round_, int round_shape_) {
@@ -407,7 +422,7 @@ inline bool style_recheck(void* rule, int shape, int frame) {
     if (asked == rule_asked().end() || asked->second.checked == frame || !style_rule()) return false;
     asked->second.checked = frame;
     auto& answers = rule_answers();
-    bool changed = asked->second.shape != shape;
+    bool changed = asked->second.dropped || asked->second.shape != shape;
     if (!changed) for (const RuleKey& key : asked->second.keys) {
         auto found = answers.find(key);
         if (found == answers.end()) continue;

@@ -51,12 +51,15 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         cimgui.ImDrawList* draw_at(int index) except +
         cimgui.ImDrawList draw
         bool active
+        int floating
+        bool floats_at(float x, float y)
         void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule, int shape)
         void rules(void* rule, int shape, void* round, int round_shape)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
+        void rescroll(float x, float y)
         bool paint(float r, float g, float b, float a, bool wide, bool tall)
         void surround(const RetainedCapture& above)
         int seat(RetainedCapture& child, float x, float y)
@@ -77,6 +80,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_forget()
     void style_forget_rule(void* rule)
     void style_own_set(bool own)
+    void style_child_set(bool child)
     bool style_recheck(void* rule, int shape, int frame)
 
 from cpython.version cimport PY_MAJOR_VERSION
@@ -4061,6 +4065,7 @@ cdef void _style_answer(void* rule, int shape, int count, const float* given, fl
     once per new set)."""
     global _style_error
     cdef int channel, places, place
+    cdef double value
     try:
         for channel in range(count):
             if shape == _STYLE_PAIR:
@@ -4074,7 +4079,9 @@ cdef void _style_answer(void* rule, int shape, int count, const float* given, fl
                                      else given[place * 4 + channel])
                     places >>= 4
                 answer = (<object>rule)(*arguments)
-            styled[channel] = _STYLE_NONE if answer is None else answer
+            value = _STYLE_NONE if answer is None else answer
+            # No number a float holds (inf, 1e39) is None too: as written, for a margin, a colour and a corner.
+            styled[channel] = <float>value if -FLT_MAX <= value <= FLT_MAX else _STYLE_NONE
     except BaseException as error:
         _style_error = error
 
@@ -4167,6 +4174,9 @@ cdef class DrawCapture:
             self._margin_now = margin
             self._capture.margins(rule, shape, left, top, right, bottom, margin is not None)
         else:
+            if self._capture.active and callable(self._margin):
+                # The run that is drawing wrote its fills under the rule this replaces: kept as a pushed one is.
+                self._asked = (self._asked or []) + [self._margin]
             self._margin = margin
             self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls)
 
@@ -4183,6 +4193,15 @@ cdef class DrawCapture:
         view of a fixed height the containers stay as written when they would reach past it,
         unless the view ``scrolls``."""
         self._sides(margin, False, scrolls)
+
+    def rescroll(self, float x, float y):
+        """Where the view's layout is scrolled to, from the next run on. A view that scrolls has
+        its children laid out in that layout (``child_dummy``) and paints its own fills where they
+        are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are
+        containers (``remargin``)."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.rescroll(x, y)
 
     def margins(self, margin=None):
         """The margin around the items laid out from here on in the run that is drawing (as
@@ -4391,6 +4410,20 @@ cdef class DrawCapture:
         if self._capture == NULL:
             return False
         return self._capture.active_widget()
+
+    @property
+    def floating(self):
+        """The windows ImGui owns that the last run began (a combo's list, a popup, a tooltip), as
+        bits: 0 none, 1 some, 2 one of them needs another frame (ImGui hides a new window for a
+        frame to measure it; a popup that this run or a press closes is still drawn), 4 the pointer
+        is over one. ImGui draws such a window only in a frame its view runs in, so a host runs a
+        view with one in every frame it draws. As a run ends they are left where the view is on the
+        host: ImGui draws and hit tests them there."""
+        return self._capture.floating if self._capture != NULL else 0
+
+    def floats_at(self, float x, float y):
+        """Whether one of those windows is at (x, y) on the host: the pointer there is the view's."""
+        return self._capture != NULL and self._capture.floats_at(x, y)
 
     def close(self):
         if self._capture != NULL:
@@ -12006,6 +12039,15 @@ def dummy(width, height):
         void Dummy(const ImVec2& size)
     """
     cimgui.Dummy(_cast_args_ImVec2(width, height))
+
+
+def child_dummy(width, height):
+    """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
+    is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
+    margin the fill the child is on is found that far before it (``DrawCapture.rescroll``)."""
+    style_child_set(True)
+    cimgui.Dummy(_cast_args_ImVec2(width, height))
+    style_child_set(False)
 
 
 def indent(float width=0.0):
