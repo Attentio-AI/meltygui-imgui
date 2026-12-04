@@ -21,6 +21,19 @@ inline void shift_rect(ImRect& rect, ImVec2 delta) {
     rect.Min = shifted(rect.Min, delta); rect.Max = shifted(rect.Max, delta);
 }
 inline bool frame_active() { return ImGui::GetCurrentContext() && GImGui->WithinFrameScope; }
+// Move what ImGui keeps of where a window is by `delta`: where it is hit and where its items go.
+inline void shift_window(ImGuiWindow* moved, ImVec2 delta) {
+    moved->Pos = shifted(moved->Pos, delta);
+    shift_rect(moved->OuterRectClipped, delta);
+    shift_rect(moved->InnerRect, delta); shift_rect(moved->InnerClipRect, delta);
+    shift_rect(moved->WorkRect, delta); shift_rect(moved->ParentWorkRect, delta);
+    shift_rect(moved->ClipRect, delta); shift_rect(moved->ContentRegionRect, delta);
+    moved->DC.CursorPos = shifted(moved->DC.CursorPos, delta);
+    moved->DC.CursorPosPrevLine = shifted(moved->DC.CursorPosPrevLine, delta);
+    moved->DC.CursorStartPos = shifted(moved->DC.CursorStartPos, delta);
+    moved->DC.CursorMaxPos = shifted(moved->DC.CursorMaxPos, delta);
+    moved->DC.IdealMaxPos = shifted(moved->DC.IdealMaxPos, delta);
+}
 
 struct RetainedCapture {
     ImGuiContext* context;
@@ -33,6 +46,7 @@ struct RetainedCapture {
     ImVec2 origin, position, size, size_full, content, content_ideal, scroll;
     ImRect work, parent_work, inner, inner_clip, clip, content_region;
     ImVec2 mouse, mouse_previous, clicks[5];
+    ImVec2 screen, screen_work;         // where the surface starts for ImGui, as the run began
     bool skip = false;
     bool active = false;
     int window_depth = 0;
@@ -42,6 +56,16 @@ struct RetainedCapture {
     std::vector<ImGuiWindow*> begun;    // child windows this capture detached itself, in frame `begun_frame`
     int begun_frame = -1;
     ImVec2 begun_origin;                // `origin` of that run: where those windows were left
+    // Windows ImGui owns that the view's body began (a combo's list, a popup, a tooltip): ImGui
+    // draws them over the frame, in each frame the view runs in. As a run ends they are left where
+    // the view is on the host (floats), and the next run finds them where its body put them
+    // (land_windows). `floating` is what the host reads: it keeps running a view that has one, and
+    // gives it the pointer over them (floats_at).
+    std::vector<ImGuiWindow*> floated;
+    ImVec2 floated_by;                  // how far that run moved them
+    int windows_at_begin = 0;           // how many windows ImGui had begun in the frame as the run began
+    int floating = 0;                   // the run's FLOATS_* bits: 0 when it began none
+    enum { FLOATS_SOME = 1, FLOATS_NEXT_FRAME = 2, FLOATS_HOVERED = 4 };
     ImGuiStackSizes stack_sizes;
     ImGuiTable* table_at_begin = nullptr;
     ImGuiTabBar* tab_at_begin = nullptr;
@@ -129,6 +153,8 @@ struct RetainedCapture {
         paint_at = -1;
         hover_children(shifted(context->IO.MousePos, parent_origin));
         renew_children();
+        land_windows();
+        windows_at_begin = context->WindowsActiveCount;
         previous_alive = context->ActiveIdIsAlive;
         child_active = 0;
         context->ActiveIdIsAlive = 0;
@@ -144,6 +170,15 @@ struct RetainedCapture {
         mouse = io.MousePos; mouse_previous = io.MousePosPrev;
         io.MousePos = local(mouse, delta);
         io.MousePosPrev = local(mouse_previous, delta);
+        // The surface, seen from the view like the pointer: ImGui fits a window it owns (a combo's
+        // list, a popup, a tooltip) inside it, and opens one the other way that would leave it.
+        // ImGui's own two draw lists take the surface's rectangle when a frame first asks for them:
+        // that is asked here, before it moves.
+        ImGui::GetBackgroundDrawList(); ImGui::GetForegroundDrawList();
+        ImGuiViewportP* surface = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport());
+        screen = surface->Pos; screen_work = surface->WorkPos;
+        surface->Pos = shifted(screen, ImVec2(-delta.x, -delta.y));
+        surface->WorkPos = shifted(screen_work, ImVec2(-delta.x, -delta.y));
         for (int i = 0; i < 5; ++i) {
             clicks[i] = io.MouseClickedPos[i];
             io.MouseClickedPos[i] = local(clicks[i], delta);
@@ -276,34 +311,40 @@ struct RetainedCapture {
     // The margins of the fills the view's code wrote (relative_style.h: Level). A fill that holds an
     // item (a widget, a view called on it) is a container: its sides are inset from where it was
     // written, it is moved down by its top margin, and what follows it on the fill under it by its
-    // top and bottom margin more. What is drawn on a fill moves with it. cascade() moves the run's
-    // draw list as the run ends and keeps `placed` for remap and unmap until the next run ends.
-    // Levers: which fills are containers (Placed::kind, set in cascade); the axes (inset across, push down).
+    // top and bottom margin more. Containers beside each other share that push: what is under
+    // several is as far down as the furthest of them takes it. What is drawn on a fill moves with
+    // it. cascade() moves the run's draw list as the run ends and keeps `placed` for remap and
+    // unmap until the next run ends.
+    // Levers: which fills are containers (Placed::kind, set in cascade); the axes (inset across, push
+    // down); who shares a push (the `push` loop in cascade, and below).
     struct Placed {
         ImVec2 min, max;        // the fill as written
         ImVec2 near, far;       // and as drawn
         float cx = 0;           // what is drawn on it is this much further right
         float base = 0;         // and this much further down, more under the fills on it that end above (below)
+        float push = 0;         // how far down the fills that end above it on its level take it
         float grow = 0;         // how much taller the containers on it make it
         float after = 0;        // a container's margin above and below it
         int on = 0, kind = 0;   // the level it sits on; 0: the view's ground, 1: a mark, 2: a container
         int deep = 0;           // how many margins are around what is on it
     };
     std::vector<Placed> placed;
+    std::vector<int> rows;      // cascade's own: the fills by level, each level's from the top down
     bool cascaded = false;      // the last finished run has containers: `placed` holds its levels
     bool laid = false;          // this run's cascade is done
     bool scrolls = false;       // the view scrolls (remargin): what it lays out may reach past its height
     float grown = 0.0f;         // how much taller the margins made what the view drew
     RetainedCapture* above = nullptr;   // the view it is called in, for a run alone (core.pyx sets it as each run begins)
 
-    // How far down what is written at `y` on the level `on` is drawn.
+    // How far down what is written at `y` on the level `on` is drawn: as far as the furthest of
+    // the fills on it that end above takes it. Two of them beside each other count once.
     float below(int on, float y) const {
-        float down = placed[on].base;
+        float most = 0.0f;
         for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& c = placed[i];
-            if (c.kind && c.on == on && i != on && c.max.y <= y + 0.5f) down += c.after + c.grow;
+            if (c.kind && c.on == on && i != on && c.max.y <= y + 0.5f) most = ImMax(most, c.push + c.after + c.grow);
         }
-        return down;
+        return placed[on].base + most;
     }
     // The last fill written that holds what begins at `a` and ends at `c`, or 0: the view's ground.
     int level_at(ImVec2 a, ImVec2 c) const {
@@ -343,21 +384,40 @@ struct RetainedCapture {
                 if (gap < style.gaps.size() && style.gaps[gap].level == i) {
                     const Style::Gap& asked = style.gaps[gap++];
                     Sides edge;
+                    // A rule may draw while it is asked: its fills are levels more, so `levels` may be
+                    // elsewhere from here on and `l` is not read again.
                     if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, edge)) {
-                        l.edge = edge;
+                        levels[i].edge = edge;
                         ++p.deep;
                         if (!edge.none()) p.kind = 2;
                     }
                 }
             }
-            int on = i ? l.on : 0;
+            int on = i ? levels[i].on : 0;
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
-            if (p.kind == 2) { p.after = l.edge.t + l.edge.b; cascaded = true; }
+            if (p.kind == 2) { p.after = levels[i].edge.t + levels[i].edge.b; cascaded = true; }
         }
         if (!cascaded) { placed.clear(); return; }
-        for (int i = count - 1; i > 0; --i)
-            if (placed[i].kind) placed[placed[i].on].grow += placed[i].after + placed[i].grow;
+        // A fill is pushed by the fills that end above it on its level, as far as the furthest
+        // of them was pushed and reaches, and its level grows by the furthest of them all: a row
+        // of fills beside each other counts once. The levels last first (what is on a fill was
+        // written after it, so its height is known), each level's fills from the top down.
+        rows.clear();
+        for (int i = 1; i < count; ++i)
+            if (placed[i].kind) rows.push_back(i);
+        std::sort(rows.begin(), rows.end(), [&](int a, int b) {
+            const Placed& p = placed[a]; const Placed& q = placed[b];
+            return p.on != q.on ? p.on > q.on : p.min.y != q.min.y ? p.min.y < q.min.y : a < b;
+        });
+        for (size_t at = 0; at < rows.size(); ++at) {
+            Placed& p = placed[rows[at]];
+            for (size_t above = at; above-- > 0 && placed[rows[above]].on == p.on;) {
+                const Placed& c = placed[rows[above]];
+                if (c.max.y <= p.min.y + 0.5f) p.push = ImMax(p.push, c.push + c.after + c.grow);
+            }
+            placed[p.on].grow = ImMax(placed[p.on].grow, p.push + p.after + p.grow);
+        }
         for (int i = 1; i < count; ++i) {
             Placed& p = placed[i];
             if (!p.kind) continue;
@@ -373,7 +433,7 @@ struct RetainedCapture {
                 edge.l *= scale; edge.r *= scale;
             }
             p.cx = under.cx + edge.l;
-            p.base = below(p.on, p.min.y) + edge.t;
+            p.base = under.base + p.push + edge.t;
             p.near = ImVec2(left + edge.l, p.min.y + p.base);
             p.far = ImVec2(right - edge.r, p.max.y + p.base + p.grow);
         }
@@ -438,18 +498,23 @@ struct RetainedCapture {
             const ImVec2& at = vertices[i].pos;
             a.x = ImMin(a.x, at.x); a.y = ImMin(a.y, at.y); c.x = ImMax(c.x, at.x); c.y = ImMax(c.y, at.y);
         }
+        // A glyph is no fill's rectangle and no outline: it is a quad of the font's texture, its
+        // corners apart there too (a fill's are one point of it, a line's one row).
+        if (last - first >= 3 && vertices[first].uv.x != vertices[first + 2].uv.x && vertices[first].uv.y != vertices[first + 2].uv.y)
+            shape = false;
         // The container whose rectangle these bounds are, the nearest of them: within STYLE_HUG,
         // or outside it by the same on every side (an outline of any thickness up to STYLE_OUTLINE).
         int own = 0;
         float nearest = STYLE_OUTLINE + 1.0f;
         if (shape) for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& p = placed[i];
-            if (!p.kind) continue;
             const float out[4] = {p.min.x - a.x, p.min.y - a.y, c.x - p.max.x, c.y - p.max.y};
             const float most = ImMax(ImMax(fabsf(out[0]), fabsf(out[1])), ImMax(fabsf(out[2]), fabsf(out[3])));
             const float low = ImMin(ImMin(out[0], out[1]), ImMin(out[2], out[3])), high = ImMax(ImMax(out[0], out[1]), ImMax(out[2], out[3]));
             const bool around = low >= 0.0f && high - low <= STYLE_EDGE && most <= STYLE_OUTLINE;
-            if ((most <= STYLE_HUG || around) && most < nearest) { nearest = most; own = i; }
+            // The view's own background (kind 0) is drawn as written, and these bounds are its own
+            // within STYLE_EDGE: no outline of a panel padded alike on it, and on no box at its top left.
+            if ((p.kind ? most <= STYLE_HUG || around : most <= STYLE_EDGE) && most < nearest) { nearest = most; own = i; }
         }
         if (own) {
             const Placed& p = placed[own];
@@ -611,6 +676,11 @@ struct RetainedCapture {
     void remargin(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool scrolls_) {
         edge = rule_; edge_shape = shape_; edges = {l, t, r, b}; margined = on; scrolls = scrolls_;
     }
+    // Where the view's layout is scrolled to in the runs from now on. The host lays the children
+    // of a view that scrolls out in that layout, while its body paints where things are drawn: a
+    // child is on the fill painted this much before its room (Style::item, for which fills are
+    // containers).
+    void rescroll(float x, float y) { style.scrolled = ImVec2(x, y); }
     // The margin around the items laid out from here on in the run that is drawing: a style pushed
     // or popped inside the view's body. The run's own margin is the one it began with.
     void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on) {
@@ -651,7 +721,8 @@ struct RetainedCapture {
         if (measured.x > 0.0f) measured.x += items.r + band.r;
         if (measured.y > 0.0f) measured.y += items.b + band.b;
         *width = measured.x; *height = measured.y;
-        *live = active_widget();
+        floating = floats(false);
+        *live = active_widget() || floating;
         if (end_if_idle && !*live) { end(); return true; }
         return false;
     }
@@ -697,19 +768,80 @@ struct RetainedCapture {
             copy._PopUnusedDrawCmd();
             child->DrawList->_ResetForNewFrame();
         }
-        child->Pos = shifted(child->Pos, origin);
-        shift_rect(child->OuterRectClipped, origin);
-        shift_rect(child->InnerRect, origin); shift_rect(child->InnerClipRect, origin);
-        shift_rect(child->WorkRect, origin); shift_rect(child->ParentWorkRect, origin);
-        shift_rect(child->ClipRect, origin); shift_rect(child->ContentRegionRect, origin);
-        child->DC.CursorPos = shifted(child->DC.CursorPos, origin);
-        child->DC.CursorPosPrevLine = shifted(child->DC.CursorPosPrevLine, origin);
-        child->DC.CursorStartPos = shifted(child->DC.CursorStartPos, origin);
-        child->DC.CursorMaxPos = shifted(child->DC.CursorMaxPos, origin);
-        child->DC.IdealMaxPos = shifted(child->DC.IdealMaxPos, origin);
+        shift_window(child, origin);
         for (auto* nested : child->DC.ChildWindows) detach_child(nested);
         handled_children.push_back(child);
         begun.push_back(child);
+    }
+    // A window ImGui owns, with its child windows (a menu's list), moved by `delta`, and with
+    // `drawn` what they drew in this frame: ImGui renders that itself, where the vertices are.
+    static void move_window(ImGuiWindow* owned, ImVec2 delta, bool drawn) {
+        shift_window(owned, delta);
+        if (drawn) {
+            for (ImDrawVert& vertex : owned->DrawList->VtxBuffer) vertex.pos = shifted(vertex.pos, delta);
+            for (ImDrawCmd& cmd : owned->DrawList->CmdBuffer) {
+                cmd.ClipRect.x += delta.x; cmd.ClipRect.y += delta.y; cmd.ClipRect.z += delta.x; cmd.ClipRect.w += delta.y;
+            }
+        }
+        for (ImGuiWindow* child : owned->DC.ChildWindows) move_window(child, delta, drawn);
+    }
+    // The windows ImGui owns that this run began, as FLOATS_* bits: SOME, NEXT_FRAME when one needs
+    // another frame (ImGui hides a new window for a frame to measure it; a popup its own run closed
+    // is still drawn in this frame, and so is one a press closes as the frame ends) and HOVERED when
+    // the pointer is over one. With `move` they float: left where the view is on the host, on whole
+    // pixels as the view is drawn. A child of the view's window is none of them (detach_child), nor
+    // is a window that a view called in this run has floated.
+    int floats(bool move) {
+        if (context->WindowsActiveCount == windows_at_begin) return 0;      // the usual run: it began no window
+        if (move) floated_by = ImVec2(ImFloor(origin.x + 0.5f), ImFloor(origin.y + 0.5f));
+        const bool pressed = context->IO.MouseClicked[0] || context->IO.MouseClicked[1];
+        int found = 0;
+        for (ImGuiWindow* owned : context->Windows) {
+            if (owned->LastFrameActive != context->FrameCount || owned->BeginOrderWithinContext < windows_at_begin
+                || owned->RootWindow != owned
+                || std::find(handled_children.begin(), handled_children.end(), owned) != handled_children.end())
+                continue;
+            const bool popup = (owned->Flags & ImGuiWindowFlags_Popup) != 0;
+            found |= FLOATS_SOME;
+            if (owned->Hidden || (popup && (pressed || !ImGui::IsPopupOpen(owned->PopupId, ImGuiPopupFlags_AnyPopupLevel))))
+                found |= FLOATS_NEXT_FRAME;
+            if (context->HoveredWindow && context->HoveredWindow->RootWindow == owned) found |= FLOATS_HOVERED;
+            if (!move) continue;
+            move_window(owned, floated_by, true);
+            floated.push_back(owned);
+            handled_children.push_back(owned);
+        }
+        return found;
+    }
+    // Before a run: the windows the last one floated are where its body put them again. One that
+    // another view has begun since is that view's. In a frame the view already ran in they are made
+    // new, as renew_children makes its child windows: a second Begin would only append to them.
+    void land_windows() {
+        const bool again = begun_frame == context->FrameCount;
+        for (ImGuiWindow* owned : floated) {
+            if (owned->LastFrameActive != begun_frame) continue;
+            move_window(owned, ImVec2(-floated_by.x, -floated_by.y), false);
+            if (again) renew_window(owned);
+        }
+        floated.clear();
+    }
+    // Whether a window the last run floated, or a child window of one (a menu's list), is at a
+    // place on the host: what ImGui hit tests, so not a tooltip.
+    static bool covers(const ImGuiWindow* owned, ImVec2 place) {
+        if (owned->Hidden || (owned->Flags & ImGuiWindowFlags_NoMouseInputs)) return false;
+        if (owned->OuterRectClipped.Contains(place)) return true;
+        for (const ImGuiWindow* child : owned->DC.ChildWindows) if (covers(child, place)) return true;
+        return false;
+    }
+    bool floats_at(float x, float y) const {
+        for (const ImGuiWindow* owned : floated) if (covers(owned, ImVec2(x, y))) return true;
+        return false;
+    }
+    void renew_window(ImGuiWindow* owned) const {
+        owned->LastFrameActive = context->FrameCount - 1;
+        owned->BeginCount = 0;
+        owned->Active = false;      // drawn in this frame only if this run begins it too
+        for (ImGuiWindow* child : owned->DC.ChildWindows) renew_window(child);
     }
     int draw_count() const { return 1 + child_draw_count; }
     bool active_widget() const {
@@ -748,6 +880,7 @@ struct RetainedCapture {
         begun_frame = context->FrameCount; begun_origin = origin;
         for (int i = layout.ChildWindows.Size; i < window->DC.ChildWindows.Size; ++i)
             detach_child(window->DC.ChildWindows[i]);
+        floating = floats(true);
         if (parent) parent->handled_children.insert(parent->handled_children.end(), handled_children.begin(), handled_children.end());
         // Child windows remain part of the host frame's navigation/window tree.
         layout.ChildWindows = window->DC.ChildWindows;
@@ -760,6 +893,8 @@ struct RetainedCapture {
         auto& io = context->IO;
         io.MousePos = mouse; io.MousePosPrev = mouse_previous;
         for (int i = 0; i < 5; ++i) io.MouseClickedPos[i] = clicks[i];
+        ImGuiViewportP* surface = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport());
+        surface->Pos = screen; surface->WorkPos = screen_work;
         // Keep global navigation item counts, but restore the parent's layout.
         int nav_mask = window->DC.NavLayerActiveMaskNext;
         int regular = window->DC.FocusCounterRegular, tab = window->DC.FocusCounterTabStop;

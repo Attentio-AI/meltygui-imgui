@@ -112,6 +112,27 @@ def test_nothing_stops_at_white(frame):
     assert text & 0xFF > fill & 0xFF                           # and the text still brighter than its fill
 
 
+@pytest.mark.parametrize('endless', [float('inf'), -float('inf'), 1e39])
+@pytest.mark.parametrize('place', [0, 1], ids=['colour', 'corner'])
+def test_an_answer_that_is_no_number_is_as_written(frame, place, endless):
+    """inf, or more than a float holds, from the rule of colours or the rule of corners: as None."""
+    def written(parent, delta):
+        return parent + delta
+
+    def drawn(name, rule, radius):
+        capture = frame(name)
+        capture.restyle(rule, None, False, None, radius)
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2), 4.0)
+        capture.end()
+        draw = capture.draw_list
+        return ctypes.string_at(draw.vtx_buffer_data, draw.vtx_buffer_size * 20)
+
+    rules = [written, written]
+    rules[place] = lambda parent, delta: endless
+    assert drawn('endless', *rules) == drawn('written', written, written)
+
+
 def test_a_tint_is_the_first_level(frame):
     capture = frame('tint')
     capture.restyle(step, (0.2, 0.2, 0.2))
@@ -297,6 +318,33 @@ def test_a_rule_that_reads_outside_itself_is_asked_again(frame):
     imgui.begin('host')
     assert imgui.style_changed(rule) and draw() == 102  # another answer now: dropped, and asked as it draws
     assert not imgui.style_changed(lambda parent, delta: parent)    # a rule that was never asked
+
+
+def test_a_rule_asked_before_the_answers_were_dropped_is_taken_to_answer_anew(frame):
+    step = [0.1]
+
+    def rule(parent, delta):
+        return parent + delta + step[0]
+
+    capture, flood = frame('reads'), frame('flood')
+    capture.restyle(rule)
+
+    def draw():
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        capture.end()
+        return grey(colours(capture)[0])
+
+    assert draw() == 76
+    flood.restyle(lambda parent, delta: parent + delta)
+    flood.begin(100, 40)
+    fill = imgui.get_window_draw_list().add_rect_filled
+    for colour in range(65536 + 8):                     # more answers than are kept (rule_ask): all are dropped
+        fill(0, 0, 10, 10, 0xFF000000 | colour)
+    flood.end()
+    step[0] = 0.2
+    assert imgui.style_changed(rule)                    # nothing is left to compare: the views drawn with it run again
+    assert draw() == 102
 
 
 def test_a_rule_that_is_gone_takes_its_answers_with_it(frame):

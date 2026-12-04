@@ -50,6 +50,15 @@ temporarily provides local view coordinates; `end` restores the parent layout,
 input coordinates and unfinished child/style scopes. Read `draw_lists` before
 reusing or closing the capture. The host calls `new_frame` and `render` once.
 
+A window ImGui owns that the view's body begins (a combo's list, a popup, a menu,
+a tooltip) is no part of the capture: ImGui draws it over the frame. As `end`
+returns it is left where the view is on the host, and the next `begin` finds it
+where the body put it. `DrawCapture.floating` says whether the last run began one,
+as bits (1 some, 2 one needs another frame, 4 the pointer is over one): ImGui
+draws such a window only in a frame its view runs in, so a host runs that view in
+every frame it draws. `DrawCapture.floats_at(x, y)` says whether one is at a place
+on the host, where the pointer is the view's and not what lies beneath.
+
 ```python
 capture = imgui.DrawCapture("stable-view-key")
 capture.begin(width, height, origin_x, origin_y)
