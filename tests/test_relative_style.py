@@ -173,8 +173,8 @@ def test_corners_follow_the_radius_rule_from_level_to_level(frame):
     draw.add_rect_filled(10, 10, 110, 60, (0.3, 0.3, 0.3), 4.0, imgui.DRAW_ROUND_CORNERS_TOP)
     draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 4.0, imgui.DRAW_ROUND_CORNERS_TOP)
     capture.end()
-    # Each corner is asked by itself: the outer fill of the window's 0, the inner one of the outer's 2.
-    assert asked == [(0.0, 0.0)] * 4 + [(2.0, 4.0), (2.0, 4.0), (2.0, 0.0), (2.0, 0.0)]
+    # The four corners are asked together: the outer fill of the window's 0, the inner one of the outer's 2.
+    assert asked == [((0.0,) * 4, (0.0,) * 4), ((2.0,) * 4, (4.0, 4.0, 0.0, 0.0))]
     assert sharp > 4                                                       # the sharp fill is drawn with 2 px corners
     capture.restyle(lambda parent, delta: parent + delta, None, False, None, lambda parent, delta: 0.0)
     capture.begin(200, 100)
@@ -252,7 +252,7 @@ def test_a_rule_is_asked_once_and_what_it_raises_reaches_buffers(frame):
         capture.begin(100, 40)
         imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
         capture.end()
-    assert len(asked) == 3                                     # three channels, one fill, three runs
+    assert len(asked) == 1                                     # one colour, one fill, three runs
 
     def broken(parent, delta):
         raise ZeroDivisionError
@@ -396,10 +396,10 @@ def test_a_rule_is_given_the_arguments_it_names(frame):
     seen = []
     held.append(lambda parent: seen.append(('parent', parent)) or 0.4)
     capture.restyle(held[-1])
-    assert fill(capture, 0.2) == 102 and seen[0] == ('parent', pytest.approx(0.06, abs=1e-3))
+    assert fill(capture, 0.2) == 102 and seen[0] == ('parent', pytest.approx((0.06,) * 3, abs=1e-3))
     held.append(lambda delta: seen.append(('delta', delta)) or 0.4)
     capture.restyle(held[-1])
-    assert fill(capture, 0.2) == 102 and seen[-1] == ('delta', pytest.approx(0.14, abs=1e-3))
+    assert fill(capture, 0.2) == 102 and seen[-1] == ('delta', pytest.approx((0.14,) * 3, abs=1e-3))
     held.append(lambda: 0.4)
     capture.restyle(held[-1])
     assert fill(capture, 0.2) == 102
@@ -436,7 +436,7 @@ def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):
     draw.add_rect_filled(0, 0, 40, 40, (0.2, 0.2, 0.2))
     draw.add_rect_filled(50, 0, 90, 40, (0.6, 0.6, 0.6))    # another delta on the same parent
     capture.end()
-    assert len(asked) == 3                                  # three channels, once
+    assert len(asked) == 1                                  # the colour, once
 
 
 def test_the_same_code_and_other_defaults_is_another_signature(frame):
@@ -478,3 +478,68 @@ def test_a_rule_whose_code_is_replaced_is_asked_with_its_new_arguments(frame):
     capture.restyle(rule)
     assert fill(capture, 0.2) == 102
     capture.buffers()
+
+
+def channels(capture, written, rule):
+    """The bytes a fill written as the grey `written` is drawn with under `rule`: (red, green, blue)."""
+    capture.restyle(rule)
+    capture.begin(100, 40)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (written, written, written))
+    capture.end()
+    packed = colours(capture)[0]
+    return packed & 0xFF, packed >> 8 & 0xFF, packed >> 16 & 0xFF
+
+
+def test_a_colour_rule_answers_each_channel(frame):
+    capture = frame('channels')
+    held = [lambda: (0.4, 0.2, 0.1), lambda: (0.4, 0.2, 0.2)]      # channels are extended Rec. 2020
+    wanted, flat = (channels(capture, 0.2, rule) for rule in held)
+    assert wanted[0] > wanted[1] > wanted[2] and flat != wanted
+    # parent and delta do the arithmetic, with a number, a bare tuple or each other.
+    held.append(lambda parent, delta: (parent + delta) * (2.0, 1.0, 0.5))
+    assert channels(capture, 0.2, held[-1]) == wanted
+    held.append(lambda parent, delta: (0.4, None, parent[2] + delta[2]))        # None: that channel as written
+    assert channels(capture, 0.2, held[-1]) == flat
+    held.append(lambda parent, delta: [0.4, 0.2, 0.1])                          # any tuple or list of three
+    assert channels(capture, 0.2, held[-1]) == wanted
+    capture.buffers()
+    held.append(lambda: (0.4, 0.2))
+    channels(capture, 0.2, held[-1])
+    with pytest.raises(TypeError, match='3 of them'):
+        capture.buffers()
+
+
+def test_a_radius_rule_answers_each_corner(frame):
+    asked = []
+
+    def radius(parent, delta):
+        asked.append(parent + delta)
+        return (8.0, 0.0, 8.0, 0.0)
+
+    def drawn(rule):
+        capture = frame(f'corner-{len(asked)}-{rule is None}')
+        capture.restyle(step, radius=rule)
+        capture.begin(100, 40)
+        imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
+        capture.end()
+        return len(colours(capture))
+
+    sharp, both, all_four = drawn(lambda: 0.0), drawn(radius), drawn(lambda: 8.0)
+    assert asked == [(0.0, 0.0, 0.0, 0.0)] and type(asked[0]) is imgui.StyleValue
+    assert sharp < both < all_four                          # two corners are round, two are sharp
+
+
+def test_style_values_do_arithmetic_value_by_value():
+    value, other = imgui.StyleValue((0.1, 0.2, 0.4)), imgui.StyleValue((0.1, 0.0, -0.1))
+    near = lambda got, *wanted: type(got) is imgui.StyleValue and got == pytest.approx(wanted)
+    assert near(value + other + 0.1, 0.3, 0.3, 0.4) and near(0.1 + value, 0.2, 0.3, 0.5)
+    assert near(value * (1.0, 0.5, 2.0), 0.1, 0.1, 0.8) and near((1.0, 1.0, 1.0) - value, 0.9, 0.8, 0.6)
+    assert near(value / 2, 0.05, 0.1, 0.2) and near(1 / value, 10.0, 5.0, 2.5)
+    assert near(-other, -0.1, 0.0, 0.1) and near(abs(other), 0.1, 0.0, 0.1)
+    assert near(value.clip(0.15), 0.15, 0.2, 0.4) and near(value.clip(high=(1.0, 0.1, 0.3)), 0.1, 0.1, 0.3)
+    assert value and not imgui.StyleValue((0.0,) * 4) and value[1] == 0.2 and len(value) == 3
+    numpy = pytest.importorskip('numpy')
+    assert near(numpy.float32(1.0) - value, 0.9, 0.8, 0.6) and near(value * numpy.float64(2.0), 0.2, 0.4, 0.8)
+    for wrong in (lambda: value + (1.0, 2.0), lambda: value + 'a', lambda: value / 0, lambda: value > 0.5):
+        with pytest.raises((TypeError, ZeroDivisionError)):
+            wrong()

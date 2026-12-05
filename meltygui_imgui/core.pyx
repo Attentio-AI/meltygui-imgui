@@ -27,6 +27,7 @@ from libc.string cimport strdup
 from libc.string cimport strncpy, strlen
 from libc.float  cimport FLT_MIN
 from libc.float  cimport FLT_MAX
+from libc.math cimport fabs
 from libcpp cimport bool
 
 FLOAT_MIN = FLT_MIN
@@ -72,7 +73,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         bool unmap(cimgui.ImVec2& p)
 
 cdef extern from "relative_style.h" namespace "meltygui":
-    ctypedef void (*StyleRule)(void* rule, int shape, int count, const float* given, float* styled)
+    ctypedef void (*StyleRule)(void* rule, int shape, int count, int each, const float* given, float* styled)
     int style_argument_count()
     const char* style_argument_name(int at)
     void style_answers(StyleRule rule)
@@ -4059,29 +4060,206 @@ cdef int _shape(rule) except -1:
     return shape
 
 
-cdef void _style_answer(void* rule, int shape, int count, const float* given, float* styled) with gil:
-    """The rule for each of `count` values (three channels of a colour, four corner radii), with
-    the arguments of its `shape`: `given` holds four floats per argument (relative_style.h asks
-    once per new set)."""
-    global _style_error
-    cdef int channel, places, place
+cdef int _STYLE_PARENT = _style_names.index('parent')
+cdef int _STYLE_DELTA = _style_names.index('delta')
+
+
+@cython.freelist(16)
+cdef class StyleValue:
+    """What a `background` or `radius` rule is given as `parent` and `delta`: the three channels
+    of a colour, or the four corners of a rectangle (top left, top right, bottom right, bottom
+    left). It reads like a tuple (`parent[0]`, `len`, `for`, `==`) and its arithmetic is value by
+    value, with a number, a tuple of as many, or another one, on either side:
+
+        parent + delta + 0.03
+        (parent + delta) * (1.0, 0.9, 0.8)
+
+    `abs(delta)` is each value's; `clip(low, high)` bounds each. It is false when every value is 0.
+    A rule answers one, a plain tuple of as many, or a number for all of them.
+    The operators are the methods here (`_style_each` does the work): one more is one line."""
+    cdef double values[4]
+    cdef int count
+    __array_ufunc__ = None      # numpy leaves the arithmetic to this class, on either side
+
+    def __cinit__(self, values=()):
+        values = tuple(values)
+        if len(values) > 4:
+            raise TypeError(f'a style value holds at most 4 numbers: got {len(values)}')
+        self.count = len(values)
+        for at in range(self.count):
+            self.values[at] = values[at]
+
+    def __len__(self): return self.count
+    def __iter__(self): return iter(_style_tuple(self))
+    def __repr__(self): return repr(_style_tuple(self))
+    def __hash__(self): return hash(_style_tuple(self))
+    def __getitem__(self, at):
+        cdef Py_ssize_t place
+        if not isinstance(at, int):
+            return _style_tuple(self)[at]
+        place = at
+        if place < 0:
+            place += self.count
+        if not 0 <= place < self.count:
+            raise IndexError('style value index out of range')
+        return self.values[place]
+
+    def __richcmp__(self, other, int op):
+        if op != 2 and op != 3 or not isinstance(other, (StyleValue, tuple, list)):
+            return NotImplemented
+        return (_style_tuple(self) == tuple(other)) == (op == 2)
+
+    # Cython 0.29 calls the plain method with the operands in either order, Cython 3 the reflected one.
+    def __add__(a, b): return _style_each(a, b, 0)
+    def __radd__(self, other): return _style_each(other, self, 0)
+    def __sub__(a, b): return _style_each(a, b, 1)
+    def __rsub__(self, other): return _style_each(other, self, 1)
+    def __mul__(a, b): return _style_each(a, b, 2)
+    def __rmul__(self, other): return _style_each(other, self, 2)
+    def __truediv__(a, b): return _style_each(a, b, 3)
+    def __rtruediv__(self, other): return _style_each(other, self, 3)
+    def __neg__(self): return _style_each(0.0, self, 1)
+    def __pos__(self): return self
+    def __abs__(self):
+        cdef StyleValue out = _style_value(NULL, self.count)
+        for at in range(self.count):
+            out.values[at] = fabs(self.values[at])
+        return out
+    def __bool__(self):
+        for at in range(self.count):
+            if self.values[at] != 0.0:
+                return True
+        return False
+
+    def clip(self, low=None, high=None):
+        """Each value no lower than `low` and no higher than `high`: a number, one per value, or None."""
+        cdef StyleValue out = _style_value(NULL, self.count)
+        cdef double least[4]
+        cdef double most[4]
+        cdef bint floor = low is not None and _style_read(low, self.count, least)
+        cdef bint ceiling = high is not None and _style_read(high, self.count, most)
+        if (low is not None and not floor) or (high is not None and not ceiling):
+            raise TypeError('clip takes a number, one per value, or None')
+        for at in range(self.count):
+            out.values[at] = self.values[at]
+            if floor and out.values[at] < least[at]: out.values[at] = least[at]
+            if ceiling and out.values[at] > most[at]: out.values[at] = most[at]
+        return out
+
+
+cdef StyleValue _style_value(const float* given, int count):
+    """A StyleValue of `count` values, read from `given` when there is one."""
+    cdef StyleValue value = StyleValue.__new__(StyleValue)
+    cdef int at
+    value.count = count
+    if given != NULL:
+        for at in range(count):
+            value.values[at] = given[at]
+    return value
+
+
+cdef tuple _style_tuple(StyleValue value):
+    cdef int at
+    return tuple([value.values[at] for at in range(value.count)])
+
+
+cdef int _style_read(other, int count, double* out) except -1:
+    """`other` as `count` numbers: a StyleValue or a tuple of as many, or a number for all. 0: it is none of these."""
+    cdef int at
+    cdef double number
+    if isinstance(other, StyleValue):
+        if (<StyleValue>other).count != count:
+            raise TypeError(f'{count} style values take a number or {count} of them: got {(<StyleValue>other).count}')
+        for at in range(count):
+            out[at] = (<StyleValue>other).values[at]
+    elif isinstance(other, (tuple, list)):
+        if len(other) != count:
+            raise TypeError(f'{count} style values take a number or {count} of them: got {len(other)}')
+        for at in range(count):
+            out[at] = other[at]
+    else:
+        try:
+            number = other
+        except TypeError:
+            return 0
+        for at in range(count):
+            out[at] = number
+    return 1
+
+
+cdef object _style_each(a, b, int op):
+    """`a` and `b` combined value by value (0 + 1 - 2 * 3 /): one is a StyleValue, the other one
+    too, a tuple of as many numbers, or a number."""
+    cdef int count = (<StyleValue>a).count if isinstance(a, StyleValue) else (<StyleValue>b).count
+    cdef int at
+    cdef double x[4]
+    cdef double y[4]
+    cdef StyleValue out
+    if not _style_read(a, count, x) or not _style_read(b, count, y):
+        return NotImplemented
+    out = _style_value(NULL, count)
+    for at in range(count):
+        if op == 0: out.values[at] = x[at] + y[at]
+        elif op == 1: out.values[at] = x[at] - y[at]
+        elif op == 2: out.values[at] = x[at] * y[at]
+        elif y[at] == 0.0: raise ZeroDivisionError('a style value divided by zero')
+        else: out.values[at] = x[at] / y[at]
+    return out
+
+
+cdef float _style_number(answer) except? -1.0:
+    """A rule's answer for one value. None, and no number a float holds (inf, 1e39), is NaN: as
+    written, for a margin, a colour and a corner."""
     cdef double value
+    if answer is None:
+        return _STYLE_NONE
+    value = answer
+    return <float>value if -FLT_MAX <= value <= FLT_MAX else _STYLE_NONE
+
+
+cdef void _style_answer(void* rule, int shape, int count, int each, const float* given, float* styled) with gil:
+    """The rule for `count` values, with the arguments of its `shape`: `given` holds four floats
+    per argument (relative_style.h asks once per new set). `each`: asked value by value, with
+    numbers (the sides of a margin). Otherwise asked once (the three channels of a colour, four
+    corner radii) with `parent` and `delta` a StyleValue, and it answers as many values, or a
+    number for all of them. A rule that raises leaves `styled` as it was."""
+    global _style_error
+    cdef int at, value, places, place
+    cdef float got[4]
+    cdef StyleValue whole
     try:
-        for channel in range(count):
-            if shape == _STYLE_PAIR:
-                answer = (<object>rule)(given[channel], given[4 + channel])
+        for at in range(count if each else 1):
+            arguments = []
+            places = shape
+            while places:
+                place = (places & 15) - 1
+                if place == _STYLE_KIND:
+                    arguments.append(_style_kinds[<int>given[place * 4 + at]])
+                elif each or (place != _STYLE_PARENT and place != _STYLE_DELTA):
+                    arguments.append(given[place * 4 + at])
+                else:
+                    arguments.append(_style_value(given + place * 4, count))
+                places >>= 4
+            answer = (<object>rule)(*arguments)
+            if each:
+                styled[at] = _style_number(answer)
+            elif isinstance(answer, StyleValue):
+                whole = answer
+                if whole.count != count:
+                    raise TypeError(f'a style rule answers a number or {count} of them: got {whole.count}')
+                for value in range(count):
+                    styled[value] = <float>whole.values[value] if -FLT_MAX <= whole.values[value] <= FLT_MAX else _STYLE_NONE
+            elif isinstance(answer, (tuple, list)):
+                if len(answer) != count:
+                    raise TypeError(f'a style rule answers a number or {count} of them: got {len(answer)}')
+                for value in range(count):
+                    got[value] = _style_number(answer[value])
+                for value in range(count):
+                    styled[value] = got[value]
             else:
-                arguments = []
-                places = shape
-                while places:
-                    place = (places & 15) - 1
-                    arguments.append(_style_kinds[<int>given[place * 4 + channel]] if place == _STYLE_KIND
-                                     else given[place * 4 + channel])
-                    places >>= 4
-                answer = (<object>rule)(*arguments)
-            value = _STYLE_NONE if answer is None else answer
-            # No number a float holds (inf, 1e39) is None too: as written, for a margin, a colour and a corner.
-            styled[channel] = <float>value if -FLT_MAX <= value <= FLT_MAX else _STYLE_NONE
+                got[0] = _style_number(answer)
+                for value in range(count):
+                    styled[value] = got[0]
     except BaseException as error:
         _style_error = error
 
@@ -4258,16 +4436,17 @@ cdef class DrawCapture:
         """Style the runs from now on with ``rule``, or leave them as written (None). A rule is
         given the arguments its signature names (``style_arguments``), here ``(parent, delta)``.
 
-        While the view draws, an opaque filled rectangle is a level: each channel of its colour is
-        ``rule(parent, delta)``, with ``parent`` the level it is drawn on (as styled) and ``delta``
-        its own offset from that level as written. Everything else keeps its written offset from
+        While the view draws, an opaque filled rectangle is a level: its colour is
+        ``rule(parent, delta)``, with ``parent`` the colour of the level it is drawn on (as styled)
+        and ``delta`` its own offset from that level as written, each a ``StyleValue`` of three
+        channels; it answers three channels or a number for all. Everything else keeps its written offset from
         the level it is drawn on. Channels are extended Display P3 (the sRGB curve, no ceiling).
         ``tint`` is the view's own opaque background as extended sRGB ``(r, g, b)``, its first
         level; ``portal`` says the view floats over the view that declares it. ``base``, extended
         sRGB ``(r, g, b)``, is drawn in place of what the view sits on: it is painted behind the
         view, and all the view draws follows it by its written offset.
 
-        ``radius`` is a rule of the same kind for corner radii, in pixels, asked for each corner
+        ``radius`` is a rule of the same kind for corner radii, in pixels, asked once for the four
         (top left, top right, bottom right, bottom left): the corners of a level are
         ``radius(parent, delta)`` of the level it is drawn on, and the rectangle of a mark (an
         outline, a thin fill) keeps its written offset. None draws corners as written. It takes
