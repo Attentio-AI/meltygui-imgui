@@ -101,9 +101,12 @@ leaves the view as written. `base`, extended sRGB `(r, g, b)`, is drawn in place
 the view sits on: it is painted behind the view, and all the view draws follows it. While the view draws, into its own draw list or those of ImGui's
 child windows:
 
-- An opaque filled rectangle is a level. Each channel of its colour is
-  `rule(parent, delta)`: `parent` is the level it is drawn on, as styled, and `delta`
-  its own offset from that level as written. `tint`, the view's own opaque background
+- An opaque filled rectangle is a level. Its colour is `rule(parent, delta)`: `parent`
+  is the colour of the level it is drawn on, as styled, and `delta` its own offset from
+  that level as written, each a `StyleValue` of three channels (from 2.0.17). Its
+  arithmetic is channel by channel, with a number, a bare tuple or another one:
+  `parent + delta + 0.03`, `(parent + delta) * (1.0, 0.9, 0.8)`. The rule answers three
+  channels or a number for all. `tint`, the view's own opaque background
   as extended sRGB `(r, g, b)`, is its first level.
 - Everything else (text, lines, outlines, other shapes, see-through fills) keeps its
   written offset from the level it is drawn on.
@@ -115,9 +118,10 @@ that ends outside sRGB is packed on the host's HDR curve, given once with
 raised by `buffers()`.
 
 From 2.0.8 corner radii are relative the same way: `restyle(..., radius=rule)` asks
-`rule(parent, delta)` for each corner of a level (top left, top right, bottom right,
-bottom left, in pixels), with the corners of the level it is drawn on and its own
-written offsets from them. An outline or a thin fill keeps its written offset from the
+`rule(parent, delta)` once for the four corners of a level (top left, top right, bottom
+right, bottom left, in pixels), with the corners of the level it is drawn on and its own
+written offsets from them, each a `StyleValue` of four; it answers four radii or a number
+for all. An outline or a thin fill keeps its written offset from the
 corners of the fill under it, so it follows that fill's shape. Each corner is drawn with
 its own radius.
 
