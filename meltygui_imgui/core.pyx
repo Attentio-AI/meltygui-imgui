@@ -29,6 +29,7 @@ from libc.float  cimport FLT_MIN
 from libc.float  cimport FLT_MAX
 from libc.math cimport fabs
 from libcpp cimport bool
+from libcpp.vector cimport vector
 
 FLOAT_MIN = FLT_MIN
 FLOAT_MAX = FLT_MAX
@@ -45,17 +46,25 @@ cdef extern from "relative_style.h" namespace "meltygui":
         int shape
         float fixed
         bool given
+        const vector[float]* stops
+    cdef cppclass FontRules:
+        FontRule sizes
+        FontRule weights
+        FontRule faces
+        FontRule places
     ctypedef cimgui.ImFont* (*FontResolver)(int family, float size, float weight)
     void fonts_forget()
     void font_tell(cimgui.ImFont* font, int family, float size, float weight)
     void fonts_answer(FontResolver resolver)
+    vector[int]& font_kins()
+    const vector[float]* stops_keep(const vector[float]& stops) except +
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
     unsigned int font_here()
     float font_inside(int depth)
-    void font_loose_open(const FontRule& size, const FontRule& weight, int which) except +
-    void font_loose_close(const FontRule& size, const FontRule& weight) except +
+    void font_loose_open(const FontRules& by, int which, float place) except +
+    void font_loose_close(const FontRules& by) except +
     cdef cppclass RetainedCapture:
         RetainedCapture(const char* key) except +
         void begin(float width, float height, float x, float y) except +
@@ -76,9 +85,9 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
         void rescroll(float x, float y)
-        void refont(const FontRule& size, const FontRule& weight, bool on, const RetainedCapture* above)
-        void font_rules(const FontRule& size, const FontRule& weight, bool on) except +
-        void font_open(int which) except +
+        void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place)
+        void font_rules(const FontRules& by, bool on) except +
+        void font_open(int which, float place) except +
         void font_close() except +
         void font_around(unsigned int token)
         bool paint(float r, float g, float b, float a, bool wide, bool tall)
@@ -4296,6 +4305,8 @@ STYLE_MARGIN = True
 STYLE_CASCADE = True
 # A view takes a font (DrawCapture.refont, fonts, font_open, font_close; set_style_fonts).
 STYLE_FONT = True
+# A font takes a family and a place on stops (the `face`, `level` and `place` of those).
+STYLE_FACE = True
 
 # The host's answer for a font of a family at a size and weight (set_style_fonts).
 cdef object _font_resolver = None
@@ -4315,7 +4326,7 @@ cdef cimgui.ImFont* _font_resolve(int family, float size, float weight) with gil
 fonts_answer(_font_resolve)
 
 
-def set_style_fonts(fonts, resolver):
+def set_style_fonts(fonts, resolver, kin=()):
     """Tell the fonts of the atlas as it is baked now: call after every bake, since each frees the
     fonts of the one before. ``fonts`` is ``(font, family, size, weight)`` per baked font: the
     font ``add_font_from_file_ttf`` returned, the host's number for its family (a file and the
@@ -4324,37 +4335,71 @@ def set_style_fonts(fonts, resolver):
 
     ``resolver(family, size, weight)`` returns the baked font of that family nearest a size and
     weight, or None while it is not baked: what asked for it is drawn with the font around it,
-    and the host bakes it before the next frame. It is asked once per size and weight of a bake."""
+    and the host bakes it before the next frame. It is asked once per size and weight of a bake.
+
+    ``kin[family]`` is the typeface of a family, a number of the host's: two families of one
+    typeface are the same letters at another size or with other icons. A font the code pushes in
+    the typeface around it takes the family a style gave that one, any other keeps its own; a
+    family past the end of ``kin`` is a typeface of its own."""
     global _font_resolver
     cdef _Font font
     fonts_forget()
     _font_resolver = resolver
+    font_kins().clear()
+    for family in kin:
+        font_kins().push_back(family)
     for font, family, size, weight in fonts:
         if font is not None and font._ptr != NULL:
             font_tell(font._ptr, family, size, weight)
 
 
 cdef FontRule _font_told(value) except *:
-    """A size or a weight as a font run takes it: a rule, a number, or None. The range is held
-    where the font is found (relative_style.h: FontRun::value)."""
+    """A size, a weight, a family or a place as a font run takes it: a rule, a number, a tuple
+    or list of numbers (the stops), or None. The range is held where the font is found
+    (relative_style.h: FontRun::entered)."""
     cdef FontRule told
+    cdef vector[float] stops
     told.rule = NULL
     told.shape = 0
     told.fixed = 0.0
     told.given = False
+    told.stops = NULL
     if callable(value):
         told.rule = <void*>value
         told.shape = _shape(value)
+    elif isinstance(value, (tuple, list)):
+        if not value:
+            raise ValueError('stops need at least one value')
+        for stop in value:
+            stops.push_back(stop)
+        told.stops = stops_keep(stops)
     elif value is not None:
         told.fixed = value
         told.given = True
     return told
 
 
+cdef FontRules _fonts_told(font, weight, face, level) except *:
+    """The four of a font (``DrawCapture.refont``). ``level`` is a rule or None: a place that
+    is a number is told where it holds."""
+    cdef FontRules told
+    told.sizes = _font_told(font)
+    told.weights = _font_told(weight)
+    told.faces = _font_told(face)
+    told.places = _font_told(level if callable(level) else None)
+    return told
+
+
+cdef int _font_asked(bint sizes, bint weights, bint faces, bint levels, place):
+    """What a font that comes into force is asked (relative_style.h: FONT_SIZE and the others)."""
+    return (1 if sizes else 0) | (2 if weights else 0) | (4 if faces else 0) | (8 if levels else 0) | (32 if place is not None else 0)
+
+
 def style_font():
     """The font in force here, as a number: in the run of a view what its rules made of the
     fonts pushed so far, anywhere else the font ImGui has. Two calls that return the same number
-    are under the same font (family, size and weight, as written and as styled); 0 is none. What
+    are under the same font (family, size and weight, as written and as styled, and the place on
+    the stops); 0 is none. What
     a host keeps per view call, to run a view again when the font around its call is another
     one, and tells the view's capture (``DrawCapture.around``)."""
     return font_here()
@@ -4372,17 +4417,18 @@ def style_font_inside(int depth=1):
 cdef list _fonts_open = []
 
 
-def open_style_font(font=None, weight=None, bint sizes=True, bint weights=True):
+def open_style_font(font=None, weight=None, bint sizes=True, bint weights=True, face=None, level=None,
+                    bint faces=False, bint levels=False, place=None):
     """A style with a font comes into force outside any view, in a body that draws on every
-    frame: the text drawn from here on has it, until ``close_style_font``. ``font`` and
-    ``weight`` are the rules in force from here on (as ``DrawCapture.refont`` takes them),
-    ``sizes`` and ``weights`` which of them this style gives: the font here is asked of those,
-    and a number is the value. A font pushed under it keeps its offset, and a view called under
-    it begins with it (``style_font``). Does nothing while a view is drawing."""
-    cdef FontRule size = _font_told(font)
-    cdef FontRule heavy = _font_told(weight)
-    _fonts_open.append((font, weight))
-    font_loose_open(size, heavy, (1 if sizes else 0) | (2 if weights else 0))
+    frame: the text drawn from here on has it, until ``close_style_font``. ``font``, ``weight``,
+    ``face`` and ``level`` are the rules in force from here on (as ``DrawCapture.refont`` takes
+    them), ``sizes``, ``weights``, ``faces`` and ``levels`` which of them this style gives: the
+    font here is asked of those, and a number is the value; ``place`` is its place on the stops
+    when that is a number. A font pushed under it keeps its offset, and a view called under it
+    begins with it (``style_font``). Does nothing while a view is drawing."""
+    cdef FontRules by = _fonts_told(font, weight, face, level)
+    _fonts_open.append((font, weight, face, level))
+    font_loose_open(by, _font_asked(sizes, weights, faces, levels, place), 0.0 if place is None else place)
 
 
 def close_style_font():
@@ -4391,10 +4437,9 @@ def close_style_font():
     if not _fonts_open:
         return
     _fonts_open.pop()
-    font, weight = _fonts_open[-1] if _fonts_open else (None, None)
-    cdef FontRule size = _font_told(font)
-    cdef FontRule heavy = _font_told(weight)
-    font_loose_close(size, heavy)
+    font, weight, face, level = _fonts_open[-1] if _fonts_open else (None, None, None, None)
+    cdef FontRules by = _fonts_told(font, weight, face, level)
+    font_loose_close(by)
 
 
 def style_arguments(rule=None):
@@ -4454,14 +4499,24 @@ cdef class DrawCapture:
     cdef object _font_now
     cdef DrawCapture _above
 
-    cdef FontRule _font_rule(self, value) except *:
-        return _font_told(value)
-
-    def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None):
+    def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None, face=None, level=None, place=None):
         """The font of the runs from now on (begin_view). ``font`` is its size in authored points,
         ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the
         font these make of the font around the view, and asks them again for every font its body
         pushes (``push_font``), which is pushed as they answer.
+
+        ``face`` is its family, by the host's number for it (``set_style_fonts``): a rule, a
+        number, or None. A rule is asked with ``parent`` the family in force around the font and
+        ``delta`` the family the code wrote, and answers a family, or -1 for the one around. A
+        font the body pushes in the typeface around it takes the family of the font around it,
+        and one in another typeface keeps its own.
+
+        A tuple or list in place of any of the three is its stops: the value at the font's place
+        on them. Each view is one stop on from the place around its call, and holds at the last
+        of the longest list; a size and a weight blend between two stops, a family is the nearer
+        one. ``level`` is a rule of the place (``parent`` the place around it) in place of that
+        step; ``place`` is the place of this view's own text as a number (0 where the stops are
+        written). A pushed font keeps the place.
 
         A rule is asked with ``parent``, the size (weight) in force around the font as styled, and
         ``delta``, how much larger (heavier) the code wrote the font than the one around it: 0
@@ -4476,29 +4531,31 @@ cdef class DrawCapture:
         view's own."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef FontRule size = self._font_rule(font)
-        cdef FontRule heavy = self._font_rule(weight)
-        self._font = font, weight
-        self._capture.refont(size, heavy, on, above._capture if above is not None else NULL)
+        cdef FontRules by = _fonts_told(font, weight, face, level)
+        self._font = font, weight, face, level
+        self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
+                             0.0 if place is None else place)
 
-    def fonts(self, font=None, weight=None, bint on=True):
+    def fonts(self, font=None, weight=None, bint on=True, face=None, level=None):
         """The rules of the fonts that come into force from here on in the run that is drawing
         (as ``refont`` takes them): a style pushed or popped inside the view's body. The next run
         begins with the rules of ``refont`` again."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef FontRule size = self._font_rule(font)
-        cdef FontRule heavy = self._font_rule(weight)
-        self._font_now = font, weight
-        self._capture.font_rules(size, heavy, on)
+        cdef FontRules by = _fonts_told(font, weight, face, level)
+        self._font_now = font, weight, face, level
+        self._capture.font_rules(by, on)
 
-    def font_open(self, bint sizes, bint weights):
+    def font_open(self, bint sizes, bint weights, bint faces=False, bint levels=False, place=None):
         """A style block opens in the run that is drawing: the font in force is asked of the rules
         told with ``fonts``, the size when it gives ``sizes``, the weight when it gives
-        ``weights``, and holds until ``font_close``. A number is the value here."""
+        ``weights``, the family when it gives ``faces``, and holds until ``font_close``. A number
+        is the value here. Its place on the stops is ``place`` when that is a number, what the
+        ``level`` rule makes of the place around it when it gives ``levels``, else the place
+        around it; where the place moves, all that is on stops is read anew."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        self._capture.font_open((1 if sizes else 0) | (2 if weights else 0))
+        self._capture.font_open(_font_asked(sizes, weights, faces, levels, place), 0.0 if place is None else place)
 
     def font_close(self):
         """The style block that ``font_open`` opened ends."""
