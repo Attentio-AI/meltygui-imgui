@@ -6,6 +6,8 @@
 - kept: every answer is known (relative_style.h: rule_ask finds it).
 - asked: every answer is new, so the rule is called (core.pyx: _style_answer).
 - recheck: style_changed asks a rule again for all it answered, once a frame.
+- font plain, kept, asked: a push_font and its pop_font in a run with no font rule, with one
+  whose answers are known, and with one that is asked (relative_style.h: FontRun::push).
 FILLS and RUNS are the levers.
 """
 from time import perf_counter_ns
@@ -33,6 +35,14 @@ def run(capture):
     capture.end()
 
 
+def letters(capture, font, pushes=FILLS):
+    capture.begin(100, 10)
+    for _ in range(pushes):
+        imgui.push_font(font)
+        imgui.pop_font()
+    capture.end()
+
+
 def fastest(body, before=None):
     best = None
     for _ in range(RUNS):
@@ -57,7 +67,11 @@ def main():
     io = imgui.get_io()
     io.ini_file_name = None
     io.display_size = (800, 600)
+    # Two fonts told as 13 and 14 points of one family: what a host's bake tells (set_style_fonts).
+    small, large = io.fonts.add_font_default(), io.fonts.add_font_default()
     io.fonts.get_tex_data_as_rgba32()
+    sizes = {13.0: small, 14.0: large}
+    imgui.set_style_fonts([(small, 0, 13.0, 400.0), (large, 0, 14.0, 400.0)], lambda family, size, weight: sizes.get(size))
     imgui.set_style_curve(64.0, 16.0)
     imgui.new_frame()
     imgui.begin('host')
@@ -73,6 +87,18 @@ def main():
     for name, took in results.items():
         print(f'{name:8} {took / FILLS:8.1f} ns a fill')
     print(f'{"recheck":8} {recheck / FILLS:8.1f} ns a fill')
+    lettered = imgui.DrawCapture('lettered')
+    lettered.refont(lambda parent, delta: parent + delta)
+    empty = fastest(lambda: letters(plain, large, 0))
+    pushes = {
+        'plain': (fastest(lambda: letters(plain, large)) - empty) / FILLS,
+        'kept': (fastest(lambda: letters(lettered, large)) - fastest(lambda: letters(lettered, large, 0))) / FILLS,
+        'asked': fastest(lambda: letters(lettered, large, 1), imgui.forget_styles) - fastest(lambda: letters(lettered, large, 0), imgui.forget_styles),
+    }
+    for name, took in pushes.items():
+        print(f'font {name:8} {took:8.1f} ns a push and pop')
+    lettered.close()
+    imgui.set_style_fonts((), None)
     plain.close()
     styled.close()
     imgui.end()

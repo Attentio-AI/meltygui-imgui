@@ -39,8 +39,23 @@ cimport enums
 cimport ansifeed
 cimport internal
 
+cdef extern from "relative_style.h" namespace "meltygui":
+    cdef cppclass FontRule:
+        void* rule
+        int shape
+        float fixed
+        bool given
+    ctypedef cimgui.ImFont* (*FontResolver)(int family, float size, float weight)
+    void fonts_forget()
+    void font_tell(cimgui.ImFont* font, int family, float size, float weight)
+    void fonts_answer(FontResolver resolver)
+
 cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
+    unsigned int font_here()
+    float font_inside(int depth)
+    void font_loose_open(const FontRule& size, const FontRule& weight, int which) except +
+    void font_loose_close(const FontRule& size, const FontRule& weight) except +
     cdef cppclass RetainedCapture:
         RetainedCapture(const char* key) except +
         void begin(float width, float height, float x, float y) except +
@@ -61,6 +76,11 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
         void rescroll(float x, float y)
+        void refont(const FontRule& size, const FontRule& weight, bool on, const RetainedCapture* above)
+        void font_rules(const FontRule& size, const FontRule& weight, bool on) except +
+        void font_open(int which) except +
+        void font_close() except +
+        void font_around(unsigned int token)
         bool paint(float r, float g, float b, float a, bool wide, bool tall)
         void surround(const RetainedCapture& above)
         int seat(RetainedCapture& child, float x, float y)
@@ -4274,6 +4294,107 @@ STYLE_RULES = True
 STYLE_MARGIN = True
 # The fills a view writes take the margin too (DrawCapture.remap, unmap, grown, cascaded).
 STYLE_CASCADE = True
+# A view takes a font (DrawCapture.refont, fonts, font_open, font_close; set_style_fonts).
+STYLE_FONT = True
+
+# The host's answer for a font of a family at a size and weight (set_style_fonts).
+cdef object _font_resolver = None
+
+
+cdef cimgui.ImFont* _font_resolve(int family, float size, float weight) with gil:
+    """The host's font of `family` nearest `size` and `weight`: NULL while it is not baked, and
+    when the host raised (raised again by DrawCapture.buffers, as a rule's error is)."""
+    global _style_error
+    try:
+        found = _font_resolver(family, size, weight) if _font_resolver is not None else None
+        return (<_Font?>found)._ptr if found is not None else NULL
+    except BaseException as error:
+        _style_error = error
+        return NULL
+
+fonts_answer(_font_resolve)
+
+
+def set_style_fonts(fonts, resolver):
+    """Tell the fonts of the atlas as it is baked now: call after every bake, since each frees the
+    fonts of the one before. ``fonts`` is ``(font, family, size, weight)`` per baked font: the
+    font ``add_font_from_file_ttf`` returned, the host's number for its family (a file and the
+    icons merged into it), and the size (authored points, the same at every UI scale) and weight
+    it was written with. A font that is not told is pushed as written.
+
+    ``resolver(family, size, weight)`` returns the baked font of that family nearest a size and
+    weight, or None while it is not baked: what asked for it is drawn with the font around it,
+    and the host bakes it before the next frame. It is asked once per size and weight of a bake."""
+    global _font_resolver
+    cdef _Font font
+    fonts_forget()
+    _font_resolver = resolver
+    for font, family, size, weight in fonts:
+        if font is not None and font._ptr != NULL:
+            font_tell(font._ptr, family, size, weight)
+
+
+cdef FontRule _font_told(value) except *:
+    """A size or a weight as a font run takes it: a rule, a number, or None. The range is held
+    where the font is found (relative_style.h: FontRun::value)."""
+    cdef FontRule told
+    told.rule = NULL
+    told.shape = 0
+    told.fixed = 0.0
+    told.given = False
+    if callable(value):
+        told.rule = <void*>value
+        told.shape = _shape(value)
+    elif value is not None:
+        told.fixed = value
+        told.given = True
+    return told
+
+
+def style_font():
+    """The font in force here, as a number: in the run of a view what its rules made of the
+    fonts pushed so far, anywhere else the font ImGui has. Two calls that return the same number
+    are under the same font (family, size and weight, as written and as styled); 0 is none. What
+    a host keeps per view call, to run a view again when the font around its call is another
+    one, and tells the view's capture (``DrawCapture.around``)."""
+    return font_here()
+
+
+def style_font_inside(int depth=1):
+    """The size in pixels of the font a view called here begins with: what the font rule in
+    force makes of the font here, which is the view's own run to ask. ``depth`` 2 is a view
+    called in that one, and so on. ``get_font_size`` is the size of what is drawn here; a view
+    that lays out the views it calls asks this for theirs. Without a rule both are the same."""
+    return font_inside(depth)
+
+
+# The rules of the styles opened outside any view (open_style_font), last on top: the run borrows them.
+cdef list _fonts_open = []
+
+
+def open_style_font(font=None, weight=None, bint sizes=True, bint weights=True):
+    """A style with a font comes into force outside any view, in a body that draws on every
+    frame: the text drawn from here on has it, until ``close_style_font``. ``font`` and
+    ``weight`` are the rules in force from here on (as ``DrawCapture.refont`` takes them),
+    ``sizes`` and ``weights`` which of them this style gives: the font here is asked of those,
+    and a number is the value. A font pushed under it keeps its offset, and a view called under
+    it begins with it (``style_font``). Does nothing while a view is drawing."""
+    cdef FontRule size = _font_told(font)
+    cdef FontRule heavy = _font_told(weight)
+    _fonts_open.append((font, weight))
+    font_loose_open(size, heavy, (1 if sizes else 0) | (2 if weights else 0))
+
+
+def close_style_font():
+    """The style ``open_style_font`` opened last ends: the font before it is back, and the
+    rules of the one opened before it are in force again."""
+    if not _fonts_open:
+        return
+    _fonts_open.pop()
+    font, weight = _fonts_open[-1] if _fonts_open else (None, None)
+    cdef FontRule size = _font_told(font)
+    cdef FontRule heavy = _font_told(weight)
+    font_loose_close(size, heavy)
 
 
 def style_arguments(rule=None):
@@ -4329,7 +4450,70 @@ cdef class DrawCapture:
     cdef object _margin
     cdef object _margin_now
     cdef object _asked      # the margin rules told since the run began: its fills ask them as it ends (cascade)
+    cdef object _font       # the rules of its size and weight (refont), and those of the run that is drawing (fonts)
+    cdef object _font_now
     cdef DrawCapture _above
+
+    cdef FontRule _font_rule(self, value) except *:
+        return _font_told(value)
+
+    def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None):
+        """The font of the runs from now on (begin_view). ``font`` is its size in authored points,
+        ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the
+        font these make of the font around the view, and asks them again for every font its body
+        pushes (``push_font``), which is pushed as they answer.
+
+        A rule is asked with ``parent``, the size (weight) in force around the font as styled, and
+        ``delta``, how much larger (heavier) the code wrote the font than the one around it: 0
+        where no code pushed one, as when the view begins. A number is the value the view begins
+        with, and a font its body pushes keeps its written offset from it. None keeps the font
+        around the view, and a pushed font its offset from that. The family stays as written.
+
+        Fonts are found with ``set_style_fonts``: one that is not baked is drawn as the font around
+        it until the host has baked it. ``on`` False: fonts are pushed as written again. ``above``
+        is the capture of the view this one is called in: a run of this view alone begins with the
+        font its last run inside that view found around it, and before any such run with that
+        view's own."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        cdef FontRule size = self._font_rule(font)
+        cdef FontRule heavy = self._font_rule(weight)
+        self._font = font, weight
+        self._capture.refont(size, heavy, on, above._capture if above is not None else NULL)
+
+    def fonts(self, font=None, weight=None, bint on=True):
+        """The rules of the fonts that come into force from here on in the run that is drawing
+        (as ``refont`` takes them): a style pushed or popped inside the view's body. The next run
+        begins with the rules of ``refont`` again."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        cdef FontRule size = self._font_rule(font)
+        cdef FontRule heavy = self._font_rule(weight)
+        self._font_now = font, weight
+        self._capture.font_rules(size, heavy, on)
+
+    def font_open(self, bint sizes, bint weights):
+        """A style block opens in the run that is drawing: the font in force is asked of the rules
+        told with ``fonts``, the size when it gives ``sizes``, the weight when it gives
+        ``weights``, and holds until ``font_close``. A number is the value here."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.font_open((1 if sizes else 0) | (2 if weights else 0))
+
+    def font_close(self):
+        """The style block that ``font_open`` opened ends."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.font_close()
+
+    def around(self, unsigned int token):
+        """The font in force where the view is called, by its number (``style_font``, read at
+        the call). A run of the view alone begins with it, with or without a rule: ImGui has the
+        host's font there, not the caller's. Tell it when the number is another one than at the
+        view's last call, and run the view again then."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.font_around(token)
 
     cdef _sides(self, margin, bint running, bint scrolls=False):
         """Tell the capture a margin: None, four sides, or a rule asked for each side."""
@@ -4513,6 +4697,7 @@ cdef class DrawCapture:
             raise RuntimeError('Closed DrawCapture')
         self._capture.begin(width, height, x, y)
         self._asked = None      # a begin that is refused leaves the run that is drawing its rules
+        self._font_now = None
 
     def end(self):
         if self._capture == NULL:
@@ -4531,6 +4716,7 @@ cdef class DrawCapture:
             link = link._above
         self._capture.begin_view(width, height, x, y, label)
         self._asked = None
+        self._font_now = None
 
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.

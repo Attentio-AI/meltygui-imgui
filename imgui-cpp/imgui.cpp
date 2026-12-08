@@ -772,7 +772,7 @@ CODE
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "imgui_internal.h"
-#include "relative_style.h"   // MeltyGUI: the margin between items is asked of meltygui::style_margin()
+#include "relative_style.h"   // MeltyGUI: the margin between items is asked of meltygui::style_margin(), a pushed font of meltygui::font_top()
 // Melty subpixel coordinates: keep logical positions fractional through rasterization.
 
 // System includes
@@ -6476,6 +6476,9 @@ void ImGui::PushFont(ImFont* font)
     ImGuiContext& g = *GImGui;
     if (!font)
         font = GetDefaultFont();
+    // MeltyGUI: under a font rule (relative_style.h: FontRun) the font is what the rule makes of the one around it.
+    if (meltygui::FontRun* fonts = meltygui::font_top())
+        font = fonts->push(font);
     SetCurrentFont(font);
     g.FontStack.push_back(font);
     g.CurrentWindow->DrawList->PushTextureID(font->ContainerAtlas->TexID);
@@ -6486,6 +6489,8 @@ void  ImGui::PopFont()
     ImGuiContext& g = *GImGui;
     g.CurrentWindow->DrawList->PopTextureID();
     g.FontStack.pop_back();
+    if (meltygui::FontRun* fonts = meltygui::font_top())     // MeltyGUI: its level goes with it
+        fonts->pop();
     SetCurrentFont(g.FontStack.empty() ? GetDefaultFont() : g.FontStack.back());
 }
 
