@@ -13,6 +13,13 @@
 // are what that rule makes of the radii of the level under it and its own offsets from them; a
 // mark's rectangle (an outline, a thin fill) keeps its written offset. Pixels, never under 0.
 //
+//
+// A font is relative to the font around it (FontRun, at the end of this file): its size and its
+// weight are what their rules make of the font in force around it, as styled, and of its own
+// offset from that font as written. Unlike a colour it is decided where it comes into force (a
+// view begins, a style block opens, the code pushes one: the hooks in ImGui::PushFont and PopFont),
+// since a body measures text before it draws any.
+//
 // Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
 #include "imgui.h"
 #include <cmath>
@@ -445,5 +452,185 @@ inline bool style_recheck(void* rule, int shape, int frame) {
 inline Style*& style_top() {
     static thread_local Style* value = nullptr;
     return value;
+}
+
+// --- Fonts ---------------------------------------------------------------------------------------
+// Sizes are authored points (a font baked for 18 is 18 at any UI scale), weights 100 to 900.
+// Lever: the range a rule's answer is kept in. The host bakes no font outside it (MeltyGUI:
+// FontManager.styled_font in core/styling/fonts.py).
+const float FONT_SMALLEST = 4.0f, FONT_LARGEST = 96.0f;
+const float FONT_LIGHTEST = 100.0f, FONT_HEAVIEST = 900.0f;
+
+// A baked font as the host told it (font_tell): its family (the host's number for the file and
+// the icons merged into it), and the size and weight it was written with.
+struct Face { int family; float size, weight; };
+struct FaceKey {
+    int family; float size, weight;
+    bool operator==(const FaceKey& o) const { return family == o.family && size == o.size && weight == o.weight; }
+};
+struct FaceHash {
+    size_t operator()(const FaceKey& k) const {
+        ImU32 words[3];
+        memcpy(words, &k, sizeof words);
+        size_t h = 1469598103934665603ull;
+        for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        return h ^ h >> 29;
+    }
+};
+// The fonts of the atlas as it is baked now, and what the host answered for a family at a size
+// and weight since (null: not baked, the host bakes it before the next frame). Both go with each
+// bake (fonts_forget): every font of the old atlas is freed.
+inline std::unordered_map<ImFont*, Face>& font_faces() { static std::unordered_map<ImFont*, Face> value; return value; }
+inline std::unordered_map<FaceKey, ImFont*, FaceHash>& fonts_found() { static std::unordered_map<FaceKey, ImFont*, FaceHash> value; return value; }
+// The host's font of `family` nearest `size` and `weight`, or null while it is not baked.
+typedef ImFont* (*FontResolver)(int family, float size, float weight);
+inline FontResolver& font_resolver() { static FontResolver value = nullptr; return value; }
+// The fonts the host did not tell, each by the number a host knows it by (font_token): gone with a bake.
+inline std::unordered_map<ImFont*, unsigned>& fonts_untold() { static std::unordered_map<ImFont*, unsigned> value; return value; }
+// Counts each change of what the host told: an answer kept from before (font_here) is asked anew.
+inline unsigned& fonts_told() { static unsigned value = 0; return value; }
+inline void fonts_forget() { font_faces().clear(); fonts_found().clear(); fonts_untold().clear(); ++fonts_told(); }
+inline void font_tell(ImFont* font, int family, float size, float weight) { font_faces()[font] = Face{family, size, weight}; ++fonts_told(); }
+inline void fonts_answer(FontResolver resolver) { font_resolver() = resolver; }
+inline ImFont* font_for(int family, float size, float weight) {
+    if (family < 0 || !font_resolver()) return nullptr;
+    const FaceKey key = {family, size, weight};
+    auto& found = fonts_found();
+    auto known = found.find(key);
+    if (known == found.end()) known = found.emplace(key, font_resolver()(family, size, weight)).first;
+    return known->second;
+}
+
+// What decides a size or a weight: a rule (borrowed), a number (`given`: the value where the
+// style that gives it comes into force), or neither: the font around it by its written offset.
+struct FontRule { void* rule = nullptr; int shape = 0; float fixed = 0.0f; bool given = false; };
+// A font in force: its family, its size and weight as the code wrote them, and as styled.
+// `family` -1: no font the host told. `size` 0: nothing is known of what is around.
+struct FontLevel { int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f; };
+inline FontLevel font_level(ImFont* font) {
+    auto known = font_faces().find(font);
+    if (known == font_faces().end()) return FontLevel();
+    const Face& face = known->second;
+    return FontLevel{face.family, face.size, face.weight, face.size, face.weight};
+}
+
+// The fonts in force in the run of one view: [0] is the font around the view, then its own, then
+// what its body pushes (a font of the code's, or a style block). A RetainedCapture owns one.
+struct FontRun {
+    FontRule sizes, weights;        // for what comes into force from here on
+    std::vector<FontLevel> levels;
+    Style* context = nullptr;       // whose `kind` and `depth` a rule that names them reads
+    int floor = 1;                  // the levels that are not the body's to pop
+
+    void begin(const FontRule& sizes_, const FontRule& weights_, const FontLevel& around, Style* context_) {
+        sizes = sizes_; weights = weights_; context = context_; floor = 1;
+        levels.clear();
+        levels.push_back(around);
+    }
+    // One value of a font: the rule's of the one around it (`parent`, as styled) and its own
+    // offset from that as written (`delta`). `enters`: no code pushed it (a view begins, a style
+    // block opens), which is where a number is the value. A rule's None is `written`.
+    float value(const FontRule& by, float parent, float delta, float written, bool enters, float least, float most) {
+        float styled = parent + delta;
+        if (by.rule) {
+            context->ask_kind = context->ask_depth = 0.0f;
+            rule_ask(*context, by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled);
+            styled = style_or(styled, written);
+        } else if (by.given && enters) styled = by.fixed;
+        return styled < least ? least : styled > most ? most : styled;
+    }
+    // A font comes into force without a push of the code's: `which` says what is asked (1: the
+    // size, 2: the weight), the other stays as it is around. Returns the font to draw with:
+    // `current` while the styled one is not baked.
+    ImFont* enter(int which, ImFont* current) {
+        FontLevel level = levels.back();
+        if (level.family >= 0 && level.size > 0.0f) {
+            if (which & 1) level.sized = value(sizes, level.sized, 0.0f, level.size, true, FONT_SMALLEST, FONT_LARGEST);
+            if (which & 2) level.weighted = value(weights, level.weighted, 0.0f, level.weight, true, FONT_LIGHTEST, FONT_HEAVIEST);
+        }
+        levels.push_back(level);
+        ImFont* styled = font_for(level.family, level.sized, level.weighted);
+        return styled ? styled : current;
+    }
+    // The code pushes `font` (ImGui::PushFont): the font to push in its place.
+    ImFont* push(ImFont* font) {
+        const FontLevel top = levels.back();
+        auto known = font_faces().find(font);
+        if (known == font_faces().end()) {
+            // Not a font of the host's: as written, and what is pushed over it sees the font under it.
+            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted});
+            return font;
+        }
+        const Face& face = known->second;
+        const bool around = top.size > 0.0f;
+        FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f};
+        level.sized = value(sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false, FONT_SMALLEST, FONT_LARGEST);
+        level.weighted = value(weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false, FONT_LIGHTEST, FONT_HEAVIEST);
+        levels.push_back(level);
+        if (level.sized == face.size && level.weighted == face.weight) return font;
+        ImFont* styled = font_for(face.family, level.sized, level.weighted);
+        return styled ? styled : font;
+    }
+    void pop() { if ((int)levels.size() > floor) levels.pop_back(); }
+};
+// The FontRun of the view that is drawing, or null: fonts are pushed as written.
+inline FontRun*& font_top() {
+    static thread_local FontRun* value = nullptr;
+    return value;
+}
+
+// A font in force as one number, for a host that keeps which font was around a view's call: two
+// calls under the same number are under the same font (family, size and weight, written and
+// styled). 0 is no font. The numbers of sizes and weights outlive a bake: an atlas is baked again
+// between runs, and a size stays what it was.
+struct LevelHash {
+    size_t operator()(const FontLevel& k) const {
+        ImU32 words[5];
+        memcpy(words, &k, sizeof words);
+        size_t h = 1469598103934665603ull;
+        for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        return h ^ h >> 29;
+    }
+};
+struct LevelSame {
+    bool operator()(const FontLevel& a, const FontLevel& b) const { return memcmp(&a, &b, sizeof a) == 0; }
+};
+const unsigned FONT_UNTOLD = 0x80000000u;    // the numbers from here on are fonts the host did not tell
+struct FontTokens {
+    std::unordered_map<FontLevel, unsigned, LevelHash, LevelSame> known;
+    std::vector<FontLevel> levels;      // levels[token - first]
+    unsigned first = 1, untold = 0;     // no number is given twice
+};
+inline FontTokens& font_tokens() { static FontTokens value; return value; }
+// Lever: how many fonts are kept by number. Past it all go: a view told an old number keeps the
+// font it was last told, and its next call tells it anew.
+const size_t FONT_TOKENS = 4096;
+inline unsigned font_token(const FontLevel& level, ImFont* font) {
+    FontTokens& tokens = font_tokens();
+    if (level.family < 0) {
+        // A font the host did not tell: known by itself, until the next bake frees it.
+        if (!font) return 0;
+        auto found = fonts_untold().find(font);
+        if (found == fonts_untold().end()) found = fonts_untold().emplace(font, FONT_UNTOLD | ++tokens.untold).first;
+        return found->second;
+    }
+    auto found = tokens.known.find(level);
+    if (found != tokens.known.end()) return found->second;
+    if (tokens.levels.size() >= FONT_TOKENS) {
+        tokens.first += (unsigned)tokens.levels.size();
+        tokens.known.clear();
+        tokens.levels.clear();
+    }
+    const unsigned token = tokens.first + (unsigned)tokens.levels.size();
+    tokens.levels.push_back(level);
+    tokens.known.emplace(level, token);
+    return token;
+}
+// The font a number stands for. False for 0, a font that was not told and a number that is gone.
+inline bool font_of(unsigned token, FontLevel& level) {
+    const FontTokens& tokens = font_tokens();
+    if (token >= FONT_UNTOLD || token < tokens.first || token - tokens.first >= tokens.levels.size()) return false;
+    level = tokens.levels[token - tokens.first];
+    return true;
 }
 }

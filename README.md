@@ -140,6 +140,31 @@ From 2.0.11 one rule's answers can be dropped: `forget_style(address)`, with the
 `id`. Answers are kept by that address, so a host that frees a rule calls it before
 another rule can be given the address.
 
+From 2.0.18 a font is relative to the font around it. The host tells the fonts of its atlas
+after each bake, `set_style_fonts([(font, family, size, weight), ...], resolver)`, with
+`resolver(family, size, weight)` giving the font of a family at a size in authored points and
+a weight, or None while it is not baked (asked once per bake). `capture.refont(font=None,
+weight=None, on=True, above=None)` gives a view its rules for the runs from then on: each a
+rule, a number or None. A run begins with the font they make of the font around the view
+(the one current where it is drawn, or as its last run inside `above` found it when it runs
+alone), and every `push_font` in its body is pushed as they answer. A rule is asked
+`rule(parent, delta)` or `rule(parent)`: `parent` is the size (or weight) in force around
+it, as styled, and `delta` how much larger the code wrote this font, 0 unless it pushed
+one. A number is the value where it enters, and a pushed font keeps its written offset
+from it; None keeps the written offset. Sizes are held to 4..96 and weights to 100..900. A
+font the host did not tell is pushed as written. `capture.fonts(font, weight, on)` replaces
+the rules for the rest of a run, and `font_open(sizes, weights)` / `font_close()` are a
+block that asks them of the font in force. `STYLE_FONT` says the binding has it.
+
+A host keeps the font around each view call: `style_font()` is the font in force here as a
+number (the same number is the same family, size and weight, written and styled), and
+`capture.around(number)` tells a view the font at its call, which a run of the view alone
+begins with, with or without a rule. `open_style_font(font, weight, sizes, weights)` and
+`close_style_font()` push a style's font outside any view, for the text a host draws on
+every frame; a view called under it begins with it. `style_font_inside(depth=1)` is the size
+in pixels of the font a view called here begins with, asked of the rule ahead: what lays
+out the views it calls measures their rows with it.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says
