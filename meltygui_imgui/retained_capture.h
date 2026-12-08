@@ -109,12 +109,14 @@ struct RetainedCapture {
     bool grounded = false;
     bool styling = false;       // this run is styled
     Style* style_above = nullptr;
-    // The view's font (relative_style.h: FontRun), told with refont: the rules of its size and
-    // weight. A run under them begins with the font they make of the one around the view, and
-    // asks them again for each font its body pushes.
+    // The view's font (relative_style.h: FontRun), told with refont: the rules of its size,
+    // weight, family and place. A run under them begins with the font they make of the one
+    // around the view, and asks them again for each font its body pushes.
     FontRun fonts;
     bool font_on = false;               // the runs from now on have a font of their own
-    FontRule font_size, font_weight;
+    FontRules font_by;
+    bool font_placed = false;           // the view's place on the stops is `font_place`, not one stop on
+    float font_place = 0.0f;
     bool fonted = false;                // the run that is drawing styles its fonts: `fonts` holds them
     bool font_pushed = false;           // and began with the view's own
     FontRun* font_above = nullptr;
@@ -279,7 +281,7 @@ struct RetainedCapture {
             // No rule: its fonts are as written. Alone, it still begins with the font that was
             // around its call (font_around): ImGui has the host's there, not the caller's.
             if (!parent && font_saw && font_seen.family >= 0) {
-                ImFont* was = font_for(font_seen.family, font_seen.sized, font_seen.weighted);
+                ImFont* was = font_for(font_seen.faced, font_seen.sized, font_seen.weighted);
                 if (was && was != context->Font) {
                     font_before = context->Font;
                     context->FontStack.push_back(was);
@@ -297,10 +299,10 @@ struct RetainedCapture {
         } else if (font_saw || font_besides) {
             around = font_saw ? font_seen : font_beside;
             if (around.family < 0) around = font_level(current);
-            if (ImFont* was = font_for(around.family, around.sized, around.weighted)) current = was;
+            if (ImFont* was = font_for(around.faced, around.sized, around.weighted)) current = was;
         } else around = font_level(current);
-        fonts.begin(font_size, font_weight, around, &style);
-        ImFont* own = fonts.enter(3, current);
+        fonts.begin(font_by, around, &style);
+        ImFont* own = fonts.enter(font_placed ? FONT_VIEW | FONT_PLACED : FONT_VIEW, current, font_place);
         fonts.floor = 2;
         font_own = fonts.levels.back();
         font_before = context->Font;
@@ -319,8 +321,10 @@ struct RetainedCapture {
     }
     // The rules of the runs from now on (each borrowed), or none (`on` false): fonts as written.
     // `above` is the view this one is called in, when it has a font of its own.
-    void refont(const FontRule& size, const FontRule& weight, bool on, const RetainedCapture* above) {
-        font_size = size; font_weight = weight; font_on = on;
+    // `placed`: the view's own text is at `place` on the stops (they are written above it, or
+    // its style gives the place as a number).
+    void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place) {
+        font_by = by; font_on = on; font_placed = placed; font_place = place;
         font_besides = above && above->font_on;
         if (font_besides) font_beside = above->font_own;
     }
@@ -334,22 +338,23 @@ struct RetainedCapture {
     // The rules of the fonts that come into force from here on in the run that is drawing: a
     // style pushed or popped inside the view's body. A run without a font of its own takes them
     // from here, over the font ImGui has, until they are none again.
-    void font_rules(const FontRule& size, const FontRule& weight, bool on) {
+    void font_rules(const FontRules& by, bool on) {
         if (!active || capture_top() != this) return;
         if (fonted) {
-            fonts.sizes = size; fonts.weights = weight;
+            fonts.by = by;
             if (!on && !font_pushed && (int)fonts.levels.size() <= fonts.floor) { font_top() = font_above; fonted = false; }
         } else if (on) {
-            fonts.begin(size, weight, font_level(context->Font), &style);
+            fonts.begin(by, font_level(context->Font), &style);
             font_top() = &fonts;
             fonted = true;
         }
     }
-    // A style block opens: a font comes into force that no code pushed. `which`: it gives a size
-    // (1), a weight (2). Pushed as the code's own are, so it ends with font_close, or with the run.
-    void font_open(int which) {
+    // A style block opens: a font comes into force that no code pushed. `which`: what the block
+    // gives (relative_style.h: FONT_SIZE and the others), `place` its place with FONT_PLACED.
+    // Pushed as the code's own are, so it ends with font_close, or with the run.
+    void font_open(int which, float place) {
         if (!fonted || !active || capture_top() != this) return;
-        ImFont* opened = fonts.enter(which, context->Font);
+        ImFont* opened = fonts.enter(which, context->Font, place);
         font_top() = nullptr;
         ImGui::PushFont(opened);
         font_top() = &fonts;
@@ -1050,15 +1055,12 @@ inline float font_inside(int depth) {
     if (!run || depth < 1 || !context->Font || context->Font->FontSize <= 0.0f) return context->FontSize;
     const FontLevel level = run->levels.back();
     if (level.family < 0 || level.size <= 0.0f) return context->FontSize;
-    FontRule sizes = run->sizes, weights = run->weights;
-    sizes.given = weights.given = false;
-    float sized = level.sized, weighted = level.weighted;
-    for (int at = 0; at < depth; ++at) {
-        sized = run->value(sizes, sized, 0.0f, level.size, true, FONT_SMALLEST, FONT_LARGEST);
-        weighted = run->value(weights, weighted, 0.0f, level.weight, true, FONT_LIGHTEST, FONT_HEAVIEST);
-    }
-    if (sized == level.sized && weighted == level.weighted) return context->FontSize;
-    ImFont* styled = font_for(level.family, sized, weighted);
+    FontRules by = run->by;
+    by.sizes.given = by.weights.given = by.faces.given = false;
+    FontLevel inside = level;
+    for (int at = 0; at < depth; ++at) inside = run->entered(by, inside, FONT_VIEW, 0.0f);
+    if (inside.sized == level.sized && inside.weighted == level.weighted && inside.faced == level.faced) return context->FontSize;
+    ImFont* styled = font_for(inside.faced, inside.sized, inside.weighted);
     return styled ? context->FontSize * styled->FontSize / context->Font->FontSize : context->FontSize;
 }
 
@@ -1071,29 +1073,30 @@ struct FontLoose {
     int depth = 0;
 };
 inline FontLoose& font_loose() { static FontLoose value; return value; }
-// A style with a font is pushed outside any view: `which` says what it gives (1: a size, 2: a
-// weight), `size` and `weight` are the rules in force from here on. A number is the value here.
-inline void font_loose_open(const FontRule& size, const FontRule& weight, int which) {
+// A style with a font is pushed outside any view: `which` says what it gives (relative_style.h:
+// FONT_SIZE and the others; `place` with FONT_PLACED), `by` are the rules in force from here
+// on. A number is the value here.
+inline void font_loose_open(const FontRules& by, int which, float place) {
     ImGuiContext* context = ImGui::GetCurrentContext();
     FontLoose& loose = font_loose();
     if (!context || !frame_active() || !context->CurrentWindow || !context->Font) return;
     if (capture_top() || (font_top() && font_top() != &loose.run)) return;
-    if (!loose.depth) loose.run.begin(size, weight, font_level(context->Font), &loose.style);
-    else { loose.run.sizes = size; loose.run.weights = weight; }
-    ImFont* opened = loose.run.enter(which, context->Font);
+    if (!loose.depth) loose.run.begin(by, font_level(context->Font), &loose.style);
+    else loose.run.by = by;
+    ImFont* opened = loose.run.enter(which, context->Font, place);
     font_top() = nullptr;
     ImGui::PushFont(opened);
     font_top() = &loose.run;
     ++loose.depth;
 }
-// The last of them ends: `size` and `weight` are the rules of the one under it.
-inline void font_loose_close(const FontRule& size, const FontRule& weight) {
+// The last of them ends: `by` are the rules of the one under it.
+inline void font_loose_close(const FontRules& by) {
     FontLoose& loose = font_loose();
     if (!loose.depth || capture_top()) return;
     font_top() = nullptr;
     ImGui::PopFont();
     loose.run.levels.pop_back();
-    loose.run.sizes = size; loose.run.weights = weight;
+    loose.run.by = by;
     font_top() = --loose.depth ? &loose.run : nullptr;
 }
 }

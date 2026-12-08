@@ -165,6 +165,22 @@ every frame; a view called under it begins with it. `style_font_inside(depth=1)`
 in pixels of the font a view called here begins with, asked of the rule ahead: what lays
 out the views it calls measures their rows with it.
 
+From 2.0.19 the typeface is relative too, and a property can be stops. Each of `font`,
+`weight`, `face` and `level` of `capture.refont(font, weight, on, above, face, level, place)`
+is a rule, a number or None, and the first three may be a list: the stops, read at the place
+of the text. A run begins by moving the place: to `place` when the host gives one, else to
+what the `level` rule makes of the place around the view, else one stop on; the place is held
+to the longest list. Between two stops a size and a weight are linear and a family is the
+nearer one. A family is the host's number (`set_style_fonts(fonts, resolver, kin)`, with `kin`
+the typeface of each family: a pushed font takes the family around it only when it is of the
+typeface the code wrote there). A face rule is asked `rule(parent, delta)` with the family
+around and the family as written, and answers a family, -1 for the one around or None for the
+one written. `capture.fonts(font, weight, on, face, level)` replaces the rules for the rest of
+a run, `font_open(sizes, weights, faces, levels, place)` opens a block (a block keeps the
+place unless it is given one or a `level` rule), and `open_style_font(font, weight, sizes,
+weights, face, level, faces, levels, place)` does it outside any view. `style_font()` also
+tells places apart. `STYLE_FACE` says the binding has it.
+
 A view that runs inside its parent sits on the fill of the parent that holds it. A child
 is drawn over everything its parent draws, so once the parent's run has ended
 `parent.seat(child, x, y)` seats the child on the parent's finished levels, and says

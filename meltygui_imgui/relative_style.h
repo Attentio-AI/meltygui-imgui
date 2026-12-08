@@ -24,6 +24,7 @@
 #include "imgui.h"
 #include <cmath>
 #include <cstring>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -460,10 +461,24 @@ inline Style*& style_top() {
 // FontManager.styled_font in core/styling/fonts.py).
 const float FONT_SMALLEST = 4.0f, FONT_LARGEST = 96.0f;
 const float FONT_LIGHTEST = 100.0f, FONT_HEAVIEST = 900.0f;
+const float FONT_FAMILIES = 16777216.0f;    // past the last number a family can have
 
 // A baked font as the host told it (font_tell): its family (the host's number for the file and
 // the icons merged into it), and the size and weight it was written with.
 struct Face { int family; float size, weight; };
+// The typeface of each family, by the host's number for it (fonts_kin): two families of one
+// typeface are the same letters with other icons or glyph ranges. A family that was not told is
+// a typeface of its own.
+inline std::vector<int>& font_kins() { static std::vector<int> value; return value; }
+inline int font_kin(int family) {
+    const std::vector<int>& kins = font_kins();
+    return family >= 0 && family < (int)kins.size() ? kins[family] : family;
+}
+// A list of stops, kept for good: a rule that is stops borrows it (FontRule::stops).
+inline const std::vector<float>* stops_keep(const std::vector<float>& stops) {
+    static std::set<std::vector<float>> kept;
+    return &*kept.insert(stops).first;
+}
 struct FaceKey {
     int family; float size, weight;
     bool operator==(const FaceKey& o) const { return family == o.family && size == o.size && weight == o.weight; }
@@ -501,34 +516,69 @@ inline ImFont* font_for(int family, float size, float weight) {
     return known->second;
 }
 
-// What decides a size or a weight: a rule (borrowed), a number (`given`: the value where the
-// style that gives it comes into force), or neither: the font around it by its written offset.
-struct FontRule { void* rule = nullptr; int shape = 0; float fixed = 0.0f; bool given = false; };
-// A font in force: its family, its size and weight as the code wrote them, and as styled.
+// What decides a size, a weight, a family or a place: a rule (borrowed), a number (`given`: the
+// value where the style that gives it comes into force), stops (borrowed, stops_keep: the value
+// at the place the font is on), or none: the font around it by its written offset.
+struct FontRule {
+    void* rule = nullptr; int shape = 0; float fixed = 0.0f; bool given = false;
+    const std::vector<float>* stops = nullptr;
+};
+// The four of a font. A family is the host's number for it, and -1 the family around; `places`
+// is a rule or nothing, since a place that is a number is told where it holds (FontRun::entered).
+struct FontRules {
+    FontRule sizes, weights, faces, places;
+    // How many stops the longest list has: the place is held within them. 0: nothing is on stops.
+    int reach() const {
+        size_t most = 0;
+        for (const FontRule* by : {&sizes, &weights, &faces})
+            if (by->stops && by->stops->size() > most) most = by->stops->size();
+        return (int)most;
+    }
+};
+// What a font that comes into force without a push is asked (FontRun::entered): its size, its
+// weight, its family, its place by the rule; FONT_STEPS: a view begins, one stop on without a
+// rule; FONT_PLACED: its place is the number that is told with it.
+enum { FONT_SIZE = 1, FONT_WEIGHT = 2, FONT_FACE = 4, FONT_PLACE = 8, FONT_STEPS = 16, FONT_PLACED = 32, FONT_VIEW = 31 };
+// A font in force: its family, its size and weight as the code wrote them, and as styled
+// (`faced`: the family it is drawn in), and its place on the stops.
 // `family` -1: no font the host told. `size` 0: nothing is known of what is around.
-struct FontLevel { int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f; };
+struct FontLevel {
+    int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f;
+    int faced = -1; float place = 0.0f;
+};
 inline FontLevel font_level(ImFont* font) {
     auto known = font_faces().find(font);
     if (known == font_faces().end()) return FontLevel();
     const Face& face = known->second;
-    return FontLevel{face.family, face.size, face.weight, face.size, face.weight};
+    return FontLevel{face.family, face.size, face.weight, face.size, face.weight, face.family, 0.0f};
+}
+// The value of `stops` at `place`: between two a size and a weight blend, and a family is the
+// nearer one (the further at the midpoint). Past either end the end holds.
+inline float font_hold(float value, float least, float most) { return value < least ? least : value > most ? most : value; }
+inline float font_stop(const std::vector<float>& stops, float place, bool blends) {
+    const int last = (int)stops.size() - 1;
+    if (place <= 0.0f || last <= 0) return stops[0];
+    if (place >= (float)last) return stops[last];
+    if (!blends) return stops[(int)(place + 0.5f)];
+    const int low = (int)place;
+    return stops[low] + (stops[low + 1] - stops[low]) * (place - (float)low);
 }
 
 // The fonts in force in the run of one view: [0] is the font around the view, then its own, then
 // what its body pushes (a font of the code's, or a style block). A RetainedCapture owns one.
 struct FontRun {
-    FontRule sizes, weights;        // for what comes into force from here on
+    FontRules by;                   // for what comes into force from here on
     std::vector<FontLevel> levels;
     Style* context = nullptr;       // whose `kind` and `depth` a rule that names them reads
     int floor = 1;                  // the levels that are not the body's to pop
 
-    void begin(const FontRule& sizes_, const FontRule& weights_, const FontLevel& around, Style* context_) {
-        sizes = sizes_; weights = weights_; context = context_; floor = 1;
+    void begin(const FontRules& by_, const FontLevel& around, Style* context_) {
+        by = by_; context = context_; floor = 1;
         levels.clear();
         levels.push_back(around);
     }
     // One value of a font: the rule's of the one around it (`parent`, as styled) and its own
-    // offset from that as written (`delta`). `enters`: no code pushed it (a view begins, a style
+    // offset from that as written (`delta`; of a family, the family as written). `enters`: no code pushed it (a view begins, a style
     // block opens), which is where a number is the value. A rule's None is `written`.
     float value(const FontRule& by, float parent, float delta, float written, bool enters, float least, float most) {
         float styled = parent + delta;
@@ -539,36 +589,73 @@ struct FontRun {
         } else if (by.given && enters) styled = by.fixed;
         return styled < least ? least : styled > most ? most : styled;
     }
-    // A font comes into force without a push of the code's: `which` says what is asked (1: the
-    // size, 2: the weight), the other stays as it is around. Returns the font to draw with:
-    // `current` while the styled one is not baked.
-    ImFont* enter(int which, ImFont* current) {
-        FontLevel level = levels.back();
-        if (level.family >= 0 && level.size > 0.0f) {
-            if (which & 1) level.sized = value(sizes, level.sized, 0.0f, level.size, true, FONT_SMALLEST, FONT_LARGEST);
-            if (which & 2) level.weighted = value(weights, level.weighted, 0.0f, level.weight, true, FONT_LIGHTEST, FONT_HEAVIEST);
+    // The family a font is drawn in, of what a rule or a stop answered: -1 is `around`, and the
+    // typeface the code wrote stays the family it wrote (its own icons and glyph ranges).
+    static int family(float answer, int around, int written) {
+        const int faced = answer < 0.0f ? around : (int)answer;
+        return font_kin(faced) == font_kin(written) ? written : faced;
+    }
+    // The font that comes into force over `top` under the rules `rules` without a push of the
+    // code's (a view begins, a style block opens). `which` says what it is asked (FONT_SIZE and
+    // the others); what is not asked stays as it is around. The place first: where it moves,
+    // all that is on stops is read anew there. `placed` is the place with FONT_PLACED.
+    FontLevel entered(const FontRules& rules, const FontLevel& top, int which, float placed) {
+        FontLevel level = top;
+        if (level.family < 0 || level.size <= 0.0f) return level;
+        bool moved = false;
+        if (const int reach = rules.reach()) {
+            float place = top.place;
+            if (which & FONT_PLACED) place = placed;
+            else if (which & FONT_PLACE && rules.places.rule) place = value(rules.places, place, 0.0f, place, true, 0.0f, (float)(reach - 1));
+            else if (which & FONT_STEPS) place += 1.0f;
+            level.place = font_hold(place, 0.0f, (float)(reach - 1));
+            moved = level.place != top.place;
         }
+        const FontRule& sizes = rules.sizes; const FontRule& weights = rules.weights; const FontRule& faces = rules.faces;
+        if (sizes.stops) {
+            if (which & FONT_SIZE || moved) level.sized = font_hold(font_stop(*sizes.stops, level.place, true), FONT_SMALLEST, FONT_LARGEST);
+        } else if (which & FONT_SIZE) level.sized = value(sizes, level.sized, 0.0f, level.size, true, FONT_SMALLEST, FONT_LARGEST);
+        if (weights.stops) {
+            if (which & FONT_WEIGHT || moved) level.weighted = font_hold(font_stop(*weights.stops, level.place, true), FONT_LIGHTEST, FONT_HEAVIEST);
+        } else if (which & FONT_WEIGHT) level.weighted = value(weights, level.weighted, 0.0f, level.weight, true, FONT_LIGHTEST, FONT_HEAVIEST);
+        if (faces.stops) {
+            if (which & FONT_FACE || moved) level.faced = family(font_stop(*faces.stops, level.place, false), top.faced, level.family);
+        } else if (which & FONT_FACE && (faces.rule || faces.given))
+            level.faced = family(value(faces, (float)top.faced, (float)level.family, (float)level.family, true, -1.0f, FONT_FAMILIES), top.faced, level.family);
+        return level;
+    }
+    // A font comes into force without a push of the code's (`entered`). Returns the font to draw
+    // with: `current` while the styled one is not baked.
+    ImFont* enter(int which, ImFont* current, float placed = 0.0f) {
+        const FontLevel level = entered(by, levels.back(), which, placed);
         levels.push_back(level);
-        ImFont* styled = font_for(level.family, level.sized, level.weighted);
+        ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : current;
     }
-    // The code pushes `font` (ImGui::PushFont): the font to push in its place.
+    // The code pushes `font` (ImGui::PushFont): the font to push in its place. It keeps its place,
+    // its offset in size and weight from the font around it, and its family: the family around
+    // it when the code wrote the same typeface as around it, else the one it wrote (a code font
+    // under a serif). A family rule is asked for each, with what was written as `delta`.
     ImFont* push(ImFont* font) {
         const FontLevel top = levels.back();
         auto known = font_faces().find(font);
         if (known == font_faces().end()) {
             // Not a font of the host's: as written, and what is pushed over it sees the font under it.
-            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted});
+            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted, top.faced, top.place});
             return font;
         }
         const Face& face = known->second;
         const bool around = top.size > 0.0f;
-        FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f};
-        level.sized = value(sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false, FONT_SMALLEST, FONT_LARGEST);
-        level.weighted = value(weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false, FONT_LIGHTEST, FONT_HEAVIEST);
+        FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f, face.family, top.place};
+        level.sized = value(by.sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false, FONT_SMALLEST, FONT_LARGEST);
+        level.weighted = value(by.weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false, FONT_LIGHTEST, FONT_HEAVIEST);
+        const int kept = around && top.family >= 0 && top.faced >= 0 && font_kin(top.family) == font_kin(face.family) ? top.faced : face.family;
+        level.faced = family(by.faces.rule && around && top.faced >= 0
+                             ? value(by.faces, (float)top.faced, (float)face.family, (float)face.family, false, -1.0f, FONT_FAMILIES) : -1.0f,
+                             kept, face.family);
         levels.push_back(level);
-        if (level.sized == face.size && level.weighted == face.weight) return font;
-        ImFont* styled = font_for(face.family, level.sized, level.weighted);
+        if (level.sized == face.size && level.weighted == face.weight && level.faced == face.family) return font;
+        ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : font;
     }
     void pop() { if ((int)levels.size() > floor) levels.pop_back(); }
@@ -581,11 +668,11 @@ inline FontRun*& font_top() {
 
 // A font in force as one number, for a host that keeps which font was around a view's call: two
 // calls under the same number are under the same font (family, size and weight, written and
-// styled). 0 is no font. The numbers of sizes and weights outlive a bake: an atlas is baked again
+// styled, and the place on the stops). 0 is no font. The numbers of sizes and weights outlive a bake: an atlas is baked again
 // between runs, and a size stays what it was.
 struct LevelHash {
     size_t operator()(const FontLevel& k) const {
-        ImU32 words[5];
+        ImU32 words[7];
         memcpy(words, &k, sizeof words);
         size_t h = 1469598103934665603ull;
         for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;

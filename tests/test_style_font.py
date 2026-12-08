@@ -13,6 +13,8 @@ FILES = (Path(__file__).parents[2] / 'meltygui/meltygui/resources/dejavu/DejaVuS
 FILE = next((str(path) for path in FILES if path.is_file()), None)
 pytestmark = pytest.mark.skipif(FILE is None, reason='no TrueType font to bake')
 SIZES = range(10, 31)       # the sizes that are baked, at weight 400: a font's pixels are its points here
+FACED = (13, 16, 18, 19, 22, 24, 26, 30)    # the sizes the other families are baked at
+STOPS = (30, 22, 16, 13)
 
 
 class Atlas:
@@ -23,16 +25,24 @@ class Atlas:
         self.fonts = {(size, 400): io.fonts.add_font_from_file_ttf(FILE, size) for size in sorted(SIZES, key=lambda size: size != 18)}
         self.fonts[18, 700] = io.fonts.add_font_from_file_ttf(FILE, 33)
         self.other = io.fonts.add_font_from_file_ttf(FILE, 40)     # a font the host does not tell
+        # Families 1 to 3, each baked a quarter pixel per family over its points: the size in
+        # force says which is drawn (`faced`). 1 and 2 are typefaces of their own, 3 is the one of 0.
+        self.faces = {family: {size: io.fonts.add_font_from_file_ttf(FILE, size + family / 4) for size in FACED}
+                      for family in (1, 2, 3)}
         self.asked = []
         self.missing = set()
         io.fonts.get_tex_data_as_rgba32()
         self.tell()
 
     def tell(self):
-        imgui.set_style_fonts([(font, 0, size, weight) for (size, weight), font in self.fonts.items()], self.resolve)
+        imgui.set_style_fonts([(font, 0, size, weight) for (size, weight), font in self.fonts.items()]
+                              + [(font, family, size, 400) for family, sizes in self.faces.items() for size, font in sizes.items()],
+                              self.resolve, (0, 1, 2, 0))
 
     def resolve(self, family, size, weight):
         self.asked.append((family, size, weight))
+        if family:
+            return self.faces[family].get(round(size))
         heavy = 700 if weight >= 550 else 400
         key = (18, 700) if heavy == 700 else (round(size), 400)
         return None if key in self.missing else self.fonts.get(key)
@@ -339,3 +349,171 @@ def test_the_font_of_a_view_called_here_is_asked_ahead(atlas):
     capture.refont(on=False)
     assert view(capture, lambda: imgui.style_font_inside()) == (18, 18)
     assert imgui.style_font_inside() == 18              # outside any view: the font here
+
+
+def faced():
+    """(family, size) of the font in force (Atlas.faces)."""
+    pixels = imgui.get_font_size()
+    return round(pixels % 1 * 4), int(pixels)
+
+
+def nested(atlas, name, depth, innermost=lambda capture: None, **rules):
+    """Views called one in the other under `rules`, the first where the stops are written: what
+    each began with, outermost first, what `innermost` returned in the last, and their captures."""
+    captures = [atlas.capture(f'{name}{at}') for at in range(depth)]
+    for at, capture in enumerate(captures):
+        capture.refont(above=captures[at - 1] if at else None, place=None if at else 0, **rules)
+    began = []
+
+    def run(at):
+        def body():
+            began.append(faced())
+            return run(at + 1) if at + 1 < depth else innermost(captures[at])
+        return view(captures[at], body, x=1.0 * at, y=1.0 * at)[1]
+    return began, run(0), captures
+
+
+def test_each_view_is_one_stop_further_and_the_last_stop_holds(atlas):
+    began, _, _ = nested(atlas, 'stops', 6, font=STOPS)
+    assert began == [(0, 30), (0, 22), (0, 16), (0, 13), (0, 13), (0, 13)]
+    assert imgui.get_font_size() == 18
+    with pytest.raises(ValueError):
+        atlas.capture('none').refont(font=())
+
+
+def test_lists_of_other_lengths_each_hold_their_last_value(atlas):
+    began, _, _ = nested(atlas, 'lengths', 4, font=STOPS, weight=(700, 400), face=(1, 0))
+    assert began == [(1, 30), (0, 22), (0, 16), (0, 13)]
+    assert atlas.asked == [(1, 30.0, 700.0), (0, 22.0, 400.0), (0, 16.0, 400.0), (0, 13.0, 400.0)]
+
+
+def test_between_two_stops_size_and_weight_blend_and_the_family_is_the_nearer(atlas):
+    began, _, _ = nested(atlas, 'blend', 4, font=STOPS, weight=(700, 400), face=(1, 0), level=lambda parent: parent + 0.5)
+    # Places 0, 0.5, 1 and 1.5: the rule is the step of the views inside, not of the one the stops are written above.
+    assert atlas.asked == [(1, 30.0, 700.0), (0, 26.0, 550.0), (0, 22.0, 400.0), (0, 19.0, 400.0)]
+    assert began[0] == (1, 30) and began[2:] == [(0, 22), (0, 19)]
+    atlas.asked.clear()
+    nested(atlas, 'near', 2, font=STOPS, face=(1, 0), level=lambda parent: parent + 0.25)
+    assert atlas.asked[-1] == (1, 28.0, 400.0)         # a quarter of the way: still the first family
+
+
+def test_a_block_moves_its_place_by_the_rule_or_to_a_number_and_is_held_within_the_stops(atlas):
+    climb, far = lambda parent: parent - 1, lambda parent: parent - 5
+
+    def body(capture):
+        seen = [faced()]
+        for rule, place in ((climb, None), (None, 0), (far, None), (lambda parent: parent + 9, None)):
+            capture.fonts(STOPS, None, True, None, rule)
+            capture.font_open(False, False, False, rule is not None, place)
+            seen.append(faced())
+            capture.font_close()
+        capture.fonts(STOPS, None, True)
+        capture.font_open(False, True)                  # a block that gives no place keeps it
+        seen.append(faced())
+        capture.font_close()
+        return seen + [faced()]
+
+    _, seen, _ = nested(atlas, 'block', 3, body, font=STOPS)
+    assert seen == [(0, 16), (0, 22), (0, 30), (0, 30), (0, 13), (0, 16), (0, 16)]
+
+
+def test_a_pushed_font_keeps_the_place_and_its_offset(atlas):
+    inner = atlas.capture('under')
+    inner.refont(font=STOPS)
+
+    def body(capture):
+        larger = pushed(atlas[24])                      # 6 over the 18 around as written
+        imgui.push_font(atlas[24])
+        inner.refont(font=STOPS, above=capture)
+        called = view(inner, x=5.0, y=5.0)[0]           # one stop on from the place of the pushed font
+        imgui.pop_font()
+        return larger, called
+
+    began, seen, _ = nested(atlas, 'push', 2, body, font=STOPS)
+    assert began == [(0, 30), (0, 22)] and seen == (28, 16)
+
+
+def test_a_family_holds_for_the_typeface_around_and_another_typeface_keeps_its_own(atlas):
+    capture, child = atlas.capture('face'), atlas.capture('inside')
+    capture.refont(face=1)
+    child.refont(above=capture)                         # a name is the view's: the views inside keep the family around them
+
+    def pushes():
+        seen = [faced()]
+        for font in (atlas[24], atlas.faces[2][16], atlas.faces[3][24]):
+            imgui.push_font(font)
+            seen.append(faced())
+            imgui.pop_font()
+        return seen
+
+    def body():
+        return pushes(), view(child, pushes, x=5.0, y=5.0)[1]
+
+    # Its own text, a larger font of the same typeface, a code font, and the typeface of the first in another family.
+    assert view(capture, body)[1] == ([(1, 18), (1, 24), (2, 16), (1, 24)],) * 2
+    capture.refont(on=False)
+    assert view(capture, pushes)[1] == [(0, 18), (0, 24), (2, 16), (3, 24)]
+
+
+def test_a_family_rule_is_asked_with_the_family_around_and_the_family_written(atlas):
+    asked = []
+
+    def rule(parent, delta):
+        asked.append((parent, delta))
+        return delta if delta else 2.0                  # the first typeface is drawn in family 2, any other as written
+
+    capture = atlas.capture('rule')
+    capture.refont(face=rule)
+    seen = view(capture, lambda: (faced(), pushed(atlas[24]), pushed(atlas.faces[1][16])))[1]
+    assert seen == ((2, 18), 24.5, 16.25)
+    assert asked == [(0.0, 0.0), (2.0, 0.0), (2.0, 1.0)]
+    # -1 is the family around the font, None the family as written.
+    capture.refont(face=lambda parent, delta: -1.0)
+    assert view(capture, lambda: (faced(), pushed(atlas.faces[1][16])))[1] == ((0, 18), 16.25)
+    outer = atlas.capture('outer')
+    outer.refont(face=1)
+    capture.refont(face=lambda: None, above=outer)
+    assert view(outer, lambda: view(capture, faced, x=5.0, y=5.0)[1])[1] == (0, 18)
+    capture.refont(face=lambda: -1.0, above=outer)
+    assert view(outer, lambda: view(capture, faced, x=5.0, y=5.0)[1])[1] == (1, 18)
+
+
+def test_a_stop_that_is_no_family_keeps_the_family_around(atlas):
+    began, _, _ = nested(atlas, 'gap', 4, font=(18,), face=(1, -1, 0, -1))
+    assert began == [(1, 18), (1, 18), (0, 18), (0, 18)]
+
+
+def test_the_number_of_a_font_tells_places_and_families_apart_and_a_view_alone_begins_as_called(atlas):
+    tokens = []
+    began, _, captures = nested(atlas, 'token', 3, lambda capture: tokens.append(imgui.style_font()), font=(18, 18, 18), face=(1, 1, 0))
+    assert began == [(1, 18), (1, 18), (0, 18)]
+    # The same size and family on another place is another font: a view under it steps from there.
+    view(captures[0], lambda: tokens.append(imgui.style_font()))
+    view(captures[0], lambda: view(captures[1], lambda: tokens.append(imgui.style_font()), x=1.0, y=1.0))
+    assert len(set(tokens)) == 3 and 0 not in tokens
+    # Alone, each begins with what its last run in the view around it found there.
+    assert [view(capture, faced)[1] for capture in captures] == began
+    assert imgui.get_font_size() == 18
+
+
+def test_the_font_of_a_view_called_here_is_asked_ahead_on_the_stops(atlas):
+    _, seen, _ = nested(atlas, 'ahead', 1, lambda capture: (imgui.style_font_inside(), imgui.style_font_inside(2), imgui.style_font_inside(9)),
+                        font=STOPS, face=(1, 0))
+    assert seen == (22, 16, 13)
+    _, seen, _ = nested(atlas, 'half', 1, lambda capture: imgui.style_font_inside(), font=STOPS, level=lambda parent: parent + 0.5)
+    assert seen == 26
+
+
+def test_stops_written_outside_a_view_are_the_text_there_and_the_views_called_step_on(atlas):
+    capture = atlas.capture('called')
+    capture.refont(font=STOPS, face=(1, 0))
+    imgui.open_style_font(STOPS, None, True, False, (1, 0), None, True, False, 0)
+    assert faced() == (1, 30) and pushed(atlas[14]) == 26.25     # the text there, and a pushed font 4 under it
+    capture.around(imgui.style_font())
+    assert view(capture, faced) == (22, (0, 22))
+    imgui.open_style_font(STOPS, None, False, False, (1, 0), lambda parent: parent + 2, False, True)
+    assert faced() == (0, 16)                                    # a block there moves by its rule
+    imgui.close_style_font()
+    assert faced() == (1, 30)
+    imgui.close_style_font()
+    assert faced() == (0, 18)

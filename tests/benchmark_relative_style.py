@@ -8,6 +8,7 @@
 - recheck: style_changed asks a rule again for all it answered, once a frame.
 - font plain, kept, asked: a push_font and its pop_font in a run with no font rule, with one
   whose answers are known, and with one that is asked (relative_style.h: FontRun::push).
+- font stops: the same push in a run that sits on stops (a list for `font`), which asks no rule.
 FILLS and RUNS are the levers.
 """
 from time import perf_counter_ns
@@ -89,15 +90,19 @@ def main():
     print(f'{"recheck":8} {recheck / FILLS:8.1f} ns a fill')
     lettered = imgui.DrawCapture('lettered')
     lettered.refont(lambda parent, delta: parent + delta)
+    stopped = imgui.DrawCapture('stopped')
+    stopped.refont((14.0, 13.0), place=0.0)
     empty = fastest(lambda: letters(plain, large, 0))
     pushes = {
         'plain': (fastest(lambda: letters(plain, large)) - empty) / FILLS,
         'kept': (fastest(lambda: letters(lettered, large)) - fastest(lambda: letters(lettered, large, 0))) / FILLS,
         'asked': fastest(lambda: letters(lettered, large, 1), imgui.forget_styles) - fastest(lambda: letters(lettered, large, 0), imgui.forget_styles),
+        'stops': (fastest(lambda: letters(stopped, large)) - fastest(lambda: letters(stopped, large, 0))) / FILLS,
     }
     for name, took in pushes.items():
         print(f'font {name:8} {took:8.1f} ns a push and pop')
     lettered.close()
+    stopped.close()
     imgui.set_style_fonts((), None)
     plain.close()
     styled.close()
