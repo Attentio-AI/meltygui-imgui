@@ -63,8 +63,9 @@ cdef extern from "relative_style.h" namespace "meltygui":
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
-    unsigned int font_here()
-    float font_inside(int depth)
+    unsigned int style_level_here "meltygui::style_level"()
+    void child_drawn_here(const cimgui.ImDrawList* list, cimgui.ImVec2 a, cimgui.ImVec2 c, cimgui.ImVec2 drawn, int first, int last)
+    void child_drawn_beside(cimgui.ImVec2 a, cimgui.ImVec2 c, cimgui.ImVec2 drawn)
     void font_loose_open(const FontRules& by, int which, float place) except +
     void font_loose_close(const FontRules& by) except +
     cdef cppclass RetainedCapture:
@@ -72,7 +73,9 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void begin(float width, float height, float x, float y) except +
         void end() except +
         void begin_view(float width, float height, float x, float y, const char* label) except +
-        bool end_view(bool end_if_idle, float* width, float* height, bool* live) except +
+        void enter(const char* label) except +
+        void leave() except +
+        bool end_view(bool end_if_idle, float* width, float* height, bool* live, float* drawn_width, float* drawn_height) except +
         int draw_count()
         bool active_widget()
         cimgui.ImDrawList* draw_at(int index) except +
@@ -80,7 +83,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         bool active
         int floating
         bool floats_at(float x, float y)
-        void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
+        void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal, unsigned short given)
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule, int shape)
         void reoutline(void* rule, int shape, float width, bool on)
@@ -88,18 +91,17 @@ cdef extern from "retained_capture.h" namespace "meltygui":
                    float outline_width, bool outlining)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
-        void rescroll(float x, float y)
         void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place)
         void font_rules(const FontRules& by, bool on) except +
         void font_open(int which, float place) except +
         void font_close() except +
-        void font_around(unsigned int token)
+        void around_told(unsigned int token)
         bool paint(float r, float g, float b, float a, bool wide, bool tall)
         void surround(const RetainedCapture& above)
-        int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
         bool moved
         bool cascaded
+        bool reflowed
         float grown
         RetainedCapture* above
         void remap(float* x, float* y, float* wide)
@@ -113,8 +115,17 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_curve_set(float range, float octaves)
     void style_forget()
     void style_forget_rule(void* rule)
-    void style_own_set(bool own)
-    void style_child_set(bool child)
+    unsigned char style_caller()
+    void* style_off()
+    void style_on(void* levels)
+    void style_source_back(unsigned char was)
+    void style_block_open(unsigned short given)
+    void style_block_close()
+    void style_flags_set(int at, unsigned short mask)
+    int style_steps_count()
+    const char* style_step_name(int at)
+    int style_level_kind_count()
+    const char* style_level_kind(int at)
     bool style_recheck(void* rule, int shape, int frame)
 
 cdef extern from "Python.h":
@@ -847,11 +858,31 @@ cdef class _DrawList(object):
         .. wraps::
             void PushClipRect(ImVec2 clip_rect_min, ImVec2 clip_rect_max, bool intersect_with_current_clip_rect = false)
         """
+        cdef unsigned char was = style_caller()     # the code's own clip: a level of kind `clip`
         self._ptr.PushClipRect(
             _cast_args_ImVec2(clip_rect_min_x, clip_rect_min_y),
             _cast_args_ImVec2(clip_rect_max_x, clip_rect_max_y),
             intersect_with_current_clip_rect
         )
+        style_source_back(was)
+
+    def add_child_image(self, texture_id, float left, float top, float right, float bottom,
+                        float x0, float y0, float x1, float y1):
+        """The image of a child view, ``(x0, y0)`` to ``(x1, y1)`` on its texture turned upright:
+        the child as it is drawn. ``(left, top, right, bottom)`` is the child as its caller wrote
+        it; the image is clipped to that, or to itself where it is drawn larger. Neither is a level
+        or a mark of the view that draws it: the child styled its own. In a view's run, a child
+        drawn at another size than written makes its room (the reflow, ``DrawCapture.end_view``)."""
+        get_current_context()._keepalive_cache.append(texture_id)
+        cdef void* levels = style_off()
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.PushClipRect(_cast_args_ImVec2(left, top), _cast_args_ImVec2(max(right, x1), max(bottom, y1)), True)
+        self._ptr.AddImage(<void*>texture_id, _cast_args_ImVec2(x0, y0), _cast_args_ImVec2(x1, y1),
+                           _cast_args_ImVec2(0, 1), _cast_args_ImVec2(1, 0), 0xFFFFFFFF)
+        self._ptr.PopClipRect()
+        style_on(levels)
+        child_drawn_here(self._ptr, _cast_args_ImVec2(left, top), _cast_args_ImVec2(right, bottom),
+                         _cast_args_ImVec2(x1 - x0, y1 - y0), first, self._ptr.VtxBuffer.Size)
     
     def push_clip_rect_full_screen(self):
         """
@@ -1036,7 +1067,6 @@ cdef class _DrawList(object):
                 ImDrawFlags flags = 0
             )
         """
-        style_own_set(True)        # written by the view's code: under a margin it may be a container
         self._ptr.AddRectFilled(
             _cast_args_ImVec2(upper_left_x, upper_left_y),
             _cast_args_ImVec2(lower_right_x, lower_right_y),
@@ -1044,7 +1074,6 @@ cdef class _DrawList(object):
             rounding,
             flags
         )
-        style_own_set(False)
 
     def add_rect_filled_multicolor(
             self,
@@ -4256,9 +4285,36 @@ cdef tuple _style_names = tuple([style_argument_name(_at).decode() for _at in ra
 # The shape (relative_style.h) of a rule written as (parent, delta), and of any callable whose
 # signature is not read: one hex digit per argument, its place in `_style_names` plus one.
 cdef int _STYLE_PAIR = 0x21
-# What a margin rule is asked for, as its `kind` names it (relative_style.h: STYLE_VIEW ...).
-cdef tuple _style_kinds = ('view', 'box', 'rect', 'line')
+# The kinds of a level, by their bit (relative_style.h: STYLE_KINDS), and what a margin rule is
+# given as its `kind`: the kinds of the level it is asked for, one frozenset kept per mask.
+cdef tuple _level_kinds = tuple([style_level_kind(_at).decode() for _at in range(style_level_kind_count())])
+cdef dict _kind_sets = {}
 cdef int _STYLE_KIND = _style_names.index('kind')
+
+
+cdef object _kinds_of(int mask):
+    found = _kind_sets.get(mask)
+    if found is None:
+        found = _kind_sets[mask] = frozenset(name for at, name in enumerate(_level_kinds) if mask >> at & 1)
+    return found
+
+
+# The properties that step, in the order style_flags takes their masks (relative_style.h: STYLE_STEPPED).
+cdef tuple _style_steps = tuple([style_step_name(_at).decode() for _at in range(style_steps_count())])
+
+
+def style_level_kinds():
+    """The kinds of a level, in the order of their bits in a ``style_flags`` mask."""
+    return _level_kinds
+
+
+def style_flags(*masks):
+    """Where each property steps: a mask of level kinds per property, in the order
+    ``background, radius, outline, margin, font, weight, face, level`` (a bit per kind of
+    ``style_level_kinds``). A property not given steps at every kind."""
+    cdef int at
+    for at in range(len(_style_steps)):
+        style_flags_set(at, masks[at] if at < len(masks) and masks[at] is not None else (1 << len(_level_kinds)) - 1)
 # A rule's None, as relative_style.h reads it: no margin and no level of it, a colour or a corner as written.
 cdef float _STYLE_NONE = float('nan')
 # The code of a rule (with how many defaults it has, when it has any) -> its shape.
@@ -4467,7 +4523,7 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
             while places:
                 place = (places & 15) - 1
                 if place == _STYLE_KIND:
-                    arguments.append(_style_kinds[<int>given[place * 4 + at]])
+                    arguments.append(_kinds_of(<int>given[place * 4 + at]))
                 elif each or (place != _STYLE_PARENT and place != _STYLE_DELTA):
                     arguments.append(given[place * 4 + at])
                 else:
@@ -4513,6 +4569,8 @@ STYLE_FONT = True
 STYLE_FACE = True
 # An outline's width is styled (DrawCapture.restyle(outline=...), rules(outline=...)).
 STYLE_STROKE = True
+# Levels are made of pushes, and style_flags says at which kinds each property steps.
+STYLE_LEVELS = True
 
 # The host's answer for a font of a family at a size and weight (set_style_fonts).
 cdef object _font_resolver = None
@@ -4653,22 +4711,13 @@ cdef int _font_asked(bint sizes, bint weights, bint faces, bint levels, place):
     return (1 if sizes else 0) | (2 if weights else 0) | (4 if faces else 0) | (8 if levels else 0) | (32 if place is not None else 0)
 
 
-def style_font():
-    """The font in force here, as a number: in the run of a view what its rules made of the
-    fonts pushed so far, anywhere else the font ImGui has. Two calls that return the same number
-    are under the same font (family, size and weight, as written and as styled, and the place on
-    the stops); 0 is none. What
-    a host keeps per view call, to run a view again when the font around its call is another
-    one, and tells the view's capture (``DrawCapture.around``)."""
-    return font_here()
-
-
-def style_font_inside(int depth=1):
-    """The size in pixels of the font a view called here begins with: what the font rule in
-    force makes of the font here, which is the view's own run to ask. ``depth`` 2 is a view
-    called in that one, and so on. ``get_font_size`` is the size of what is drawn here; a view
-    that lays out the views it calls asks this for theirs. Without a rule both are the same."""
-    return font_inside(depth)
+def style_level():
+    """What a view called here begins on, as a number: the font in force (in the run of a view
+    what its rules made of the fonts pushed so far, anywhere else the font ImGui has) and the
+    level the drawing run is on, as styled. Two calls that return the same number are on the
+    same; 0 is none. What a host keeps per view call, to run a view again when what is around
+    its call is another one, and tells the view's capture (``DrawCapture.around``)."""
+    return style_level_here()
 
 
 # The rules of the styles opened outside any view (open_style_font), last on top: the run borrows them.
@@ -4739,6 +4788,15 @@ def style_changed(rule):
     return style_recheck(<void*>rule, _shape(rule), cimgui.GetFrameCount())
 
 
+cdef unsigned short _steps_of(given) except? 0xFFFF:
+    """The properties a style gives, by name, as a bit per STEP_* (relative_style.h)."""
+    cdef unsigned short bits = 0
+    for name in given or ():
+        if name in _style_steps:
+            bits |= 1 << _style_steps.index(name)
+    return bits
+
+
 cdef class DrawCapture:
     """An owned draw buffer scoped inside the current host ImGui context.
 
@@ -4750,6 +4808,8 @@ cdef class DrawCapture:
     cdef object _rule
     cdef object _radius
     cdef object _outline    # the outline rule or width of restyle, kept alive as the capture borrows it
+    cdef object _given      # restyle's `given` and its bits (_steps_of), read again only for another tuple
+    cdef unsigned short _steps
     cdef object _now
     cdef object _margin
     cdef object _margin_now
@@ -4823,13 +4883,13 @@ cdef class DrawCapture:
         self._capture.font_close()
 
     def around(self, unsigned int token):
-        """The font in force where the view is called, by its number (``style_font``, read at
-        the call). A run of the view alone begins with it, with or without a rule: ImGui has the
-        host's font there, not the caller's. Tell it when the number is another one than at the
-        view's last call, and run the view again then."""
+        """What the view is called on, by its number (``style_level``, read at the call): the font
+        in force and the level there. A run of the view alone begins with them, with or without
+        a rule: ImGui has the host's font there, not the caller's. Tell it when the number is
+        another one than at the view's last call, and run the view again then."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        self._capture.font_around(token)
+        self._capture.around_told(token)
 
     cdef _sides(self, margin, bint running, bint scrolls=False):
         """Tell the capture a margin: None, four sides, or a rule asked for each side."""
@@ -4872,15 +4932,6 @@ cdef class DrawCapture:
         unless the view ``scrolls``."""
         self._sides(margin, False, scrolls)
 
-    def rescroll(self, float x, float y):
-        """Where the view's layout is scrolled to, from the next run on. A view that scrolls has
-        its children laid out in that layout (``child_dummy``) and paints its own fills where they
-        are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are
-        containers (``remargin``)."""
-        if self._capture == NULL:
-            raise RuntimeError('Closed DrawCapture')
-        self._capture.rescroll(x, y)
-
     def margins(self, margin=None):
         """The margin around the items laid out from here on in the run that is drawing (as
         ``remargin`` takes it): a style pushed or popped inside the view's body. The view's own
@@ -4897,10 +4948,11 @@ cdef class DrawCapture:
 
     @property
     def cascaded(self):
-        """Whether the last finished run drew containers: fills the view's code wrote under a
-        margin that hold an item. They are inset and what is drawn on them is moved, so a layout
-        position is drawn elsewhere (``remap``, ``unmap``)."""
-        return self._capture != NULL and self._capture.cascaded
+        """Whether what the last finished run drew is elsewhere than its body wrote it: containers
+        (fills the view's code wrote under a margin that hold an item: they are inset and what is
+        drawn on them moves), or the reflow (text drawn at another font than written makes its
+        room). A layout position is then drawn elsewhere (``remap``, ``unmap``)."""
+        return self._capture != NULL and (self._capture.cascaded or self._capture.reflowed)
 
     @property
     def grown(self):
@@ -4932,7 +4984,7 @@ cdef class DrawCapture:
             return False
         return self._capture.paint(colour[0], colour[1], colour[2], colour[3], wide, tall)
 
-    def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None, outline=None):
+    def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None, outline=None, given=()):
         """Style the runs from now on with ``rule``, or leave them as written (None). A rule is
         given the arguments its signature names (``style_arguments``), here ``(parent, delta)``.
 
@@ -4959,6 +5011,9 @@ cdef class DrawCapture:
         written. An outline that hugs its fill is that fill's own, and what is drawn inside the fill
         measures from it. A wider outline keeps its outer edge and grows inward, one under a pixel
         is a fainter pixel, and 0 draws none. None draws outlines as written.
+
+        ``given`` names the properties the view's own style gives (``'background'``, ``'font'``
+        ...): its level is of kind ``style`` for those alone (``style_flags``).
         """
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
@@ -4976,10 +5031,24 @@ cdef class DrawCapture:
             self._capture.rebase(False, 0, 0, 0)
         else:
             self._capture.rebase(True, base[0], base[1], base[2])
+        if given is not self._given:
+            self._steps = _steps_of(given)
+            self._given = given
+        cdef unsigned short steps = self._steps
         if tint is None:
-            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, False, 0, 0, 0, portal)
+            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, False, 0, 0, 0, portal, steps)
         else:
-            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, True, tint[0], tint[1], tint[2], portal)
+            self._capture.restyle(<void*>rule if rule is not None else NULL, shape, True, tint[0], tint[1], tint[2], portal, steps)
+
+    def push(self, given):
+        """A style block opens in the run that is drawing, giving the properties ``given`` names
+        (``'background'``, ``'font'`` ...): a level of kind ``style``, which steps those alone.
+        It joins the pushes next to it, as a push of the code's does; ``pop`` ends it."""
+        style_block_open(_steps_of(given))
+
+    def pop(self):
+        """The style block ``push`` opened last ends."""
+        style_block_close()
 
     def rules(self, rule, radius=None, outline=None):
         """Style what the running view draws from here on with ``rule``, ``radius`` and ``outline``
@@ -5000,14 +5069,6 @@ cdef class DrawCapture:
                             ring, width, outline is not None)
         self._now = rule, radius, outline
 
-    def seat(self, DrawCapture child, float x, float y):
-        """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
-        has for it. 0: the child was styled on that level already. Otherwise its next run is styled
-        on it, and the child is to run again: 1 when it has not run in this frame, 2 when it has."""
-        if self._capture == NULL or child._capture == NULL:
-            return 0
-        return self._capture.seat(deref(child._capture), x, y)
-
     @property
     def tint(self):
         """The view's own background as the last run styled it, extended sRGB ``(r, g, b)``; None without one."""
@@ -5018,7 +5079,9 @@ cdef class DrawCapture:
 
     @property
     def moved(self):
-        """Whether the last styled run drew other levels than the run before it."""
+        """Whether the last styled run split a level (pops showed two scopes taken as one were
+        two): its colours were corrected in place, its corners, outlines and the ground of a view
+        called there are the next run's. A host runs the view again in the next frame."""
         return self._capture != NULL and self._capture.moved
 
     def __cinit__(self, identity=None):
@@ -5054,23 +5117,43 @@ cdef class DrawCapture:
         self._asked = None
         self._font_now = None
 
+    def enter(self, bytes label):
+        """After ``begin``: the view's ID scope (push_id of ``label``) and the group that measures
+        its content, as ``begin_view`` opens them. Pushes of the view's, not of its caller's code."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.enter(label)
+
+    def leave(self):
+        """The group and ID scope ``enter`` opened end. ``end_view`` ends them itself."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.leave()
+
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.
 
-        Returns ``(content_width, content_height, live, buffers)``. ``live`` is
-        active_widget. With ``end_if_idle`` a view without a live widget also
-        ends its capture and ``buffers`` is what buffers() returns; otherwise
-        ``buffers`` is None, the capture stays open for item and input queries,
-        and the caller calls end() and then buffers().
+        Returns ``(content_width, content_height, live, buffers, drawn_width,
+        drawn_height)``. The content size is the one its body wrote, unstyled; the
+        drawn size is what the styling system made of it (text drawn at another
+        font than written and what holds it, the reflow): the size of its image,
+        the same where nothing resized. A height begin_view gave (under 8192) is
+        drawn where its bottom maps to. ``live`` is active_widget. With
+        ``end_if_idle`` a view without a live widget also ends its capture and
+        ``buffers`` is what buffers() returns; otherwise ``buffers`` is None, the
+        capture stays open for item and input queries, and the caller calls end()
+        and then buffers().
         """
         cdef float width = 0
         cdef float height = 0
+        cdef float drawn_width = 0
+        cdef float drawn_height = 0
         cdef bool live = False
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        if self._capture.end_view(end_if_idle, &width, &height, &live):
-            return width, height, live, self.buffers()
-        return width, height, live, None
+        if self._capture.end_view(end_if_idle, &width, &height, &live, &drawn_width, &drawn_height):
+            return width, height, live, self.buffers(), drawn_width, drawn_height
+        return width, height, live, None, drawn_width, drawn_height
 
     def buffers(self):
         """Addresses and element counts of every captured draw list, each as
@@ -12742,13 +12825,16 @@ def dummy(width, height):
     cimgui.Dummy(_cast_args_ImVec2(width, height))
 
 
-def child_dummy(width, height):
-    """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
-    is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
-    margin the fill the child is on is found that far before it (``DrawCapture.rescroll``)."""
-    style_child_set(True)
+def child_dummy(width, height, drawn_width=None, drawn_height=None):
+    """The room of a child view in its parent's layout, as its caller wrote it: a ``dummy`` the
+    host lays where the child is declared. ``drawn_width`` and ``drawn_height``: the size the child
+    is drawn at, where this parent does not draw its image (one that scrolls composes it): in a
+    view's run the reflow makes its room as ``_DrawList.add_child_image`` does."""
+    cdef cimgui.ImVec2 at
+    if drawn_width is not None:
+        at = cimgui.GetCursorScreenPos()
+        child_drawn_beside(at, _cast_args_ImVec2(at.x + width, at.y + height), _cast_args_ImVec2(drawn_width, drawn_height))
     cimgui.Dummy(_cast_args_ImVec2(width, height))
-    style_child_set(False)
 
 
 def indent(float width=0.0):
@@ -13569,11 +13655,13 @@ def push_clip_rect(
             bool intersect_with_current_clip_rect
         )
     """
+    cdef unsigned char was = style_caller()     # the code's own clip: a level of kind `clip`
     cimgui.PushClipRect(
         _cast_args_ImVec2(clip_rect_min_x, clip_rect_min_y),
         _cast_args_ImVec2(clip_rect_max_x, clip_rect_max_y),
         intersect_with_current_clip_rect
     )
+    style_source_back(was)
     
 def pop_clip_rect():
     """Pop the last clip region from the stack. See: :func:`push_clip_rect()`.
@@ -13660,7 +13748,9 @@ def begin_group():
     .. wraps::
         void BeginGroup()
     """
+    cdef unsigned char was = style_caller()     # the code's own group: a level of kind `group`
     cimgui.BeginGroup()
+    style_source_back(was)
     return _BeginEndGroup.__new__(_BeginEndGroup)
 
 
@@ -13867,7 +13957,9 @@ def push_id(str str_id):
       wraps::
         PushID(const char* str_id)
     """
+    cdef unsigned char was = style_caller()     # the code's own ID: a level of kind `id`
     cimgui.PushID(_bytes(str_id))
+    style_source_back(was)
 
 
 def pop_id():

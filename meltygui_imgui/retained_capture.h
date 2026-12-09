@@ -49,6 +49,7 @@ struct RetainedCapture {
     ImVec2 screen, screen_work;         // where the surface starts for ImGui, as the run began
     bool skip = false;
     bool active = false;
+    bool entered = false;       // enter's scopes are open (leave)
     int window_depth = 0;
     std::vector<std::unique_ptr<ImDrawList>> child_draws;
     std::vector<ImGuiWindow*> handled_children;
@@ -72,9 +73,10 @@ struct RetainedCapture {
     std::string scope_key;
     ImGuiID previous_alive = 0;
     ImGuiID child_active = 0;
-    // The view's relative style (relative_style.h). `rule`, `tinted`, `tint`, `portal` and `base`
-    // are told before each run (restyle); a null rule leaves the view as written.
+    // The view's relative style (relative_style.h). `rule`, `tinted`, `tint`, `portal`, `given` and
+    // `base` are told before each run (restyle); a null rule leaves the view as written.
     Style style;
+    unsigned short given_steps = 0;     // a bit per property its @style gives (relative_style.h: STEP_*)
     void* rule = nullptr;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
@@ -110,8 +112,8 @@ struct RetainedCapture {
     bool tinted = false, portal = false, based = false;
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
-    Level ground = {};          // the level the view sits on, as its parent's run last found it
-    ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
+    Level ground = {};          // the level the view sits on: its caller's where it was called, as last found
+    ImVec2 sized;               // its size (a height that wraps: its first pixel row)
     bool grounded = false;
     bool styling = false;       // this run is styled
     Style* style_above = nullptr;
@@ -132,8 +134,7 @@ struct RetainedCapture {
     // told with refont). Sizes and weights, not fonts: an atlas is baked again between runs.
     FontLevel font_seen, font_beside, font_own;
     bool font_saw = false, font_besides = false;
-    size_t shape = 0;           // Style::shape of the last styled run
-    bool moved = false;         // that run's levels were not the ones of the run before
+    bool moved = false;         // that run split a level: corners, outlines and a child's ground are the next run's (Style::moved)
 
     RetainedCapture(const char* key) : context(ImGui::GetCurrentContext()), draw(ImGui::GetDrawListSharedData()), scope_key(key) {
         if (!context) throw std::runtime_error("DrawCapture requires the host ImGui context");
@@ -157,6 +158,8 @@ struct RetainedCapture {
             throw std::runtime_error("DrawCapture must run inside its host's active frame");
         window = ImGui::GetCurrentWindow();
         parent = capture_top();
+        // A widget's frame ended with the widget: the view is not on it (Style::unframe).
+        if (parent && parent->styling && !portal) parent->style.unframe();
         origin = ImVec2(x, y);
         ImVec2 parent_origin = parent ? parent->origin : ImVec2(0, 0);
         ImVec2 delta(x - parent_origin.x, y - parent_origin.y);
@@ -168,6 +171,7 @@ struct RetainedCapture {
         tab_at_begin = context->CurrentTabBar;
         child_draw_count = 0;
         handled_children.clear();
+        children_drawn.clear();
         style_begin(delta, width, height);
         margin_above = style_margin();
         style_margin() = ItemMargin();
@@ -207,7 +211,7 @@ struct RetainedCapture {
             clicks[i] = io.MouseClickedPos[i];
             io.MouseClickedPos[i] = local(clicks[i], delta);
         }
-        laid = false;
+        laid = false; entered = false;
         nav_shift(ImVec2(-delta.x, -delta.y), ImVec2(position.x - delta.x, position.y - delta.y));
         draw._ResetForNewFrame();
         draw.PushTextureID(io.Fonts->TexID);
@@ -217,6 +221,14 @@ struct RetainedCapture {
             style_top() = nullptr;
             draw.AddRectFilled(ImVec2(0, 0), ImVec2(width, height), pack_tone(base, 0x7F000000u));
             style_top() = &style;
+        }
+        // The view's own level, over its ground; its own pushes (the scope key here, the label and
+        // the group of begin_view or enter) join it, and none of its body's.
+        StyleSource viewing(style_top(), SOURCE_VIEW);
+        if (styling) {
+            style.view(given_steps);
+            if (tinted) style.tint(tint);
+            if (font_placed) { style.levels[style.at].placed = 1; style.levels[style.at].place = font_place; }
         }
         window->DrawList = &draw;
         window->Pos = ImVec2(0, 0);
@@ -238,85 +250,85 @@ struct RetainedCapture {
         // Independent recapture must give widgets the same ID as nested capture.
         window->IDStack.resize(1);
         ImGui::PushID(scope_key.c_str());
+        if (styling) style.seal();
         capture_top() = this;
         active = true;
     }
-    // The view's style for this run. A view sits where its parent's last finished run seated it (seat).
-    // In its first run that is not known yet: it takes the fill of its running parent that holds it,
-    // of those drawn so far (a popup or floating window: where the parent sits), and a view with no
-    // styled parent the window's background.
+    // The view's style for this run. A view sits on the level its caller is on where it is called
+    // (a popup or floating window: on its caller's ground). Alone it sits where it sat in its last
+    // run inside its caller, and before any such run on the window's background.
     void style_begin(ImVec2 place, float width, float height) {
+        (void)place;
         style_above = style_top();
-        styling = rule != nullptr || margined;      // under a margin alone its fills are levels too, drawn as written
-        if (styling) {
-            sized = ImVec2(width, height >= 8192.0f ? 1.0f : height);
-            RetainedCapture* above = parent && parent->styling ? parent : nullptr;
-            if (above && portal) ground = above->style.levels[0];
-            else if (above && !grounded) {
-                const Style& held = above->style;
-                ground = held.levels[held.under(place, ImVec2(place.x + sized.x, place.y + sized.y))];
-            } else if (!grounded) {
-                ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
-                Tone tone = tone_of_srgb(back.x, back.y, back.z);
-                ground = {ImVec2(0, 0), ImVec2(0, 0), tone, tone};
-            }
-            grounded = true;
-            // A base moves the ground itself: all the view draws follows it by its written offset.
-            Level floor = ground;
-            if (based) floor.styled = base;
-            style.begin(rule, rule_shape, round, round_shape, floor);
-            style.outlines(outline, outline_shape, outline_width, outlining);
-            style.whole = sized;
-            // The raster paints a tint as a sharp rectangle: its corners are no rule's.
-            if (tinted) {
-                void* turning = style.round;
-                style.round = nullptr;
-                style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint, Radii{0, 0, 0, 0});
-                style.round = turning;
-            }
-        }
+        // Under a margin or a font alone its fills are levels too, drawn as written.
+        styling = rule != nullptr || margined || fonted;
+        sized = ImVec2(width, height >= 8192.0f ? 1.0f : height);
+        if (styling) style_start();
         style_top() = styling ? &style : nullptr;
     }
-    // The view's font for this run: what its rules make of the font around it. Inside the run of
-    // the view it is called in that is the font in force there; alone, the one that run found.
-    // While the styled font is not baked the run draws with the one around it.
+    // Its levels from here on, on its ground: from style_begin, or from the style block that gives
+    // the first font of a run that began with none (font_rules).
+    void style_start() {
+        RetainedCapture* above = parent && parent->styling ? parent : nullptr;
+        if (above) {
+            Style& held = above->style;
+            const int at = portal ? 0 : held.at;
+            held.tone(at); held.round(at); held.stroke(at);
+            ground = held.levels[at];
+            held.levels[held.at].called = 1;
+        } else if (!grounded) {
+            ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+            Tone tone = tone_of_srgb(back.x, back.y, back.z);
+            ground = Level();
+            memset(&ground, 0, sizeof ground);
+            ground.written = ground.styled = tone;
+        }
+        grounded = true;
+        // A base moves the ground itself: all the view draws follows it by its written offset.
+        Level floor = ground;
+        if (based) floor.styled = base;
+        Rules told;
+        told.rule = rule; told.rule_shape = rule_shape; told.rule_mask = style_mask(rule_shape);
+        told.round = round; told.round_shape = round_shape; told.round_mask = style_mask(round_shape);
+        told.outline = outline; told.outline_shape = outline_shape; told.outline_mask = style_mask(outline_shape);
+        told.outline_width = outline_width; told.outlining = outlining;
+        style.whole = sized;
+        style.begin(told, floor, &draw);
+        style.fonts = fonted ? &fonts : nullptr;
+    }
+    // The view's fonts for this run, for drawing only (relative_style.h: Style::font_of): what its
+    // rules make of the font around it. ImGui keeps the font as written, so every measure is the
+    // unstyled one: inside the run of the view it is called in, the font written there; alone, the
+    // one written around its last call, put on ImGui's stack here so the body measures what it
+    // measured there. A run with no rule of its own still draws at the font around it.
     void font_begin() {
         font_above = font_top();
         font_top() = nullptr;
         fonted = font_pushed = false;
-        if (!font_on) {
-            // No rule: its fonts are as written. Alone, it still begins with the font that was
-            // around its call (font_around): ImGui has the host's there, not the caller's.
-            if (!parent && font_saw && font_seen.family >= 0) {
-                ImFont* was = font_for(font_seen.faced, font_seen.sized, font_seen.weighted);
-                if (was && was != context->Font) {
-                    font_before = context->Font;
-                    context->FontStack.push_back(was);
-                    ImGui::SetCurrentFont(was);
-                    font_pushed = true;
-                }
-            }
-            return;
-        }
         ImFont* current = context->Font;
         FontLevel around;
+        ImFont* written = current;
         if (parent) {
-            around = parent->fonted ? parent->fonts.levels.back() : font_level(current);
+            around = parent->fonted ? parent->fonts.levels[parent->style.font_now()] : font_level(current);
             font_seen = around; font_saw = true;
-        } else if (font_saw || font_besides) {
-            around = font_saw ? font_seen : font_beside;
-            if (around.family < 0) around = font_level(current);
-            if (ImFont* was = font_for(around.faced, around.sized, around.weighted)) current = was;
-        } else around = font_level(current);
-        fonts.begin(font_by, around, &style);
-        ImFont* own = fonts.enter(font_placed ? FONT_VIEW | FONT_PLACED : FONT_VIEW, current, font_place);
-        fonts.floor = 2;
-        font_own = fonts.levels.back();
-        font_before = context->Font;
-        context->FontStack.push_back(own);
-        ImGui::SetCurrentFont(own);
-        font_top() = &fonts;
-        fonted = font_pushed = true;
+        } else {
+            const bool told = font_above || font_saw || font_besides;
+            if (font_above) { around = font_above->levels.back(); font_seen = around; font_saw = true; }
+            else if (told) around = font_saw ? font_seen : font_beside;
+            if (!told || around.family < 0) around = font_level(current);
+            else if (ImFont* was = font_for(around.family, around.size, around.weight)) written = was;
+        }
+        if (written != current) {
+            font_before = current;
+            context->FontStack.push_back(written);
+            ImGui::SetCurrentFont(written);
+            font_pushed = true;
+        }
+        fonted = font_on || FontRun::drawn_at(around, written) != written;
+        if (fonted) {
+            fonts.start(font_on ? font_by : FontRules(), around, written, &style);
+            font_own = around;
+        }
     }
     void font_end() {
         font_top() = font_above;
@@ -335,12 +347,21 @@ struct RetainedCapture {
         font_besides = above && above->font_on;
         if (font_besides) font_beside = above->font_own;
     }
-    // The font in force where the view is called, by its number (font_here): what a run of the
-    // view alone begins with, and a run its caller starts outside any view. A host tells it when
-    // that font is another one, and runs the view again then.
-    void font_around(unsigned token) {
+    // What the view is called on, by its number (style_level): the font in force there and the
+    // level of the run it is called in. A run of the view alone begins with them; a host tells it
+    // when the number is another one, and runs the view again then.
+    void around_told(unsigned token) {
+        Ground called;
+        if (!ground_of(token, called)) return;
         FontLevel level;
-        if (font_of(token, level)) { font_seen = level; font_saw = true; }
+        if (font_of(called.font, level)) { font_seen = level; font_saw = true; }
+        if (called.styled_run) {
+            memset(&ground, 0, sizeof ground);
+            ground.written = called.written; ground.styled = called.styled;
+            ground.corners = called.corners; ground.rounded = called.rounded;
+            ground.stroke = called.stroke; ground.stroked = called.stroked;
+            grounded = true;
+        }
     }
     // The rules of the fonts that come into force from here on in the run that is drawing: a
     // style pushed or popped inside the view's body. A run without a font of its own takes them
@@ -348,39 +369,43 @@ struct RetainedCapture {
     void font_rules(const FontRules& by, bool on) {
         if (!active || capture_top() != this) return;
         if (fonted) {
+            style.font_of(style.at);        // the level drawn on is asked with the rules it was opened under
             fonts.by = by;
-            if (!on && !font_pushed && (int)fonts.levels.size() <= fonts.floor) { font_top() = font_above; fonted = false; }
         } else if (on) {
-            fonts.begin(by, font_level(context->Font), &style);
-            font_top() = &fonts;
+            if (!styling) {
+                // A style block gives a font in a run that began with no style: its levels begin
+                // here, the view's own first, and what was drawn before is as written.
+                styling = true;
+                style_start();
+                style_top() = &style;
+                StyleSource viewing(style_top(), SOURCE_VIEW);
+                style.view(given_steps);
+                style.seal();
+            }
+            // What was drawn before is as written.
+            for (Level& l : style.levels) if (l.font < 0) l.font = 0;
+            fonts.start(by, font_level(context->Font), context->Font, &style);
+            style.fonts = &fonts;
             fonted = true;
         }
     }
-    // A style block opens: a font comes into force that no code pushed. `which`: what the block
-    // gives (relative_style.h: FONT_SIZE and the others), `place` its place with FONT_PLACED.
-    // Pushed as the code's own are, so it ends with font_close, or with the run.
+    // A style block just opened (DrawCapture.push): its level steps what it gives where the flags
+    // say (Style::font_of). `place` with FONT_PLACED in `which`: its place on the stops is that number.
     void font_open(int which, float place) {
         if (!fonted || !active || capture_top() != this) return;
-        ImFont* opened = fonts.enter(which, context->Font, place);
-        font_top() = nullptr;
-        ImGui::PushFont(opened);
-        font_top() = &fonts;
+        if (which & FONT_PLACED) { Level& l = style.levels[style.at]; l.placed = 1; l.place = place; }
     }
-    void font_close() {
-        if (fonted && active && capture_top() == this && context->FontStack.Size > stack_sizes.SizeOfFontStack) ImGui::PopFont();
-    }
+    // It ends with its level (DrawCapture.pop): nothing to do here.
+    void font_close() {}
     void style_end() {
         style_top() = style_above;
-        if (styling) {
-            size_t now = style.shape();
-            moved = now != shape;
-            shape = now;
-        }
+        if (styling) moved = style.moved;
     }
     // What the next run is styled with: the rule (borrowed, null for none), the view's own opaque
-    // background as an extended sRGB colour, and whether the view floats over its parent.
-    void restyle(void* rule_, int shape_, bool tinted_, float r, float g, float b, bool portal_) {
-        rule = rule_; rule_shape = shape_; tinted = tinted_; portal = portal_;
+    // background as an extended sRGB colour, whether the view floats over its caller, and what its
+    // @style gives (a bit per STEP_*: a style steps only those, relative_style.h).
+    void restyle(void* rule_, int shape_, bool tinted_, float r, float g, float b, bool portal_, unsigned short given_) {
+        rule = rule_; rule_shape = shape_; tinted = tinted_; portal = portal_; given_steps = given_;
         if (tinted) tint = tone_of_srgb(r, g, b);
     }
     // The rule of corner radii from the next run on (borrowed), or null: corners as written.
@@ -404,23 +429,10 @@ struct RetainedCapture {
         based = based_;
         if (based) base = tone_of_srgb(r, g, b);
     }
-    // Seat `child`, now at (x, y) of this view, on the level this view's finished run has for it: its
-    // own ground for one that floats, else the last fill drawn that holds the child. A child is drawn
-    // over everything its parent draws, so this is known only once the parent has finished.
-    // 0: the child was styled on that level. 1: it was not, and has not run in this frame.
-    // 2: it was not, and has run in this frame.
-    int seat(RetainedCapture& child, float x, float y) const {
-        if (!child.grounded || style.levels.empty()) return 0;
-        const Level& l = style.levels[child.portal ? 0 : style.under(ImVec2(x, y), ImVec2(x + child.sized.x, y + child.sized.y))];
-        // The outline in force under it counts for a child that styles outlines.
-        if (l.written == child.ground.written && l.styled == child.ground.styled
-            && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked))) return 0;
-        child.ground = l;
-        return child.begun_frame == context->FrameCount ? 2 : 1;
-    }
     // The view's own background as styled, in extended sRGB. False without one.
-    bool tint_styled(float* out) const {
+    bool tint_styled(float* out) {
         if (!styling || !tinted || style.levels.size() < 2) return false;
+        style.tone(1);
         Tone s = srgb_of_tone(style.levels[1].styled);
         out[0] = s.r; out[1] = s.g; out[2] = s.b;
         return true;
@@ -429,9 +441,26 @@ struct RetainedCapture {
     // scope and the group that measures its content.
     void begin_view(float width, float height, float x, float y, const char* label) {
         begin(width, height, x, y);
+        enter(label);
+    }
+    // The view's label scope and the group that measures its content: begin_view's, or the
+    // caller's own after begin (Rust's run that is not fused). They are the view's pushes.
+    void enter(const char* label) {
+        entered = true;
+        StyleSource viewing(style_top(), SOURCE_VIEW);
+        if (styling) style.viewing = true;
         ImGui::PushID(label);
         ImGui::BeginGroup();
+        if (styling) style.seal();
         margin_enter();
+    }
+    // And their end: the group, then the label.
+    void leave() {
+        if (!entered) return;
+        entered = false;
+        StyleSource viewing(style_top(), SOURCE_VIEW);
+        ImGui::EndGroup();
+        ImGui::PopID();
     }
 
     // The margins of the fills the view's code wrote (relative_style.h: Level). A fill that holds an
@@ -455,7 +484,16 @@ struct RetainedCapture {
         int deep = 0;           // how many margins are around what is on it
     };
     std::vector<Placed> placed;
-    std::vector<int> rows;      // cascade's own: the fills by level, each level's from the top down
+    // `placed` read by bisection (margin_cascade builds them): every level by its written top, with
+    // the nearest one before it in that order that reaches further down (`taller`), and each
+    // level's containers by their written bottom, with the furthest push down to there (`pushes`,
+    // `pushed[on]` the range of level `on`'s).
+    std::vector<int> tops, taller;
+    struct Push { float bottom, reach; };
+    std::vector<Push> pushes;
+    std::vector<std::pair<int, int>> pushed;
+    std::vector<int> rows;      // cascade's own: the levels with a rectangle, the deepest first, each depth's from the top down
+    std::vector<int> nest;      // and how deep each level is
     bool cascaded = false;      // the last finished run has containers: `placed` holds its levels
     bool laid = false;          // this run's cascade is done
     bool scrolls = false;       // the view scrolls (remargin): what it lays out may reach past its height
@@ -465,86 +503,145 @@ struct RetainedCapture {
     // How far down what is written at `y` on the level `on` is drawn: as far as the furthest of
     // the fills on it that end above takes it. Two of them beside each other count once.
     float below(int on, float y) const {
-        float most = 0.0f;
-        for (int i = 1; i < (int)placed.size(); ++i) {
-            const Placed& c = placed[i];
-            if (c.kind && c.on == on && i != on && c.max.y <= y + 0.5f) most = ImMax(most, c.push + c.after + c.grow);
+        int low = pushed[on].first, high = pushed[on].second;
+        const int first = low;
+        while (low < high) { const int mid = (low + high) / 2; if (pushes[mid].bottom <= y + 0.5f) low = mid + 1; else high = mid; }
+        return placed[on].base + (low > first ? pushes[low - 1].reach : 0.0f);
+    }
+    // The levels whose written top is at most `top` and whose bottom is below `bottom`: `visit(i)` for each.
+    template <class F> void crossing(float top, float bottom, F visit) const {
+        int low = 0, high = (int)tops.size();
+        while (low < high) { const int mid = (low + high) / 2; if (placed[tops[mid]].min.y <= top) low = mid + 1; else high = mid; }
+        for (int k = low - 1; k >= 0;) {
+            if (placed[tops[k]].max.y > bottom) { visit(tops[k]); --k; }
+            else k = taller[k];
         }
-        return placed[on].base + most;
     }
     // The last fill written that holds what begins at `a` and ends at `c`, or 0: the view's ground.
     int level_at(ImVec2 a, ImVec2 c) const {
-        for (int i = (int)placed.size() - 1; i > 0; --i) {
+        int found = 0;
+        crossing(a.y + STYLE_EDGE, a.y, [&](int i) {
             const Placed& l = placed[i];
-            if (l.kind && a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && a.x < l.max.x && a.y < l.max.y
+            if (i > found && l.kind && a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && a.x < l.max.x && a.y < l.max.y
                 && !(c.x > l.max.x + STYLE_EDGE && c.y > l.max.y + STYLE_EDGE))
-                return i;
-        }
-        return 0;
+                found = i;
+        });
+        return found;
     }
+    // How deep level `i` is (cascade): a split may have put a level in one opened after it.
+    int nested(int i) {
+        if (nest[i] >= 0) return nest[i];
+        return nest[i] = i ? nested(style.levels[i].on) + 1 : 0;
+    }
+    // As the run ends: the margins of its fills, then the room of what is drawn at another size than written.
     void cascade() {
+        margin_cascade();
+        reflow();
+    }
+    void margin_cascade() {
         laid = true; cascaded = false; grown = 0.0f;
-        if (!styling || !style.cascades) { placed.clear(); return; }
+        if (!styling) { placed.clear(); return; }
         std::vector<Level>& levels = style.levels;
         const int count = (int)levels.size();
-        // The last fill over each item holds it, and so does every fill that one sits on. What
-        // begins where a fill ends (the row under a box) is not on it.
-        for (const ImVec2& p : style.laid)
-            for (int i = count - 1; i > 0; --i) {
-                Level& l = levels[i];
-                if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x < l.max.x && p.y < l.max.y) { l.holds = 1; break; }
-            }
-        for (int i = count - 1; i > 0; --i)
-            if (levels[i].holds) levels[levels[i].on].holds = 1;
+        // The levels that take a margin: those with a rectangle the flags step it at (StyleFlags.margin).
+        bool any = false;
+        for (int i = 2; i < count && !any; ++i)
+            any = levels[i].rect && style.told_rules[levels[i].rules].gap_on && style.steps(levels[i], STEP_margin);
+        if (!any) { placed.clear(); return; }
+        // A level that holds an item holds it for every level it is in.
+        for (int i = 2; i < count; ++i)
+            if (levels[i].holds)
+                for (int x = levels[i].on; x > 0 && !levels[x].holds; x = levels[x].on) levels[x].holds = 1;
+        nest.assign(count, -1);
+        rows.clear();
+        for (int i = 0; i < count; ++i) { nested(i); rows.push_back(i); }
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) { return nest[a] < nest[b]; });
         placed.assign(count, Placed());
-        size_t gap = 0;
-        for (int i = 0; i < count; ++i) {
-            Level& l = levels[i];
+        // A rule may draw while it is asked: what it draws is no level of this run.
+        Style* drawing = style_top();
+        style_top() = nullptr;
+        for (int i : rows) {
             Placed& p = placed[i];
-            p.min = p.near = l.min; p.max = p.far = l.max;
-            p.deep = i ? placed[l.on].deep : deep + taken;
-            p.kind = !i || l.kind == 0 ? 0 : 1;
+            p.min = p.near = levels[i].min; p.max = p.far = levels[i].max;
+            p.deep = i ? placed[levels[i].on].deep : deep + taken;
+            // The ground and the view's own level are no container (margin_enter keeps the view's margin).
+            p.kind = i > 1 && levels[i].rect ? 1 : 0;
             if (p.kind) {
-                // Its margin is the rule's for its kind: one that takes none sees the margin of the level under it.
-                l.edge = levels[l.on].edge;
-                if (gap < style.gaps.size() && style.gaps[gap].level == i) {
-                    const Style::Gap& asked = style.gaps[gap++];
-                    Sides edge;
-                    // A rule may draw while it is asked: its fills are levels more, so `levels` may be
-                    // elsewhere from here on and `l` is not read again.
-                    if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, edge)) {
-                        levels[i].edge = edge;
-                        ++p.deep;
-                        if (!edge.none()) p.kind = 2;
-                    }
+                // Its margin is the rule's for its kinds: one that takes none sees the margin of the level under it.
+                levels[i].edge = levels[levels[i].on].edge;
+                const Rules& r = style.told_rules[levels[i].rules];
+                Sides edge;
+                if (r.gap_on && style.steps(levels[i], STEP_margin)
+                    && style.room(r.gap, r.gap_shape, r.gap_fixed, levels[i].edge, levels[i].kinds, p.deep, edge)) {
+                    levels[i].edge = edge;
+                    ++p.deep;
+                    if (!edge.none()) p.kind = 2;
                 }
-            }
+            } else if (i) levels[i].edge = levels[levels[i].on].edge;
             int on = i ? levels[i].on : 0;
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
             if (p.kind == 2) { p.after = levels[i].edge.t + levels[i].edge.b; cascaded = true; }
         }
+        style_top() = drawing;
         if (!cascaded) { placed.clear(); return; }
         // A fill is pushed by the fills that end above it on its level, as far as the furthest
         // of them was pushed and reaches, and its level grows by the furthest of them all: a row
         // of fills beside each other counts once. The levels last first (what is on a fill was
         // written after it, so its height is known), each level's fills from the top down.
+        std::vector<int> order;
+        order.swap(rows);
         rows.clear();
-        for (int i = 1; i < count; ++i)
+        for (int i : order)
             if (placed[i].kind) rows.push_back(i);
         std::sort(rows.begin(), rows.end(), [&](int a, int b) {
             const Placed& p = placed[a]; const Placed& q = placed[b];
-            return p.on != q.on ? p.on > q.on : p.min.y != q.min.y ? p.min.y < q.min.y : a < b;
+            return p.on != q.on ? nest[p.on] > nest[q.on] || (nest[p.on] == nest[q.on] && p.on > q.on)
+                 : p.min.y != q.min.y ? p.min.y < q.min.y : a < b;
         });
+        // Each level's fills that ended above (a heap by bottom), the furthest push among them in `most`.
+        std::vector<Push> ended;
+        auto later = [](const Push& a, const Push& b) { return a.bottom > b.bottom; };
+        float most = 0.0f;
         for (size_t at = 0; at < rows.size(); ++at) {
             Placed& p = placed[rows[at]];
-            for (size_t above = at; above-- > 0 && placed[rows[above]].on == p.on;) {
-                const Placed& c = placed[rows[above]];
-                if (c.max.y <= p.min.y + 0.5f) p.push = ImMax(p.push, c.push + c.after + c.grow);
+            if (at == 0 || placed[rows[at - 1]].on != p.on) { ended.clear(); most = 0.0f; }
+            while (!ended.empty() && ended.front().bottom <= p.min.y + 0.5f) {
+                most = ImMax(most, ended.front().reach);
+                std::pop_heap(ended.begin(), ended.end(), later); ended.pop_back();
             }
+            p.push = most;
+            ended.push_back(Push{p.max.y, p.push + p.after + p.grow});
+            std::push_heap(ended.begin(), ended.end(), later);
             placed[p.on].grow = ImMax(placed[p.on].grow, p.push + p.after + p.grow);
         }
-        for (int i = 1; i < count; ++i) {
+        // For below: each level's containers by bottom, and the furthest push down to each.
+        pushes.clear();
+        pushed.assign(count, std::pair<int, int>(0, 0));
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            const Placed& p = placed[a]; const Placed& q = placed[b];
+            return p.on != q.on ? p.on < q.on : p.max.y < q.max.y;
+        });
+        for (size_t at = 0; at < rows.size(); ++at) {
+            const Placed& p = placed[rows[at]];
+            const bool start = at == 0 || placed[rows[at - 1]].on != p.on;
+            if (start) pushed[p.on].first = (int)pushes.size();
+            const float reach = p.push + p.after + p.grow;
+            pushes.push_back(Push{p.max.y, start ? reach : ImMax(reach, pushes.back().reach)});
+            pushed[p.on].second = (int)pushes.size();
+        }
+        // For level_at and place: every level by its top, each with the nearest before it that reaches further down.
+        tops.clear();
+        for (int i = 1; i < count; ++i)
+            if (placed[i].min.y <= placed[i].max.y) tops.push_back(i);
+        std::sort(tops.begin(), tops.end(), [&](int a, int b) { return placed[a].min.y < placed[b].min.y; });
+        taller.assign(tops.size(), -1);
+        for (int k = 0; k < (int)tops.size(); ++k) {
+            int j = k - 1;
+            while (j >= 0 && placed[tops[j]].max.y <= placed[tops[k]].max.y) j = taller[j];
+            taller[k] = j;
+        }
+        for (int i : order) {
             Placed& p = placed[i];
             if (!p.kind) continue;
             const Placed& under = placed[p.on];
@@ -632,7 +729,11 @@ struct RetainedCapture {
         // or outside it by the same on every side (an outline of any thickness up to STYLE_OUTLINE).
         int own = 0;
         float nearest = STYLE_OUTLINE + 1.0f;
-        if (shape) for (int i = 1; i < (int)placed.size(); ++i) {
+        // Its top is within STYLE_OUTLINE of the fill's: the levels with a top from there down.
+        int from = 0, to = shape ? (int)tops.size() : 0;
+        while (from < to) { const int mid = (from + to) / 2; if (placed[tops[mid]].min.y < a.y - STYLE_OUTLINE) from = mid + 1; else to = mid; }
+        if (shape) for (int k = from; k < (int)tops.size() && placed[tops[k]].min.y <= a.y + STYLE_OUTLINE; ++k) {
+            const int i = tops[k];
             const Placed& p = placed[i];
             const float out[4] = {p.min.x - a.x, p.min.y - a.y, c.x - p.max.x, c.y - p.max.y};
             const float most = ImMax(ImMax(fabsf(out[0]), fabsf(out[1])), ImMax(fabsf(out[2]), fabsf(out[3])));
@@ -640,7 +741,7 @@ struct RetainedCapture {
             const bool around = low >= 0.0f && high - low <= STYLE_EDGE && most <= STYLE_OUTLINE;
             // The view's own background (kind 0) is drawn as written, and these bounds are its own
             // within STYLE_EDGE: no outline of a panel padded alike on it, and on no box at its top left.
-            if ((p.kind ? most <= STYLE_HUG || around : most <= STYLE_EDGE) && most < nearest) { nearest = most; own = i; }
+            if ((p.kind ? most <= STYLE_HUG || around : most <= STYLE_EDGE) && (most < nearest || (most == nearest && i < own))) { nearest = most; own = i; }
         }
         if (own) {
             const Placed& p = placed[own];
@@ -667,16 +768,19 @@ struct RetainedCapture {
     // Where the rectangle of the view's layout is drawn (a view called there by position): moved
     // with the fill it begins on, and no wider than that container.
     void remap(float* x, float* y, float* wide) const {
+        const float written_y = *y;
+        if (reflowed) *y += down(written_y) - written_y;
         if (!cascaded) return;
-        const int at = level_at(ImVec2(*x, *y), ImVec2(*x, *y));
+        const int at = level_at(ImVec2(*x, written_y), ImVec2(*x, written_y));
         const Placed& p = placed[at];
-        *y += below(at, *y);
+        *y += below(at, written_y);
         const float written = *x + *wide;
         *x += p.cx;
         *wide = ImMax(0.0f, ends(at, written, *x + *wide) - *x);
     }
     // The point of the view's layout that is drawn at `p`. False over a container's margin: nothing is there.
     bool unmap(ImVec2& p) const {
+        if (reflowed) unflow(p);
         if (!cascaded) return true;
         const int count = (int)placed.size();
         int at = 0;
@@ -708,18 +812,235 @@ struct RetainedCapture {
         p = written;
         return true;
     }
+    // --- The reflow: fonts are drawing, not layout (relative_style.h: Style::text) -----------------
+    // The body laid out what it wrote; what is drawn at another size makes its room as the run
+    // ends. What resizes: each text run (Style::texts), the item that holds it (Style::items: a
+    // frame grows with its label) and each view called here that is drawn at another size than
+    // written (`children_drawn`, add_child_image). Vertically everything moves: the spans of what
+    // resized are `bands` (overlapping ones merged, changed by the largest change among them), y
+    // maps linearly inside a band and shifts by the changes above it below (`down`, `up`). Across,
+    // only where ImGui flows: an item that follows another on its line (SameLine with no offset)
+    // moves right by what grew before it; what is placed at coordinates stays. Text is not
+    // stretched, and anything that is not text keeps its written size unless it holds what
+    // resized (`reshape`). Levers: the grain (what records a span in `reflow`), how a band changes
+    // (the merge in `reflow`), what stretches and what moves whole (`reshape`).
+    struct Grown { ImVec2 min, max, drawn; int first, last; };
+    std::vector<Grown> children_drawn;  // the views called here drawn at another size: written rectangle, drawn size, image vertices
+    struct Band { float top, bottom, change, before; };
+    std::vector<Band> bands;
+    std::vector<ImVec2> item_grow;      // per item (Style::items): how much larger it is drawn
+    std::vector<float> item_shift;      // and how far right it moves
+    bool reflowed = false;              // the last finished run drew something at another size: `bands` hold it
+    float wider = 0.0f;                 // how much further right its rightmost item is drawn than written (drawn_of)
+    bool itemized = false;              // `wider` is known from the items (a run with fonts)
+    // What the last run drew wider or moved across (an item, a text run outside one): written from
+    // `min` to `max`, drawn from `left` to `right`. Kept for the pointer until the next run ends.
+    struct Flowed { ImVec2 min, max; float left, right; };
+    std::vector<Flowed> flowed;
+    ImVec2 drawn_size;                  // what end_view reported as drawn
+    // A view called here is drawn from `a` to `c` as written and `drawn` large (add_child_image),
+    // its image the vertices `first` to `last`.
+    void child_drawn(ImVec2 a, ImVec2 c, ImVec2 drawn, int first, int last) {
+        if (fabsf(drawn.x - (c.x - a.x)) <= 1.0f && fabsf(drawn.y - (c.y - a.y)) <= 1.0f) return;
+        children_drawn.push_back(Grown{a, c, drawn, first, last});
+    }
+    // Where what is written at `y` is drawn, and the reverse.
+    float down(float y) const {
+        int low = 0, high = (int)bands.size();
+        while (low < high) { const int mid = (low + high) / 2; if (bands[mid].top < y) low = mid + 1; else high = mid; }
+        if (low == 0) return y;
+        const Band& b = bands[low - 1];
+        if (y < b.bottom) return y + b.before + (y - b.top) * b.change / (b.bottom - b.top);
+        return y + b.before + b.change;
+    }
+    float up(float y) const {
+        int low = 0, high = (int)bands.size();
+        while (low < high) { const int mid = (low + high) / 2; if (bands[mid].top + bands[mid].before < y) low = mid + 1; else high = mid; }
+        if (low == 0) return y;
+        const Band& b = bands[low - 1];
+        const float top = b.top + b.before, tall = b.bottom - b.top;
+        if (y < top + tall + b.change && tall + b.change > 0.0f) return b.top + (y - top) * tall / (tall + b.change);
+        return y - b.before - b.change;
+    }
+    void reflow() {
+        reflowed = false;
+        bands.clear();
+        flowed.clear();
+        wider = 0.0f; itemized = false;
+        const bool texts = styling && style.fonts && !style.texts.empty();
+        if (!texts && children_drawn.empty()) return;
+        bool across = false;
+        if (texts) {
+            const auto& items = style.items;
+            item_grow.assign(items.size(), ImVec2(0, 0));
+            for (const auto& run : style.texts) {
+                const ImVec2 d(run.drawn.x - run.written.x, run.drawn.y - run.written.y);
+                if (d.x == 0.0f && d.y == 0.0f) continue;
+                if (run.item >= 0) {
+                    ImVec2& g = item_grow[run.item];
+                    if (fabsf(d.x) > fabsf(g.x)) g.x = d.x;
+                    if (fabsf(d.y) > fabsf(g.y)) g.y = d.y;
+                } else if (d.y != 0.0f) bands.push_back(Band{run.pos.y, run.pos.y + run.written.y, d.y, 0.0f});
+                across = across || d.x != 0.0f;
+            }
+            for (size_t k = 0; k < items.size(); ++k)
+                if (item_grow[k].y != 0.0f) bands.push_back(Band{items[k].min.y, items[k].max.y, item_grow[k].y, 0.0f});
+            item_shift.assign(items.size(), 0.0f);
+            for (size_t k = 1; k < items.size(); ++k)
+                if (items[k].flows) item_shift[k] = item_shift[k - 1] + item_grow[k - 1].x;
+            for (size_t k = 0; k < items.size(); ++k)
+                if (item_shift[k] != 0.0f || item_grow[k].x != 0.0f)
+                    flowed.push_back(Flowed{items[k].min, items[k].max, items[k].min.x + item_shift[k], items[k].max.x + item_shift[k] + item_grow[k].x});
+            for (const auto& run : style.texts)
+                if (run.item < 0 && run.drawn.x != run.written.x)
+                    flowed.push_back(Flowed{run.pos, ImVec2(run.pos.x + run.written.x, run.pos.y + run.written.y), run.pos.x, run.pos.x + run.drawn.x});
+            // The rightmost item as drawn against as written: a view called here (its item follows
+            // its image) by the size it is drawn at.
+            float written_right = -FLT_MAX, drawn_right = -FLT_MAX;
+            size_t ch = 0;
+            for (size_t k = 0; k < items.size(); ++k) {
+                float right = items[k].max.x + item_shift[k] + item_grow[k].x;
+                if (ch < children_drawn.size() && items[k].vertex >= children_drawn[ch].last
+                    && fabsf(items[k].min.x - children_drawn[ch].min.x) < 1.0f && fabsf(items[k].min.y - children_drawn[ch].min.y) < 1.0f)
+                    right = children_drawn[ch].min.x + item_shift[k] + children_drawn[ch++].drawn.x;
+                written_right = ImMax(written_right, items[k].max.x);
+                drawn_right = ImMax(drawn_right, right);
+            }
+            for (; ch < children_drawn.size(); ++ch) drawn_right = ImMax(drawn_right, children_drawn[ch].min.x + children_drawn[ch].drawn.x);
+            if (!items.empty()) { wider = drawn_right - written_right; itemized = true; }
+        }
+        for (const Grown& c : children_drawn) {
+            const float change = c.drawn.y - (c.max.y - c.min.y);
+            if (change != 0.0f) bands.push_back(Band{c.min.y, c.max.y, change, 0.0f});
+            across = across || c.drawn.x != c.max.x - c.min.x;
+        }
+        if (bands.empty() && !across) return;
+        // Overlapping spans are one band, changed by the largest change among them.
+        std::sort(bands.begin(), bands.end(), [](const Band& a, const Band& b) { return a.top < b.top; });
+        size_t kept = 0;
+        for (size_t k = 0; k < bands.size(); ++k) {
+            if (kept && bands[k].top < bands[kept - 1].bottom - 0.5f) {
+                Band& b = bands[kept - 1];
+                b.bottom = ImMax(b.bottom, bands[k].bottom);
+                b.change = ImMax(b.change, bands[k].change);
+            } else bands[kept++] = bands[k];
+        }
+        bands.resize(kept);
+        float before = 0.0f;
+        for (Band& b : bands) {
+            if (b.bottom - b.top < 0.5f) b.bottom = b.top + 0.5f;
+            b.before = before;
+            before += b.change;
+        }
+        reflowed = true;
+        reshape(texts);
+    }
+    // Move the vertices of the view's own list: a text run by where its top is drawn (and its
+    // item's move right), a view's image the same, a shape of an item that hugs the item grows
+    // with it and any other in it moves whole by its middle, and a shape outside any item stretches
+    // when it holds a whole band (a box around rows) and moves whole by its middle otherwise.
+    void reshape(bool texts) {
+        static const std::vector<Style::TextRun> no_runs;
+        static const std::vector<Style::Item> no_items;
+        const auto& runs = texts ? style.texts : no_runs;
+        const auto& items = texts ? style.items : no_items;
+        ImDrawVert* vertices = draw.VtxBuffer.Data;
+        const ImDrawIdx* indices = draw.IdxBuffer.Data;
+        size_t r = 0, ch = 0, it = 0;
+        auto move = [&](int first, int last, float dx, float dy) {
+            if (dx == 0.0f && dy == 0.0f) return;
+            for (int v = first; v <= last; ++v) { vertices[v].pos.x += dx; vertices[v].pos.y += dy; }
+        };
+        auto shape = [&](int first, int last) {
+            while (r < runs.size() && runs[r].last <= first) ++r;
+            if (r < runs.size() && runs[r].first <= first && last < runs[r].last) {
+                const auto& run = runs[r];
+                move(first, last, run.item >= 0 ? item_shift[run.item] : 0.0f, down(run.pos.y) - run.pos.y);
+                return;
+            }
+            while (ch < children_drawn.size() && children_drawn[ch].last <= first) ++ch;
+            if (ch < children_drawn.size() && children_drawn[ch].first <= first && last < children_drawn[ch].last) {
+                move(first, last, 0.0f, down(children_drawn[ch].min.y) - children_drawn[ch].min.y);
+                return;
+            }
+            ImVec2 a = vertices[first].pos, c = a;
+            for (int v = first + 1; v <= last; ++v) {
+                const ImVec2& p = vertices[v].pos;
+                a.x = ImMin(a.x, p.x); a.y = ImMin(a.y, p.y); c.x = ImMax(c.x, p.x); c.y = ImMax(c.y, p.y);
+            }
+            const ImVec2 middle((a.x + c.x) * 0.5f, (a.y + c.y) * 0.5f);
+            while (it + 1 < items.size() && items[it + 1].vertex <= first) ++it;
+            if (it < items.size() && items[it].vertex <= first) {
+                const auto& m = items[it];
+                if (a.x >= m.min.x - STYLE_EDGE && a.y >= m.min.y - STYLE_EDGE && c.x <= m.max.x + STYLE_EDGE && c.y <= m.max.y + STYLE_EDGE) {
+                    const float shift = item_shift[it];
+                    const ImVec2 g = item_grow[it];
+                    if (fabsf(a.x - m.min.x) <= STYLE_HUG && fabsf(a.y - m.min.y) <= STYLE_HUG
+                        && fabsf(c.x - m.max.x) <= STYLE_HUG && fabsf(c.y - m.max.y) <= STYLE_HUG) {
+                        for (int v = first; v <= last; ++v) {
+                            ImVec2& p = vertices[v].pos;
+                            p.x += shift + (p.x > middle.x ? g.x : 0.0f);
+                            p.y = down(p.y);
+                        }
+                    } else move(first, last, shift, down(middle.y) - middle.y);
+                    return;
+                }
+            }
+            // Outside any item: a shape that holds a whole band stretches with it.
+            int low = 0, high = (int)bands.size();
+            while (low < high) { const int mid = (low + high) / 2; if (bands[mid].top < a.y - STYLE_EDGE) low = mid + 1; else high = mid; }
+            if (low < (int)bands.size() && bands[low].bottom <= c.y + STYLE_EDGE) {
+                for (int v = first; v <= last; ++v) vertices[v].pos.y = down(vertices[v].pos.y);
+            } else move(first, last, 0.0f, down(middle.y) - middle.y);
+        };
+        for (ImDrawCmd& cmd : draw.CmdBuffer) {
+            if (cmd.UserCallback) continue;
+            cmd.ClipRect.y = down(cmd.ClipRect.y);
+            cmd.ClipRect.w = down(cmd.ClipRect.w);
+            int first = -1, last = -1;
+            for (unsigned int at = 0; at + 2 < cmd.ElemCount; at += 3) {
+                const ImDrawIdx* corner = indices + cmd.IdxOffset + at;
+                const int low = (int)cmd.VtxOffset + ImMin(corner[0], ImMin(corner[1], corner[2]));
+                const int high = (int)cmd.VtxOffset + ImMax(corner[0], ImMax(corner[1], corner[2]));
+                if (first >= 0 && (low > last || high < first)) { shape(first, last); first = -1; }
+                if (first < 0) { first = low; last = high; }
+                else { first = ImMin(first, low); last = ImMax(last, high); }
+            }
+            if (first >= 0) shape(first, last);
+        }
+    }
+    // The point of the layout that is drawn at `p` (the reverse of the reflow): y back through the
+    // bands, and inside an item or a run drawn wider, x back linearly across it.
+    void unflow(ImVec2& p) const {
+        p.y = up(p.y);
+        for (const Flowed& f : flowed)
+            if (p.y >= f.min.y && p.y < f.max.y && p.x >= f.left && p.x < f.right) {
+                p.x = f.min.x + (p.x - f.left) * (f.max.x - f.min.x) / (f.right - f.left);
+                return;
+            }
+    }
+    // How large the run is drawn, written `measured`: down by the bands, across to what grew furthest.
+    ImVec2 drawn_of(ImVec2 measured) const {
+        if (!reflowed) return measured;
+        // A height the run was given (8192: one that wraps, its content's) is drawn where its bottom
+        // maps; across, its rightmost item moves (`wider`), or with no items known a view grows it.
+        const float h = given.y < 8192.0f ? given.y : measured.y;
+        ImVec2 out(measured.x > 0.0f ? measured.x + wider : measured.x, h > 0.0f ? down(h) : h);
+        if (!itemized) for (const Grown& c : children_drawn) out.x = ImMax(out.x, c.min.x + c.drawn.x);
+        return out;
+    }
     // A position of the host as the views above this one and this one wrote it.
     ImVec2 written(ImVec2 p) const {
         if (above) p = above->written(p);
         ImVec2 inside(p.x - origin.x, p.y - origin.y);
-        return cascaded && unmap(inside) ? shifted(inside, origin) : p;
+        return (cascaded || reflowed) && unmap(inside) ? shifted(inside, origin) : p;
     }
     // A pointer position of the frame this view is called in, in the view's own layout: where its
     // body wrote what is drawn under the pointer now.
     ImVec2 local(ImVec2 p, ImVec2 delta) const {
         if (!parent && above) p = above->written(p);
         p = shifted(p, ImVec2(-delta.x, -delta.y));
-        if (cascaded && !unmap(p)) p = ImVec2(-FLT_MAX, -FLT_MAX);
+        if ((cascaded || reflowed) && !unmap(p)) p = ImVec2(-FLT_MAX, -FLT_MAX);
         return p;
     }
     // The room its body lays its items out in, and the margin between them.
@@ -753,7 +1074,8 @@ struct RetainedCapture {
         if (portal) flow = reach = Sides{0, 0, 0, 0};
         if (!margined && flow.none() && reach.none()) return;
         if (margined) {
-            taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, margin);
+            // The view's own margin, where the flags step margins at a view (StyleFlags.margin).
+            taken = (style_flag_masks()[STEP_margin] & 1 << LEVEL_view) && style.room(edge, edge_shape, edges, around, 1 << LEVEL_view, deep, margin);
             chain = taken ? margin : around;
         }
         if (styling) {
@@ -802,11 +1124,6 @@ struct RetainedCapture {
     void remargin(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool scrolls_) {
         edge = rule_; edge_shape = shape_; edges = {l, t, r, b}; margined = on; scrolls = scrolls_;
     }
-    // Where the view's layout is scrolled to in the runs from now on. The host lays the children
-    // of a view that scrolls out in that layout, while its body paints where things are drawn: a
-    // child is on the fill painted this much before its room (Style::item, for which fills are
-    // containers).
-    void rescroll(float x, float y) { style.scrolled = ImVec2(x, y); }
     // The margin around the items laid out from here on in the run that is drawing: a style pushed
     // or popped inside the view's body. The run's own margin is the one it began with.
     void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on) {
@@ -814,7 +1131,7 @@ struct RetainedCapture {
         Sides fixed = {l, t, r, b};
         bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
         Sides pushed = {0, 0, 0, 0};
-        if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, deep + taken, pushed);
+        if (on && !own) style.room(rule_, shape_, fixed, chain, 1 << LEVEL_style, deep + taken, pushed);
         lay(own ? margin : pushed);
         if (styling) style.space(rule_, shape_, fixed, on);
     }
@@ -835,18 +1152,19 @@ struct RetainedCapture {
     // whether this view owns the live widget. With end_if_idle, a view without
     // a live widget also ends its capture here; the return value says whether
     // it did. Otherwise the caller reads item/input state and calls end().
-    bool end_view(bool end_if_idle, float* width, float* height, bool* live) {
+    bool end_view(bool end_if_idle, float* width, float* height, bool* live, float* drawn_width = nullptr, float* drawn_height = nullptr) {
         if (!active || capture_top() != this || ImGui::GetCurrentContext() != context)
             throw std::runtime_error("Unbalanced DrawCapture scope");
         cascade();
-        ImGui::EndGroup();
-        ImGui::PopID();
+        leave();
         measured = ImGui::GetItemRectSize();
         if (measured.y > 0.0f) measured.y += grown;
         // What it drew, and the margins after it: the last item's, and the view's own.
         if (measured.x > 0.0f) measured.x += items.r + band.r;
         if (measured.y > 0.0f) measured.y += items.b + band.b;
         *width = measured.x; *height = measured.y;
+        drawn_size = drawn_of(measured);
+        if (drawn_width) { *drawn_width = drawn_size.x; *drawn_height = drawn_size.y; }
         floating = floats(false);
         *live = active_widget() || floating;
         if (end_if_idle && !*live) { end(); return true; }
@@ -997,6 +1315,7 @@ struct RetainedCapture {
             else ImGui::End();
         }
         restore_stacks(stack_sizes);
+        if (fonted && style.levels.size() > 1) font_own = fonts.levels[style.font_of(1)];
         font_end();
         if (!laid) cascade();
         style_margin() = margin_above;
@@ -1011,6 +1330,7 @@ struct RetainedCapture {
         if (parent) parent->handled_children.insert(parent->handled_children.end(), handled_children.begin(), handled_children.end());
         // Child windows remain part of the host frame's navigation/window tree.
         layout.ChildWindows = window->DC.ChildWindows;
+        style_top() = nullptr;      // the clip begin pushed before the view's list was the window's
         draw.PopClipRect();
         draw.PopTextureID();
         draw._PopUnusedDrawCmd();
@@ -1043,41 +1363,70 @@ struct RetainedCapture {
     }
 };
 
-// The font in force here, by its number (relative_style.h: font_token): in the run of a view
-// what its rules made of the fonts pushed so far, anywhere else the font ImGui has.
+// The font in force here, by its number (relative_style.h: font_token): in the styled run of a
+// view the one its text is drawn at now (Style::font_now), outside any view a loose style's, and
+// anywhere else the font ImGui has.
 inline unsigned font_here() {
     ImGuiContext* context = ImGui::GetCurrentContext();
     if (!context || !context->Font) return 0;
     // A host asks at every view call, and most calls are under one font: the last answer is kept
     // while the font, its level in the run and what the host told are the same.
     static thread_local struct { ImFont* font; FontLevel level; bool run; unsigned told, first, token; } last = {};
-    FontRun* run = font_top();
+    Style* s = style_top();
+    const FontRun* run = s && s->fonts ? s->fonts : font_top();
+    const FontLevel level = !run ? font_level(context->Font) : run == font_top() ? run->levels.back() : run->levels[s->font_now()];
     if (last.token && last.font == context->Font && last.run == (run != nullptr) && last.told == fonts_told()
-        && last.first == font_tokens().first && (!run || LevelSame()(last.level, run->levels.back())))
+        && last.first == font_tokens().first && (!run || LevelSame()(last.level, level)))
         return last.token;
-    const FontLevel level = run ? run->levels.back() : font_level(context->Font);
     last = {context->Font, level, run != nullptr, fonts_told(), font_tokens().first, font_token(level, context->Font)};
     return last.token;
 }
 
-// The size in pixels of the font a view called here begins with (`depth` 1; 2: a view called in
-// that one, and so on): what the rule in force makes of the font here, as each view's own run will
-// ask it. A number is the font of the view it is written above, so the views inside keep the font
-// around them. What lays out the views it calls asks this, since `ImGui::GetFontSize` is the size
-// of what it draws itself.
-inline float font_inside(int depth) {
+// What a view called here begins on, by one number (relative_style.h: Ground): the font in force
+// (font_here) and the level the run that is drawing is on, resolved. 0 outside a frame.
+inline unsigned style_level() {
     ImGuiContext* context = ImGui::GetCurrentContext();
-    FontRun* run = font_top();
-    if (!run || depth < 1 || !context->Font || context->Font->FontSize <= 0.0f) return context->FontSize;
-    const FontLevel level = run->levels.back();
-    if (level.family < 0 || level.size <= 0.0f) return context->FontSize;
-    FontRules by = run->by;
-    by.sizes.given = by.weights.given = by.faces.given = false;
-    FontLevel inside = level;
-    for (int at = 0; at < depth; ++at) inside = run->entered(by, inside, FONT_VIEW, 0.0f);
-    if (inside.sized == level.sized && inside.weighted == level.weighted && inside.faced == level.faced) return context->FontSize;
-    ImFont* styled = font_for(inside.faced, inside.sized, inside.weighted);
-    return styled ? context->FontSize * styled->FontSize / context->Font->FontSize : context->FontSize;
+    if (!context) return 0;
+    Style* s = style_top();
+    if (s) s->unframe();
+    const unsigned font = font_here();
+    // Most calls are on a level already numbered: the last answer is kept while the font, the
+    // drawing run, its level and that level's resolution (Style::serial) are the same.
+    static thread_local struct { unsigned font; const Style* style; int at; unsigned serial, first, token; } last = {};
+    if (last.token && last.font == font && last.style == s && (!s || (last.at == s->at && last.serial == s->serial))
+        && last.first == ground_tokens().first)
+        return last.token;
+    Ground called;
+    memset(&called, 0, sizeof called);
+    called.font = font;
+    if (s && !s->levels.empty()) {
+        const int at = s->at;
+        s->tone(at); s->round(at); s->stroke(at);
+        const Level& l = s->levels[at];
+        called.written = l.written; called.styled = l.styled;
+        called.corners = l.corners; called.rounded = l.rounded;
+        called.stroke = l.stroke; called.stroked = l.stroked;
+        called.styled_run = 1;
+    }
+    const unsigned token = ground_token(called);
+    last = {font, s, s ? s->at : 0, s ? s->serial : 0, ground_tokens().first, token};
+    return token;
+}
+
+// A view called here was drawn on `list` from `first` to `last` (its image), written from `a` to
+// `c` and drawn `drawn` large: the reflow of the view drawing it makes its room (RetainedCapture::child_drawn).
+inline void child_drawn_here(const ImDrawList* list, ImVec2 a, ImVec2 c, ImVec2 drawn, int first, int last) {
+    RetainedCapture* capture = capture_top();
+    if (capture && list == &capture->draw && last > first) capture->child_drawn(a, c, drawn, first, last - 1);
+}
+// A view called here at `a` to `c` as written is drawn `drawn` large where its image is not drawn
+// here (a view that scrolls composes its children): its room is made all the same.
+inline void child_drawn_beside(ImVec2 a, ImVec2 c, ImVec2 drawn) {
+    RetainedCapture* capture = capture_top();
+    if (capture && capture->active) {
+        const int at = capture->draw.VtxBuffer.Size;
+        capture->child_drawn(a, c, drawn, at, at - 1);
+    }
 }
 
 // The fonts of a style that is pushed outside any view (the body of a host that draws on every
