@@ -9,6 +9,9 @@
 - font plain, kept, asked: a push_font and its pop_font in a run with no font rule, with one
   whose answers are known, and with one that is asked (relative_style.h: FontRun::push).
 - font stops: the same push in a run that sits on stops (a list for `font`), which asks no rule.
+- outline written, kept, asked, number: an outline drawn on each fill, in a styled run with no
+  outline rule, with one whose answers are known, with one that is asked for each (each another
+  width), and with a number (relative_style.h: Style::outlined).
 FILLS and RUNS are the levers.
 """
 from time import perf_counter_ns
@@ -27,12 +30,18 @@ def corner(parent, delta):
     return parent + delta + 2.0
 
 
-def run(capture):
+def ring(parent, delta):
+    return parent + delta + 0.5
+
+
+def run(capture, outlined=False, varied=False):
     draw = imgui.get_window_draw_list
     capture.begin(FILLS * 10, 10)
     for at in range(FILLS):
         shade = 0.1 + 0.8 * at / FILLS
         draw().add_rect_filled(at * 10, 0, at * 10 + 9, 9, (shade, shade, shade))
+        if outlined:
+            draw().add_rect(at * 10, 0, at * 10 + 9, 9, (0.5, 0.5, 0.5), 2.0, 0, 1.5 + at / FILLS if varied else 1.5)
     capture.end()
 
 
@@ -103,6 +112,19 @@ def main():
         print(f'font {name:8} {took:8.1f} ns a push and pop')
     lettered.close()
     stopped.close()
+    written = imgui.DrawCapture('written')
+    written.restyle(colour)
+    bare = fastest(lambda: run(written))
+    rings = {'written': (fastest(lambda: run(written, True)) - bare) / FILLS}
+    if hasattr(imgui, 'STYLE_STROKE'):
+        # asked: each outline another width, so each is a new answer
+        for name, outline, before in (('kept', ring, None), ('asked', ring, imgui.forget_styles), ('number', 2.0, None)):
+            written.restyle(colour, outline=outline)
+            varied = before is not None
+            rings[name] = (fastest(lambda: run(written, True, varied), before) - fastest(lambda: run(written), before)) / FILLS
+    for name, took in rings.items():
+        print(f'outline {name:8} {took:8.1f} ns an outline')
+    written.close()
     imgui.set_style_fonts((), None)
     plain.close()
     styled.close()

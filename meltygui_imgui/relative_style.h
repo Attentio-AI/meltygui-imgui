@@ -12,6 +12,8 @@
 // Corner radii go the same way, with a rule of their own (Style::round): the four radii of a level
 // are what that rule makes of the radii of the level under it and its own offsets from them; a
 // mark's rectangle (an outline, a thin fill) keeps its written offset. Pixels, never under 0.
+// So does the width of an outline (Style::outlined), the one mark a rule is asked for: what its rule
+// makes of the outline of the fill it is drawn on and its own offset from that one as written.
 //
 //
 // A font is relative to the font around it (FontRun, at the end of this file): its size and its
@@ -67,8 +69,9 @@ inline void style_child_set(bool child) { style_child() = child; }
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
 // code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line). `holds`: an
-// item was laid on it (Style::item).
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; };
+// item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
+// it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; };
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
 // corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
@@ -240,6 +243,12 @@ struct Style {
     void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
     int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
     int rule_mask = 0, round_mask = 0;      // style_mask of each
+    // The width of outlines (outlined): a rule (borrowed), the fixed `outline_width` when it is
+    // null, or as written (`outlining` false).
+    void* outline = nullptr;
+    int outline_shape = 0, outline_mask = 0;
+    float outline_width = 0.0f;
+    bool outlining = false;
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     struct Seen { ImU32 col; int under; ImU32 styled; };
@@ -341,7 +350,7 @@ struct Style {
             rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
                        fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
-        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0};
+        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
@@ -379,6 +388,38 @@ struct Style {
         const Level& l = levels[under(a, c)];
         return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
                 fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
+    }
+    // The rule of outline widths from here on (borrowed), a fixed width when it is null, or none.
+    void outlines(void* rule_, int shape_, float width, bool on) {
+        outline = rule_; outline_shape = shape_; outline_mask = style_mask(shape_); outline_width = width; outlining = on;
+    }
+    // The width an outline of the rectangle a..c written `written` pixels wide is drawn: what the
+    // outline rule makes of the outline of the fill it is drawn on (`parent`, as drawn) and of its
+    // own offset from that one as written (`delta`). One that hugs that fill is the fill's own, and
+    // what is drawn inside the fill measures from it; any other holds nothing.
+    float outlined(const ImVec2& a, const ImVec2& c, float written) {
+        Level& l = levels[under(a, c)];
+        float width = written;
+        if (outlining) {
+            width = outline_width;
+            if (outline) {
+                const float delta = written - l.stroke;
+                rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width);
+                width = style_or(width, written);
+            }
+            width = fmaxf(width, 0.0f);
+        }
+        if (hugs(l, a, c)) { l.stroke = written; l.stroked = width; }
+        return width;
+    }
+    // The bounds a..c are the rectangle of `l`, within STYLE_HUG. The ground and the view's own
+    // backgrounds (kind 0: its tint, a fill that covers it) are the view's rectangle, `whole`,
+    // whose bottom is not known when its height wraps. Lever: which outline is a fill's own.
+    bool hugs(const Level& l, const ImVec2& a, const ImVec2& c) const {
+        const bool view = l.kind == 0;
+        const ImVec2 lo = view ? ImVec2(0.0f, 0.0f) : l.min, hi = view ? whole : l.max;
+        return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
+               && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
     }
     // A colour drawn at `p`: moved by what the level under it moved.
     ImU32 mark(const ImVec2& p, ImU32 col) {

@@ -81,7 +81,9 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
         void reround(void* rule, int shape)
-        void rules(void* rule, int shape, void* round, int round_shape)
+        void reoutline(void* rule, int shape, float width, bool on)
+        void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
+                   float outline_width, bool outlining)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
         void rescroll(float x, float y)
@@ -4307,6 +4309,8 @@ STYLE_CASCADE = True
 STYLE_FONT = True
 # A font takes a family and a place on stops (the `face`, `level` and `place` of those).
 STYLE_FACE = True
+# An outline's width is styled (DrawCapture.restyle(outline=...), rules(outline=...)).
+STYLE_STROKE = True
 
 # The host's answer for a font of a family at a size and weight (set_style_fonts).
 cdef object _font_resolver = None
@@ -4491,6 +4495,7 @@ cdef class DrawCapture:
     cdef RetainedCapture* _capture
     cdef object _rule
     cdef object _radius
+    cdef object _outline    # the outline rule or width of restyle, kept alive as the capture borrows it
     cdef object _now
     cdef object _margin
     cdef object _margin_now
@@ -4673,7 +4678,7 @@ cdef class DrawCapture:
             return False
         return self._capture.paint(colour[0], colour[1], colour[2], colour[3], wide, tall)
 
-    def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None):
+    def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None, outline=None):
         """Style the runs from now on with ``rule``, or leave them as written (None). A rule is
         given the arguments its signature names (``style_arguments``), here ``(parent, delta)``.
 
@@ -4692,13 +4697,27 @@ cdef class DrawCapture:
         ``radius(parent, delta)`` of the level it is drawn on, and the rectangle of a mark (an
         outline, a thin fill) keeps its written offset. None draws corners as written. It takes
         effect in a view that has a ``rule``.
+
+        ``outline`` is the width of outlines (``add_rect``), in pixels: a rule asked once per
+        outline with ``parent``, the width of the outline of the fill it is drawn on as drawn (0
+        where none is), and ``delta``, its own width as written less that one's as written, each a
+        number; or a number, the width of every outline. It answers a width, or None for the one
+        written. An outline that hugs its fill is that fill's own, and what is drawn inside the fill
+        measures from it. A wider outline keeps its outer edge and grows inward, one under a pixel
+        is a fainter pixel, and 0 draws none. None draws outlines as written.
         """
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         cdef int shape = 0 if rule is None else _shape(rule)
+        cdef int ring = _shape(outline) if callable(outline) else 0
+        cdef float width = 0.0
+        if outline is not None and not callable(outline):
+            width = outline
         self._capture.reround(<void*>radius if radius is not None else NULL, 0 if radius is None else _shape(radius))
+        self._capture.reoutline(<void*>outline if callable(outline) else NULL, ring, width, outline is not None)
         self._rule = rule
         self._radius = radius
+        self._outline = outline
         if base is None:
             self._capture.rebase(False, 0, 0, 0)
         else:
@@ -4708,18 +4727,24 @@ cdef class DrawCapture:
         else:
             self._capture.restyle(<void*>rule if rule is not None else NULL, shape, True, tint[0], tint[1], tint[2], portal)
 
-    def rules(self, rule, radius=None):
-        """Style what the running view draws from here on with ``rule`` and ``radius`` (as
-        ``restyle`` takes them; None draws corners as written), in place of the rules its run began
-        with: a style pushed or popped inside the view's body. The levels drawn so far stay. Nothing
-        happens in a run that is not styled; the next run begins with the rules of ``restyle``."""
+    def rules(self, rule, radius=None, outline=None):
+        """Style what the running view draws from here on with ``rule``, ``radius`` and ``outline``
+        (as ``restyle`` takes them; None draws corners and outlines as written), in place of the
+        rules its run began with: a style pushed or popped inside the view's body. The levels drawn
+        so far stay. Nothing happens in a run that is not styled; the next run begins with the rules
+        of ``restyle``."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         if rule is None:
             raise TypeError('rules takes a rule')
+        cdef int ring = _shape(outline) if callable(outline) else 0
+        cdef float width = 0.0
+        if outline is not None and not callable(outline):
+            width = outline
         self._capture.rules(<void*>rule, _shape(rule), <void*>radius if radius is not None else NULL,
-                            0 if radius is None else _shape(radius))
-        self._now = rule, radius
+                            0 if radius is None else _shape(radius), <void*>outline if callable(outline) else NULL,
+                            ring, width, outline is not None)
+        self._now = rule, radius, outline
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run

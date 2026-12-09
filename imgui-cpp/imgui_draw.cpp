@@ -1384,14 +1384,36 @@ void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, fl
     if ((col & IM_COL32_A_MASK) == 0)
         return;
     if (meltygui::Style* style = meltygui::style_top())
-        if (!style->busy && style->round)
+        if (!style->busy)
         {
-            // An outline follows the corners of the fill it is drawn on. Its colour is asked in AddPolyline.
-            const meltygui::Radii corners = style->turned(p_min, p_max, WrittenCorners(rounding, flags));
-            const float far = (Flags & ImDrawListFlags_AntiAliasedLines) ? 0.50f : 0.49f;
-            PathRectCorners(this, p_min + ImVec2(0.50f, 0.50f), p_max - ImVec2(far, far), corners);
-            PathStroke(col, ImDrawFlags_Closed, thickness);
-            return;
+            // MeltyGUI: an outline is as wide as the style makes it (Style::outlined) and follows the
+            // corners of the fill it is drawn on. Its outer edge stays where it was written: a wider one
+            // grows inward and its round corners with it; under a pixel it is a pixel, fainter. Its
+            // colour is asked in AddPolyline.
+            const float width = style->outlined(p_min, p_max, thickness);
+            if (width != thickness || style->round)
+            {
+                if (width <= 0.0f)
+                    return;
+                if (width < 1.0f)
+                    col = (col & ~0x7F000000u) | ((ImU32)(((col >> 24) & 0x7F) * width + 0.5f) << 24);
+                // Wider grows only until it fills the rectangle from its outer edge as written.
+                const float written = ImMax(thickness, 1.0f);
+                const float fills = ImMin(p_max.x - p_min.x, p_max.y - p_min.y) * 0.5f - 0.5f + written * 0.5f;
+                float drawn = ImMax(width, 1.0f);
+                if (drawn > written)
+                    drawn = ImMax(ImMin(drawn, fills), written);
+                const float in = (drawn - written) * 0.5f;
+                meltygui::Radii corners = WrittenCorners(rounding, flags);
+                if (style->round)
+                    corners = style->turned(p_min, p_max, corners);
+                auto inset = [in](float r) { return r > 0.0f ? ImMax(r - in, 0.0f) : 0.0f; };
+                corners = {inset(corners.tl), inset(corners.tr), inset(corners.br), inset(corners.bl)};
+                const float far = (Flags & ImDrawListFlags_AntiAliasedLines) ? 0.50f : 0.49f;
+                PathRectCorners(this, p_min + ImVec2(0.50f + in, 0.50f + in), p_max - ImVec2(far + in, far + in), corners);
+                PathStroke(col, ImDrawFlags_Closed, drawn);
+                return;
+            }
         }
     if (Flags & ImDrawListFlags_AntiAliasedLines)
         PathRect(p_min + ImVec2(0.50f, 0.50f), p_max - ImVec2(0.50f, 0.50f), rounding, flags);

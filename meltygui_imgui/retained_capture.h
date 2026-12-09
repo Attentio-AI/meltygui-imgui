@@ -78,6 +78,12 @@ struct RetainedCapture {
     void* rule = nullptr;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
+    // The width of outlines, told with reoutline: a rule (borrowed), or the fixed `outline_width`
+    // when it is null. `outlining` false: as written.
+    void* outline = nullptr;
+    int outline_shape = 0;
+    float outline_width = 0.0f;
+    bool outlining = false;
     // The view's margin (relative_style.h: Sides), told with remargin: `edge` is its rule (borrowed)
     // or null for the fixed `edges`. A margin is around the view and around each item its body lays out.
     void* edge = nullptr;
@@ -259,6 +265,7 @@ struct RetainedCapture {
             Level floor = ground;
             if (based) floor.styled = base;
             style.begin(rule, rule_shape, round, round_shape, floor);
+            style.outlines(outline, outline_shape, outline_width, outlining);
             style.whole = sized;
             // The raster paints a tint as a sharp rectangle: its corners are no rule's.
             if (tinted) {
@@ -378,12 +385,19 @@ struct RetainedCapture {
     }
     // The rule of corner radii from the next run on (borrowed), or null: corners as written.
     void reround(void* rule_, int shape_) { round = rule_; round_shape = shape_; }
-    // The rules of the shapes drawn from here on in the run that is drawing (both borrowed; a null
-    // `round_` draws corners as written): a style pushed or popped inside the view's body. The next
-    // run begins with the rules of restyle and reround again.
-    void rules(void* rule_, int shape_, void* round_, int round_shape_) {
+    // The width of outlines from the next run on: a rule (borrowed), the fixed `width` when it is
+    // null, or as written (`on` false).
+    void reoutline(void* rule_, int shape_, float width, bool on) {
+        outline = rule_; outline_shape = shape_; outline_width = width; outlining = on;
+    }
+    // The rules of the shapes drawn from here on in the run that is drawing (all borrowed; a null
+    // `round_` draws corners as written, `outlining_` false outlines): a style pushed or popped
+    // inside the view's body. The next run begins with the rules of restyle, reround and reoutline again.
+    void rules(void* rule_, int shape_, void* round_, int round_shape_, void* outline_, int outline_shape_,
+               float outline_width_, bool outlining_) {
         if (!styling || !rule_) return;
         style.told(rule_, shape_, round_, round_shape_);
+        style.outlines(outline_, outline_shape_, outline_width_, outlining_);
     }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
@@ -398,7 +412,9 @@ struct RetainedCapture {
     int seat(RetainedCapture& child, float x, float y) const {
         if (!child.grounded || style.levels.empty()) return 0;
         const Level& l = style.levels[child.portal ? 0 : style.under(ImVec2(x, y), ImVec2(x + child.sized.x, y + child.sized.y))];
-        if (l.written == child.ground.written && l.styled == child.ground.styled) return 0;
+        // The outline in force under it counts for a child that styles outlines.
+        if (l.written == child.ground.written && l.styled == child.ground.styled
+            && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked))) return 0;
         child.ground = l;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
