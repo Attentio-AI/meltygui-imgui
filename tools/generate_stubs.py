@@ -152,7 +152,9 @@ def generate(module):
                             body.extend(["@property", f"def {declarator.name}(self) -> Any: ..."])
                         else:
                             body.append(f"{declarator.name}: Any")
-            lines.append(f"class {node.class_name}:")
+            bases = [expression_name(base) for base in getattr(node.bases, "args", ())]
+            bases = ", ".join(base for base in bases if base and base != "object")
+            lines.append(f"class {node.class_name}({bases}):" if bases else f"class {node.class_name}:")
             lines.extend("    " + line for line in (body or ["..."]))
         elif kind == "SingleAssignmentNode" and type(node.lhs).__name__ == "NameNode":
             name = node.lhs.name

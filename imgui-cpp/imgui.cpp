@@ -3308,10 +3308,14 @@ float ImGui::CalcWrapWidthForPos(const ImVec2& pos, float wrap_pos_x)
     return ImMax(wrap_pos_x - pos.x, 1.0f);
 }
 
+// MeltyGUI: set on a thread that builds or frees an atlas of its own (font_bake.h: BakeThread). GImGui is
+// the render thread's current context, which it may destroy meanwhile: such a thread counts nothing in it.
+thread_local bool GImBakeThread = false;
+
 // IM_ALLOC() == ImGui::MemAlloc()
 void* ImGui::MemAlloc(size_t size)
 {
-    if (ImGuiContext* ctx = GImGui)
+    if (ImGuiContext* ctx = GImBakeThread ? NULL : GImGui)
         ctx->IO.MetricsActiveAllocations++;
     return (*GImAllocatorAllocFunc)(size, GImAllocatorUserData);
 }
@@ -3320,7 +3324,7 @@ void* ImGui::MemAlloc(size_t size)
 void ImGui::MemFree(void* ptr)
 {
     if (ptr)
-        if (ImGuiContext* ctx = GImGui)
+        if (ImGuiContext* ctx = GImBakeThread ? NULL : GImGui)
             ctx->IO.MetricsActiveAllocations--;
     return (*GImAllocatorFreeFunc)(ptr, GImAllocatorUserData);
 }
