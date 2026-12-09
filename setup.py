@@ -80,6 +80,12 @@ else:  # OS X, Linux and Windows under MinGW (uses gcc)
     os_specific_macros = []
 
 
+# FreeType's public headers, where present: a font bake hints with them (meltygui_imgui/font_bake.h),
+# calling the library freetype-py loaded. Without them it builds and hints nothing. Lever: add a folder.
+FREETYPE_HEADERS = [path for path in ('/usr/include/freetype2', '/usr/local/include/freetype2',
+                                      '/opt/homebrew/include/freetype2') if os.path.isdir(path)][:1]
+
+
 if _CYTHONIZE_WITH_COVERAGE:
     compiler_directives = {
         'linetrace': True,
@@ -157,7 +163,7 @@ EXTENSIONS = [
             # note: for raising custom exceptions directly in ImGui code
             ('PYIMGUI_CUSTOM_EXCEPTION', None)
         ] + os_specific_macros + general_macros,
-        include_dirs=['meltygui_imgui', 'config-cpp', 'imgui-cpp', 'ansifeed-cpp'],
+        include_dirs=['meltygui_imgui', 'config-cpp', 'imgui-cpp', 'ansifeed-cpp'] + FREETYPE_HEADERS,
     ),
     Extension(
         "meltygui_imgui.internal", extension_sources("meltygui_imgui/internal"),
@@ -167,7 +173,7 @@ EXTENSIONS = [
             # note: for raising custom exceptions directly in ImGui code
             ('PYIMGUI_CUSTOM_EXCEPTION', None)
         ] + os_specific_macros + general_macros,
-        include_dirs=['meltygui_imgui', 'config-cpp', 'imgui-cpp', 'ansifeed-cpp'],
+        include_dirs=['meltygui_imgui', 'config-cpp', 'imgui-cpp', 'ansifeed-cpp'] + FREETYPE_HEADERS,
     ),
 ]
 
