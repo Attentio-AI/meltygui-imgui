@@ -15,8 +15,12 @@
 // any function call in order to avoid any memory corruption.
 void __py_assert(const char* msg) {
     // At first, set the Python exception state so we don't need to provide
-    // custom exception translation function everywhere in Cython code
+    // custom exception translation function everywhere in Cython code.
+    // The GIL is taken for it: an assertion can fail on a thread that holds none (FontAtlas.bake), and
+    // the error is set on that thread's state, where Cython's `except +` finds it.
+    PyGILState_STATE gil = PyGILState_Ensure();
     PyErr_SetString(PYIMGUI_EXC_TYPE, msg);
+    PyGILState_Release(gil);
 
     // Throw anything so on the Cython side we can can catch it with
     // something like:
