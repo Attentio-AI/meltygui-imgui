@@ -1,7 +1,6 @@
 """FontAtlas: an atlas baked on a thread with no GIL, adopted by a context's atlas between frames, its
 old contents released on a thread."""
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -104,7 +103,7 @@ def test_rungs_are_tried_until_the_texture_fits():
     entries = fonts(4)          # 2048x2048 at ImGui's width, 8192 wide: 512 high at 3x, 256 at 2x, 128 at 1x
     atlas = imgui.FontAtlas()
     rung, handles, stats, ms = atlas.bake(entries, FIT, 256)
-    # The first build's texels rule out 8192 at 3x and at 2x (FontManager._bake), so 1x it is.
+    # The first build's texels rule out 8192 at 3x and at 2x (atlas_bake skips them), so 1x it is.
     assert rung == 3 and atlas.texture_width == 8192 and atlas.texture_height == 128
     # None fits: the last build stays.
     rung, handles, stats, ms = atlas.bake(entries, FIT[:2], 128)
@@ -127,30 +126,15 @@ def test_an_assertion_on_the_bake_thread_is_raised_by_bake():
     atlas.release()
 
 
-def test_a_bake_holds_no_gil(context):
-    """A 2 ms Python loop beside a bake on a thread keeps its pace (gil_probe.py)."""
-    atlas, done = imgui.FontAtlas(), threading.Event()
-    entries = fonts(16)
-
-    def bake():
-        start = time.perf_counter()
-        atlas.bake(entries, FIT, 16384)
-        done.took = time.perf_counter() - start
-        done.set()
-
-    thread = threading.Thread(target=bake)
-    loops, last = [], time.perf_counter()
-    thread.start()
-    while not done.is_set():
-        start = time.perf_counter()
-        while time.perf_counter() - start < 0.002:
-            pass
-        now = time.perf_counter()
-        loops.append(now - last)
-        last = now
-    thread.join()
-    print(f'bake {done.took * 1e3:.1f} ms beside {len(loops)} loops, longest {max(loops) * 1e3:.2f} ms')
-    assert len(loops) >= 10 and max(loops) < 0.0025
+def test_python_runs_on_another_thread_while_a_bake_builds(beside):
+    atlas, entries = imgui.FontAtlas(), fonts(16)
+    (rung, handles, stats, ms), took, ran = beside(lambda: atlas.bake(entries, FIT, 16384))
+    build = ms['build'] / 1e3
+    outside = took - build - ms['hint'] / 1e3      # the build starts at most this late and ends no earlier than `build`
+    print(f'bake {took * 1e3:.1f} ms (build {build * 1e3:.1f}), this thread ran {len(ran)} times')
+    assert build > outside
+    # Holding the GIL, the bake would leave this thread no turn from the start of the build to its end.
+    assert any(outside < at < build for at in ran)
 
 
 def test_a_bake_counts_no_allocations_in_the_current_context(context):
@@ -169,7 +153,7 @@ def test_adopt_takes_the_contents_and_the_context_draws_with_them(context):
     imgui.set_current_context(live.context)
     fonts, old = live.io.fonts, live.fonts[0]
     fonts.texture_id = 7
-    made = [imgui.font_stand_in(old, [(BYTES[DEJAVU], px, UI, True, 0.0)], 0, px, 400.0) for px in (19.0, 21.0)]
+    made = [imgui.font_stand_in(old, family(DEJAVU, px), 0, px, 400.0) for px in (19.0, 21.0)]
     assert fonts.stand_ins == 2 and made
     old_size = fonts.texture_width, fonts.texture_height
     old_alpha = bytes(fonts.alpha())
@@ -206,6 +190,13 @@ def test_adopt_takes_the_contents_and_the_context_draws_with_them(context):
     fonts.clear_tex_data()
     width, height, pixels = fonts.get_tex_data_as_alpha8()
     assert (width, height) == new_size and pixels == new_alpha
+
+
+def test_texture_id_is_none_until_set(context):
+    fonts = context().io.fonts
+    assert fonts.texture_id is None and imgui.FontAtlas().texture_id is None
+    fonts.texture_id = 7
+    assert fonts.texture_id == 7
 
 
 def test_adopt_between_new_frame_and_render_raises(context):

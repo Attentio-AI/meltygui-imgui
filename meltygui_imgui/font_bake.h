@@ -23,11 +23,12 @@
 #include <utility>
 #include <vector>
 
-// FreeType's public headers give the layout of its faces and glyph slots; its functions are called
-// through pointers taken from the library freetype-py loaded (set_freetype), so nothing links it.
-// Without the headers (macOS, iOS) nothing is hinted. Lever: setup.py lists where they are looked for.
+// FreeType's public headers give the layout of its faces and glyph slots; its functions are looked up
+// in the library set_freetype opens (dlopen), so nothing links it. Without the headers (macOS, iOS)
+// nothing is hinted. Lever: setup.py lists where they are looked for.
 #if defined(__has_include)
-#if __has_include(<ft2build.h>)
+#if __has_include(<ft2build.h>) && __has_include(<dlfcn.h>)
+#include <dlfcn.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include FT_LCD_FILTER_H
@@ -161,23 +162,26 @@ struct FreeType { bool ready() const { return false; } };
 // Set once, before the first bake (set_freetype); a bake copies it.
 inline FreeType& freetype() { static FreeType value = {}; return value; }
 
-// From freetype-py's ctypes functions (core.pyx: set_freetype), in the order of FreeType's members
-// above. Returns whether a bake hints.
-inline bool freetype_set(const uintptr_t* at, uintptr_t lcd_filter) {
+// Opens the library at `path` and looks up FreeType's functions in it (core.pyx: set_freetype).
+// Returns whether a bake hints. When it does not open, `error` gets dlerror's message and nothing changes.
+inline bool freetype_load(const char* path, const char** error) {
 #ifdef MELTY_HINTS
+    void* library = dlopen(path, RTLD_NOW | RTLD_LOCAL);       // never closed: a bake may be calling it
+    if (!library) { *error = dlerror(); return false; }
+    auto find = [library](const char* name) { return dlsym(library, name); };
     FreeType& ft = freetype();
-    ft.init = (decltype(ft.init))at[0];
-    ft.done = (decltype(ft.done))at[1];
-    ft.memory_face = (decltype(ft.memory_face))at[2];
-    ft.done_face = (decltype(ft.done_face))at[3];
-    ft.char_size = (decltype(ft.char_size))at[4];
-    ft.char_index = (decltype(ft.char_index))at[5];
-    ft.load_char = (decltype(ft.load_char))at[6];
-    ft.render = (decltype(ft.render))at[7];
-    ft.lcd_filter = (decltype(ft.lcd_filter))lcd_filter;
+    ft.init = (decltype(ft.init))find("FT_Init_FreeType");
+    ft.done = (decltype(ft.done))find("FT_Done_FreeType");
+    ft.memory_face = (decltype(ft.memory_face))find("FT_New_Memory_Face");
+    ft.done_face = (decltype(ft.done_face))find("FT_Done_Face");
+    ft.char_size = (decltype(ft.char_size))find("FT_Set_Char_Size");
+    ft.char_index = (decltype(ft.char_index))find("FT_Get_Char_Index");
+    ft.load_char = (decltype(ft.load_char))find("FT_Load_Char");
+    ft.render = (decltype(ft.render))find("FT_Render_Glyph");
+    ft.lcd_filter = (decltype(ft.lcd_filter))find("FT_Library_SetLcdFilter");
     return ft.ready();
 #else
-    (void)at; (void)lcd_filter;
+    (void)path; (void)error;
     return false;
 #endif
 }
@@ -188,9 +192,9 @@ inline bool freetype_set(const uintptr_t* at, uintptr_t lcd_filter) {
 // LCD render gives 3 subpixel coverages a pixel: the layout the LCD text shader reads from the 3x
 // atlas. So the glyph geometry stays ImGui's and only the texels of each glyph whose hinted bitmap
 // fits its stb rect are written; one that hinting grows a row keeps stb's (`kept`).
-// This is FontManager.hint_atlas of MeltyGUI's fonts.py as it was in Python, byte for byte: each
-// codepoint of the font's ranges as the probe drew it (FindGlyph with the fallback, one rect once),
-// the baseline and the 26.6 size in double precision as Python had them. Lever: the load flags.
+// It is the Python pass MeltyGUI hinted with before, byte for byte (tests/test_font_hint.py keeps it
+// as the oracle): each codepoint of the font's ranges as its probe drew it (FindGlyph with the
+// fallback, one rect once), the baseline and the 26.6 size in double precision. Lever: the load flags.
 inline void hint_font(const FreeType& ft, FT_Face face, ImFontAtlas* atlas, const ImFont* font,
                       const ImWchar* ranges, double size, int* hinted, int* kept) {
     const int box = face->ascender - face->descender;
@@ -257,8 +261,8 @@ inline double ms_since(std::chrono::steady_clock::time_point start) {
 }
 
 // Fills and builds `atlas` (no GIL, no ImGui context), then hints the entries marked `hint` whose
-// oversampling is 3 (the LCD layout). A rung whose texel count the first build already rules out
-// is skipped, as FontManager._bake skips it. An entry stb cannot read is skipped with its merges.
+// oversampling is 3 (the LCD layout). A rung the first build's texel count already rules out
+// (texels * cap > width * max_texture * 3) is skipped. An entry stb cannot read is skipped with its merges.
 // With nothing to add the atlas holds ImGui's default font, as get_tex_data_as_alpha8 makes it.
 inline void atlas_bake(ImFontAtlas* atlas, const BakeEntry* entries, int count, const BakeRung* rungs, int rung_count,
                        int max_texture, BakeResult* out) {
