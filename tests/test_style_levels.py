@@ -329,6 +329,22 @@ def test_a_view_called_after_a_widget_sits_beside_its_frame_not_on_it(scene):
     assert set(glyphs(child)) == {byte(0.7)}
 
 
+def test_a_push_after_a_widget_is_not_on_its_frame(scene):
+    """The code's next push ends the frame too: a block opened after a button is on the level
+    around the button, not in its frame (a margin there would be the frame's)."""
+    capture = scene.capture('after')
+
+    def body():
+        button('go')
+        imgui.push_id('after')
+        text('after', 0.5)
+        imgui.pop_id()
+
+    styled(capture, body, font=None)
+    # the view and the push over the window: two steps, not three with the frame between.
+    assert byte(0.7) in set(glyphs(capture)) and byte(0.8) not in set(glyphs(capture))
+
+
 def test_end_closes_the_levels_of_begin_and_a_popup_sits_on_the_ground_of_its_view(scene):
     capture = scene.capture('windows')
     lists = {}
@@ -731,6 +747,45 @@ def test_a_click_on_the_grown_part_of_a_button_presses_it(scene):
     point = capture.unmap(x, y)
     assert point is not None and point[0] < rect[0]
     del io
+
+
+def test_a_point_on_a_view_drawn_taller_here_is_that_point_of_the_view(scene):
+    """A view called here and drawn taller than written moves whole, its image is not stretched: the
+    pointer anywhere on the image is on the same point of the view (its own unmap goes on from
+    there), and under it on what follows, as written."""
+    capture = scene.capture('child')
+    capture.begin_view(400, 300, 0, 0, b'view')
+    text('above', 0.5)
+    top = imgui.get_cursor_screen_pos()[1]
+    imgui.get_window_draw_list().add_child_image(1, 0, top, 200, top + 100, 0, top, 200, top + 160)
+    imgui.dummy(200, 100)
+    below = imgui.get_cursor_screen_pos()[1]
+    text('below', 0.6)
+    capture.end_view(True)
+    for down in (10, 90, 150):
+        assert capture.unmap(50, top + down) == (50, top + down)
+    assert capture.unmap(20, below + 64) == (20, below + 4)
+
+
+def test_a_view_drawn_at_another_size_here_moves_whole_where_its_caller_places_it(scene):
+    """A view called here drawn taller or shorter than written moves whole, by where its top is
+    drawn: its image is not stretched nor moved by its middle, and it is where `remap` says a view
+    of that rectangle is drawn (where the host puts it when it moves without this run)."""
+    capture = scene.capture('child')
+    capture.begin_view(400, 400, 0, 0, b'view')
+    text('above', 0.5)
+    draw = imgui.get_window_draw_list()
+    images = []
+    for written, drawn in ((100, 160), (100, 60), (40, 40)):
+        top = imgui.get_cursor_screen_pos()[1]
+        images.append((draw.vtx_buffer_size, top, drawn))
+        draw.add_child_image(1, 0, top, 200, top + written, 0, top, 200, top + drawn)
+        imgui.dummy(200, written)
+    capture.end_view(True)
+    drawn_at = vertices(capture)
+    for first, top, drawn in images:
+        ys = [vertex[1] for vertex in drawn_at[first:first + 4]]
+        assert (min(ys), max(ys) - min(ys)) == (capture.remap(0, top, 200, drawn)[1], drawn)
 
 
 def test_a_point_in_a_resized_run_is_on_the_same_character(scene):
