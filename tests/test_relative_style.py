@@ -529,6 +529,194 @@ def test_a_radius_rule_answers_each_corner(frame):
     assert sharp < both < all_four                          # two corners are round, two are sharp
 
 
+
+def positions(draw, first=0):
+    """The position of every vertex of `draw` from `first` on."""
+    return [(ctypes.c_float.from_address(draw.vtx_buffer_data + at * 20).value,
+             ctypes.c_float.from_address(draw.vtx_buffer_data + at * 20 + 4).value)
+            for at in range(first, draw.vtx_buffer_size)]
+
+
+def stroke(draw, first):
+    """A sharp outline drawn from vertex `first` on: the x of its outer left edge and how far its
+    left side spreads, fringe included (the spread grows as the width does)."""
+    xs = [x for x, _ in positions(draw, first)]
+    middle = (min(xs) + max(xs)) / 2
+    left = [x for x in xs if x < middle]
+    return min(left), max(left) - min(left)
+
+
+def test_an_outline_is_as_wide_as_its_rule_makes_the_outline_of_the_fill_it_is_on(frame):
+    asked = []
+
+    def outline(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta + 1.0
+
+    capture = frame('outlines')
+    capture.restyle(step, outline=outline)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    spreads = []
+
+    def ring(left, top, right, bottom):
+        first = draw.vtx_buffer_size
+        draw.add_rect(left, top, right, bottom, (0.9, 0.9, 0.9), 0.0, 0, 2.0)
+        spreads.append(stroke(draw, first)[1])
+
+    draw.add_rect_filled(10, 10, 190, 90, (0.2, 0.2, 0.2))
+    ring(10, 10, 190, 90)                                   # on the window: 0 + 2 + 1
+    draw.add_rect_filled(20, 20, 90, 80, (0.2, 0.2, 0.2))
+    ring(20, 20, 90, 80)                                    # inside that one: 3 + 0 + 1
+    ring(17, 17, 93, 83)                                    # a focus ring around it: hugs no fill, holds nothing
+    draw.add_rect_filled(100, 20, 180, 80, (0.2, 0.2, 0.2))
+    ring(100, 20, 180, 80)                                  # beside it: 4, not 5
+    capture.end()
+    assert asked == [(0.0, 2.0), (3.0, 0.0)] and type(asked[0][0]) is float
+    assert spreads[1] - spreads[0] == pytest.approx(1.0) and spreads[1] == spreads[2] == spreads[3]
+
+
+def test_parent_plus_delta_draws_outlines_as_written(frame):
+    drawn = []
+    for outline in (None, lambda parent, delta: parent + delta):
+        capture = frame(f'written {len(drawn)}')
+        capture.restyle(step, outline=outline)
+        capture.begin(200, 100)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2), 6.0)
+        draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 6.0, 0, 1.5)
+        draw.add_rect(20, 20, 60, 50, (0.9, 0.9, 0.9), 0.0, 0, 3.0)
+        capture.end()
+        drawn.append(positions(capture.draw_list))
+    assert drawn[0] == drawn[1]
+
+
+def test_an_outline_keeps_its_outer_edge_and_other_strokes_their_width(frame):
+    drawn = {}
+    # Whole pixels: ImGui draws those from a texture, whose fringe is placed apart from the one it builds for a fraction.
+    for name, outline in (('written', None), ('none', lambda: None), ('wider', 6.0), ('thinner', 2.0)):
+        capture = frame(f'edge {name}')
+        capture.restyle(step, outline=outline)
+        capture.begin(200, 100)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
+        first = draw.vtx_buffer_size
+        draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 0.0, 0, 3.0)
+        outlined, line = stroke(draw, first), draw.vtx_buffer_size
+        draw.add_line(20, 30, 100, 30, (0.9, 0.9, 0.9), 3.0)
+        draw.add_circle(60, 35, 10, (0.9, 0.9, 0.9), 12, 3.0)
+        drawn[name] = outlined, positions(draw, line)
+        capture.end()
+    (edge, spread), strokes = drawn['written']
+    assert drawn['none'] == drawn['written']                # None: as written
+    for name, width in (('wider', 6.0), ('thinner', 2.0)):
+        assert drawn[name][0][0] == pytest.approx(edge)     # the outer edge where it was written
+        assert drawn[name][0][1] - spread == pytest.approx(width - 3.0)
+        assert drawn[name][1] == strokes                    # a line and a circle as written
+
+
+
+def test_a_wide_outline_on_a_small_rectangle_fills_it_and_stays_inside(frame):
+    for rounding in (0.0, 2.0):
+        bounds = {}
+        for outline in (None, 64.0):
+            capture = frame(f'small {rounding} {outline}')
+            capture.restyle(step, outline=outline)
+            capture.begin(200, 100)
+            draw = imgui.get_window_draw_list()
+            draw.add_rect_filled(10, 10, 17, 15, (0.2, 0.2, 0.2))
+            first = draw.vtx_buffer_size
+            draw.add_rect(10, 10, 17, 15, (0.9, 0.9, 0.9), rounding, 0, 2.0)
+            xs, ys = zip(*positions(draw, first))
+            bounds[outline] = min(xs), min(ys), max(xs), max(ys)
+            capture.end()
+        # Within its written outer edge; half a pixel for where ImGui puts the fringe of a fraction.
+        (left, top, right, bottom), (x0, y0, x1, y1) = bounds[None], bounds[64.0]
+        assert x0 >= left - 0.5 and y0 >= top - 0.5 and x1 <= right + 0.5 and y1 <= bottom + 0.5, (rounding, bounds)
+
+def test_an_outline_of_0_draws_nothing_and_one_under_a_pixel_is_fainter(frame):
+    alpha = {}
+    for width in (0.0, 0.5, 1.0):
+        capture = frame(f'faint {width}')
+        capture.restyle(step, outline=width)
+        capture.begin(200, 100)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
+        draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9))
+        capture.end()
+        alpha[width] = [packed >> 24 & 0x7F for packed in colours(capture)[4:]]
+    assert alpha[0.0] == [] and max(alpha[1.0]) == 127 and max(alpha[0.5]) == 64
+
+
+def test_a_pushed_outline_holds_for_the_rest_of_the_run(frame):
+    capture = frame('pushed')
+    capture.restyle(step)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
+    count = draw.vtx_buffer_size
+    capture.rules(step, None, 0.0)
+    draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9))
+    assert draw.vtx_buffer_size == count                    # none
+    capture.rules(step)
+    draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9))
+    assert draw.vtx_buffer_size > count                     # as written again
+    capture.end()
+
+
+def test_an_outline_around_the_view_holds_what_is_drawn_in_it(frame):
+    asked = []
+
+    def outline(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta
+
+    capture = frame('framed')
+    capture.restyle(step, (0.1, 0.1, 0.1), outline=outline)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect(0.5, 0.5, 199.5, 99.5, (0.9, 0.9, 0.9), 0.0, 0, 2.0)     # on its tint, around it
+    draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
+    draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 0.0, 0, 1.5)
+    capture.end()
+    assert asked == [(0.0, 2.0), (2.0, -0.5)]
+
+
+def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it_changes(frame):
+    parent, child, plain = frame('parent'), frame('child'), frame('plain')
+    asked = []
+
+    def inner(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta + 1.0
+
+    parent.restyle(step, outline=lambda parent, delta: parent + delta + 1.0)
+    child.restyle(step, outline=inner)
+    plain.restyle(step)
+
+    def ring(capture, x, y):
+        capture.begin(50, 20, x, y)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))
+        draw.add_rect(0, 0, 50, 20, (0.9, 0.9, 0.9), 0.0, 0, 2.0)
+        capture.end()
+
+    def run(thickness):
+        parent.begin(200, 100, 0, 0)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 200, 100, (0.2, 0.2, 0.2))
+        draw.add_rect(0, 0, 200, 100, (0.9, 0.9, 0.9), 0.0, 0, thickness)
+        ring(child, 10, 10)
+        ring(plain, 100, 10)
+        parent.end()
+
+    run(2.0)
+    assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0
+    run(4.0)                                                # the outline around both is wider now
+    assert parent.seat(child, 10, 10) == 2 and parent.seat(plain, 100, 10) == 0
+    ring(child, 10, 10)                                     # its next run, alone, measures from it
+    assert asked == [(3.0, 0.0), (5.0, -2.0)]
+
 def test_style_values_do_arithmetic_value_by_value():
     value, other = imgui.StyleValue((0.1, 0.2, 0.4)), imgui.StyleValue((0.1, 0.0, -0.1))
     near = lambda got, *wanted: type(got) is imgui.StyleValue and got == pytest.approx(wanted)

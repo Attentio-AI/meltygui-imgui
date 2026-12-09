@@ -140,6 +140,17 @@ From 2.0.11 one rule's answers can be dropped: `forget_style(address)`, with the
 `id`. Answers are kept by that address, so a host that frees a rule calls it before
 another rule can be given the address.
 
+From 2.0.20 the width of an outline is relative the same way: `restyle(..., outline=rule)`
+asks `rule(parent, delta)` once for each outline (`add_rect`, and ImGui's frame and window
+borders) with numbers: `parent` the width of the outline of the fill it is drawn on, as drawn (0
+where none is), and `delta` its own width as written less that one's as written. It answers a
+width, or None for the one written; a number in place of the rule is the width of every outline.
+An outline that hugs its fill is that fill's own, and what is drawn inside the fill measures from
+it. A wider outline keeps its outer edge and grows inward, its round corners with it; one under a
+pixel is a fainter pixel and 0 draws none. `rules(rule, radius, outline)` takes it for a push, and
+a child that styles outlines is seated again when the outline around it changes. Lines, circles
+and other strokes keep their width. `STYLE_STROKE` says the binding has it.
+
 From 2.0.18 a font is relative to the font around it. The host tells the fonts of its atlas
 after each bake, `set_style_fonts([(font, family, size, weight), ...], resolver)`, with
 `resolver(family, size, weight)` giving the font of a family at a size in authored points and
