@@ -25,13 +25,13 @@ def codepoints(ranges):
 
 
 def targets(px, scale, ranges=UI):
-    """What a bake of `px` pixels adds: the base, then the icons merged into it."""
-    return [(DEJAVU.read_bytes(), px, ranges, True, 0.0),
-            (ICONS.read_bytes(), px * RATIO, FA, False, 2.0 * scale)]
+    """The entries of a bake of `px` pixels, as FontAtlas.bake takes them: the base, then the icons merged in."""
+    return [(DEJAVU.read_bytes(), px, ranges, False, 3, True, 0.0, 0.0, True),
+            (ICONS.read_bytes(), px * RATIO, FA, True, 3, False, 2.0 * scale, 2.0 * scale, False)]
 
 
 class Atlas:
-    """A context's atlas with each (size, ranges) baked as FontManager._fill adds a family."""
+    """A context's atlas with each (size, ranges) added as MeltyGUI adds a family, the icons merged in."""
 
     def __init__(self, families):
         self.before = imgui.get_current_context()
@@ -175,13 +175,15 @@ def test_stand_ins_are_freed_when_their_atlas_is_cleared():
         atlas.close()
 
 
-def test_a_stand_in_costs_a_tenth_of_a_millisecond(atlas):
+def test_a_stand_in_costs_under_a_quarter_of_a_frame(atlas):
+    """It is made on the render thread in the frame that first draws its size: at most 2 ms of a 120 fps
+    frame's 8.3, counted in this thread's CPU time, so time the scheduler gives other work is not."""
     source = atlas.baked[18.0, 1.0, UI]
     wanted = targets(20.0, 1.0)
     times = []
     for _ in range(20):
-        start = time.perf_counter()
+        start = time.thread_time()
         imgui.font_stand_in(source, wanted, 0, 20.0, 400.0)
-        times.append((time.perf_counter() - start) * 1e3)
+        times.append((time.thread_time() - start) * 1e3)
     print(f'font_stand_in: best {min(times):.3f} ms, median {sorted(times)[10]:.3f} ms')
     assert min(times) < 2.0

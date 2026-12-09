@@ -16,6 +16,7 @@ from collections import namedtuple
 from types import FunctionType as _FunctionType
 import warnings
 from contextlib import contextmanager
+from os import fsencode
 try:
     from itertools import izip_longest
 except ImportError:
@@ -30,6 +31,7 @@ from libc.float  cimport FLT_MAX
 from libc.math cimport fabs
 from libcpp cimport bool
 from libcpp.vector cimport vector
+from libcpp.deque cimport deque
 
 FLOAT_MIN = FLT_MIN
 FLOAT_MAX = FLT_MAX
@@ -152,7 +154,7 @@ cdef extern from "font_bake.h" namespace "meltygui":
     cimgui.ImFont* stand_in_make(const cimgui.ImFont* source, const StandInTarget* targets, int count) except +
     int stand_ins_of(const cimgui.ImFontAtlas* atlas)
     unsigned char* atlas_alpha(const cimgui.ImFontAtlas* atlas)
-    bool freetype_set(const uintptr_t* at, uintptr_t lcd_filter)
+    bool freetype_load(const char* path, const char** error)
     void atlas_bake(cimgui.ImFontAtlas* atlas, const BakeEntry* entries, int count, const BakeRung* rungs, int rung_count,
                     int max_texture, BakeResult* out) nogil except +
     void atlas_release(cimgui.ImFontAtlas* atlas) nogil except +
@@ -3158,16 +3160,20 @@ cdef class _Font(object):
                 glyph.Visible != 0)
 
 
-cdef int _glyph_ranges(value, vector[cimgui.ImWchar]& out) except -1:
-    """Glyph ranges as GlyphRanges takes them: pairs of codepoints, then 0."""
+cdef const cimgui.ImWchar* _glyph_ranges(value, deque[vector[cimgui.ImWchar]]& keep) except? NULL:
+    """Glyph ranges as GlyphRanges takes them (pairs of codepoints, then 0), copied into a vector
+    added to ``keep`` (a deque, so growing it moves none), or NULL for None: ImGui's default."""
+    if value is None:
+        return NULL
     values = [int(each) for each in value]
     if len(values) % 2 != 1 or values[-1] != 0:
         raise ValueError('glyph ranges are pairs of codepoints (inclusive), then 0')
+    keep.push_back(vector[cimgui.ImWchar]())
     for each in values:
         if each < 0 or each > 0x10FFFF:
             raise ValueError('a glyph range holds codepoints 0 to 0x10FFFF')
-        out.push_back(<cimgui.ImWchar>each)
-    return 0
+        keep.back().push_back(<cimgui.ImWchar>each)
+    return keep.back().data()
 
 
 cdef int _font_bytes(bytes data) except -1:
@@ -3315,6 +3321,8 @@ cdef class _FontAtlas(object):
         integer (at least for OpenGL).
 
         """
+        if self._ptr.TexID == NULL:
+            return None
         return <object>self._ptr.TexID
 
 
@@ -3399,8 +3407,7 @@ cdef class FontAtlas(_FontAtlas):
         autohint with LCD render where ``hint`` and the oversampling is 3, ``set_freetype``), and
         ``{'build': ms, 'hint': ms}``."""
         cdef vector[BakeEntry] wanted
-        cdef vector[vector[cimgui.ImWchar]] ranges
-        cdef vector[int] ranged
+        cdef deque[vector[cimgui.ImWchar]] ranges
         cdef vector[BakeRung] steps
         cdef BakeEntry entry
         cdef BakeRung step
@@ -3417,23 +3424,14 @@ cdef class FontAtlas(_FontAtlas):
             entry.data = <const unsigned char*><const char*>data
             entry.bytes = _font_bytes(data)
             entry.size = size_pixels
-            entry.ranges = NULL
+            entry.ranges = _glyph_ranges(glyph_ranges, ranges)
             entry.merge = merge
             entry.oversample = oversample_h
             entry.snap = pixel_snap_h
             entry.spacing_x = spacing_x
             entry.spacing_y = spacing_y
             entry.hint = hint
-            if glyph_ranges is None:
-                ranged.push_back(-1)
-            else:
-                ranges.push_back(vector[cimgui.ImWchar]())
-                _glyph_ranges(glyph_ranges, ranges.back())
-                ranged.push_back(<int>ranges.size() - 1)
             wanted.push_back(entry)
-        for at in range(wanted.size()):
-            if ranged[at] >= 0:
-                wanted[at].ranges = ranges[ranged[at]].data()
         for width, cap in rungs:
             if width < 0 or not 1 <= cap <= 8:
                 raise ValueError('a rung is (width 0 or more, oversample cap 1 to 8)')
@@ -4567,21 +4565,20 @@ def font_stand_in(_Font source, targets, int family, float size, float weight):
     height and the baseline, each glyph's box scaled by the ratio of the two sizes about the
     baseline. A codepoint ``source`` has no visible glyph for keeps its advance and draws nothing.
 
-    ``targets``: ``(data, size_pixels, glyph_ranges, pixel_snap_h, spacing_x)`` per source of
-    that bake, the base first, then each merge (``data`` the font file's bytes, read during the
-    call only). Told as ``family`` at ``size`` and ``weight``, as ``set_style_fonts`` tells a
-    baked font. Owned by ``source``'s atlas: freed when it adopts a bake or is cleared."""
+    ``targets``: the entries of that bake as ``FontAtlas.bake`` takes them, the base first, then
+    its merges. Of each it reads ``data`` (during the call only), ``size_pixels``,
+    ``glyph_ranges``, ``pixel_snap_h`` and ``spacing_x``. Told as ``family`` at ``size`` and
+    ``weight``, as ``set_style_fonts`` tells a baked font. Owned by ``source``'s atlas: freed
+    when it adopts a bake or is cleared."""
     cdef vector[StandInTarget] wanted
-    cdef vector[vector[cimgui.ImWchar]] ranges
-    cdef vector[int] ranged
+    cdef deque[vector[cimgui.ImWchar]] ranges
     cdef StandInTarget target
     cdef bytes data
-    cdef size_t at
     if source is None or source._ptr == NULL or source._ptr.ContainerAtlas == NULL:
         raise ValueError('font_stand_in stands in with a font of an atlas')
     held = []
     for item in targets:
-        data, size_pixels, glyph_ranges, pixel_snap_h, spacing_x = item
+        data, size_pixels, glyph_ranges, _, _, pixel_snap_h, spacing_x, _, _ = item
         target.bytes = _font_bytes(data)
         if not ImFontDataUsable(<const char*>data, target.bytes):
             raise ValueError('font_stand_in: stb_truetype cannot read a target font')
@@ -4590,41 +4587,28 @@ def font_stand_in(_Font source, targets, int family, float size, float weight):
         held.append(data)
         target.data = <const unsigned char*><const char*>data
         target.size = size_pixels
-        target.ranges = NULL
+        target.ranges = _glyph_ranges(glyph_ranges, ranges)
         target.snap = pixel_snap_h
         target.spacing_x = spacing_x
-        if glyph_ranges is None:
-            ranged.push_back(-1)
-        else:
-            ranges.push_back(vector[cimgui.ImWchar]())
-            _glyph_ranges(glyph_ranges, ranges.back())
-            ranged.push_back(<int>ranges.size() - 1)
         wanted.push_back(target)
     if wanted.empty():
         raise ValueError('font_stand_in needs the base font of its bake')
-    for at in range(wanted.size()):
-        if ranged[at] >= 0:
-            wanted[at].ranges = ranges[ranged[at]].data()
     cdef cimgui.ImFont* font = stand_in_make(source._ptr, wanted.data(), <int>wanted.size())
     font_tell(font, family, size, weight)
     return _Font.from_ptr(font)
 
 
-# The FreeType functions a bake hints with, in the order of font_bake.h's FreeType.
-_FREETYPE = ('FT_Init_FreeType', 'FT_Done_FreeType', 'FT_New_Memory_Face', 'FT_Done_Face',
-             'FT_Set_Char_Size', 'FT_Get_Char_Index', 'FT_Load_Char', 'FT_Render_Glyph')
-
-
-def set_freetype(addresses):
-    """Give a bake FreeType to hint with: ``addresses`` maps each name of a FreeType function to
-    its address in a loaded library (freetype-py: ``ctypes.cast(freetype.raw.FT_Load_Char,
-    ctypes.c_void_p).value``), the eight a bake calls and optionally
-    ``FT_Library_SetLcdFilter``. Call it before the first bake. Returns whether a bake hints: not
-    where FreeType's headers were absent at build time."""
-    cdef uintptr_t at[8]
-    for index, name in enumerate(_FREETYPE):
-        at[index] = <uintptr_t>int(addresses[name])
-    return freetype_set(at, <uintptr_t>int(addresses.get('FT_Library_SetLcdFilter') or 0))
+def set_freetype(path):
+    """Give a bake FreeType to hint with: the library at ``path`` (a file, or a name the loader
+    finds), opened and kept open. Call it before the first bake. Returns whether a bake hints: not
+    where FreeType's headers were absent at build time, nor when the library lacks a function a
+    bake calls. Raises OSError, and changes nothing, when the library does not open."""
+    cdef const char* error = NULL
+    cdef bytes name = fsencode(path)
+    ready = freetype_load(name, &error)
+    if error != NULL:
+        raise OSError(error.decode('utf-8', 'replace'))
+    return ready
 
 
 cdef FontRule _font_told(value) except *:

@@ -214,7 +214,7 @@ thread local pointer.
 `(data, size_pixels, glyph_ranges, merge, oversample_h, pixel_snap_h, spacing_x, spacing_y, hint)`
 from the font file's bytes (copied), builds, tries each `(width, oversample_cap)` rung until the
 texture is at most `max_texture` high, and hints the entries marked `hint` with FreeType (light
-autohint, LCD render) once `set_freetype` has the library's function addresses. It holds no GIL:
+autohint, LCD render) once `set_freetype(path)` has opened the FreeType library. It holds no GIL:
 call it on a thread. It returns the rung used, the font of each entry (None when stb cannot read
 it), the hinted and kept glyph counts and the build and hint times. Between frames a context's
 atlas takes the result, `io.fonts.adopt(atlas)`: its pointer, its texture id and every context on
@@ -223,8 +223,8 @@ texels without a copy.
 
 `font_stand_in(font, targets, family, size, weight)` is a font of a size not baked yet: the
 glyphs of `font` stretched to the size, with every advance, the line height and the baseline a
-bake of `targets` (`(data, size_pixels, glyph_ranges, pixel_snap_h, spacing_x)`, the base, then
-its merges) will have, so the text does not move when the real font lands. It is told as
+bake of `targets` (that bake's entries as `bake` takes them, the base, then its merges) will
+have, so the text does not move when the real font lands. It is told as
 `set_style_fonts` tells a font, and freed when its atlas adopts or is cleared. The code is in
 `meltygui_imgui/font_bake.h` and `ImFontStandIn` in `imgui-cpp/imgui_draw.cpp`.
 

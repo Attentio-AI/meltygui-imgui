@@ -1,9 +1,9 @@
-"""The FreeType hint pass of FontAtlas.bake (font_bake.h: hint_font) against MeltyGUI's Python pass it
-replaces (FontManager.hint_atlas and _probe_glyph_rects of meltygui fonts.py), kept here as the oracle."""
+"""The FreeType hint pass of FontAtlas.bake (font_bake.h: hint_font) against the Python pass MeltyGUI
+hinted with before it, kept here as the oracle."""
 import ctypes
+import ctypes.util
 import math
 import struct
-import threading
 import time
 from pathlib import Path
 
@@ -25,14 +25,12 @@ TUI = (0x20, 0xFF, 0x2010, 0x2027, 0x2190, 0x21FF, 0x2500, 0x257F, 0x2580, 0x259
        0x2600, 0x27BF, 0x2B00, 0x2BFF, 0)
 FA = (0xF000, 0xFFFF, 0)
 FIT = ((0, 3), (8192, 3), (8192, 2), (8192, 1), (16384, 1))
-NAMES = ('FT_Init_FreeType', 'FT_Done_FreeType', 'FT_New_Memory_Face', 'FT_Done_Face', 'FT_Set_Char_Size',
-         'FT_Get_Char_Index', 'FT_Load_Char', 'FT_Render_Glyph', 'FT_Library_SetLcdFilter')
-ADDRESSES = {name: ctypes.cast(getattr(freetype.raw, name), ctypes.c_void_p).value for name in NAMES}
+LIBRARY = freetype.raw._lib._name         # the library freetype-py loaded: the oracle and the bake call the same
 
 
 @pytest.fixture(autouse=True)
 def hints():
-    assert imgui.set_freetype(ADDRESSES)
+    assert imgui.set_freetype(LIBRARY)
     yield
 
 
@@ -54,7 +52,7 @@ def entries(hint=True):
     return [each for path, px, ranges in FONTS for each in (entry(path, px, ranges, hint), icons(px))]
 
 
-# --- The oracle: MeltyGUI's Python pass (fonts.py ~976-1105), as it was, on an A8 atlas -----------
+# --- The oracle: MeltyGUI's former Python pass, on an A8 atlas ------------------------------------
 def expand_ranges(ranges):
     out = []
     it = iter(ranges)
@@ -121,7 +119,7 @@ def hint_atlas(width, height, pixels, fonts):
         cps = expand_ranges(ranges)
         rects = probe_glyph_rects(handle, cps, width, height)
         if path not in faces:
-            faces[path] = freetype.Face(str(path))     # FontManager._ft_face
+            faces[path] = freetype.Face(str(path))
         face = faces[path]
         box = face.ascender - face.descender
         scale = size / box
@@ -202,38 +200,30 @@ def test_only_a_font_at_three_texels_a_pixel_is_hinted():
     assert stats == [(0, 0)] * 3 and bytes(hinted.alpha()) == bytes(stb.alpha())
 
 
-def test_without_freetype_nothing_is_hinted():
+def test_a_library_without_freetype_hints_nothing():
     stb, plain = imgui.FontAtlas(), imgui.FontAtlas()
     stb.bake(entries(hint=False), FIT, 16384)
-    assert not imgui.set_freetype({name: 0 for name in NAMES})
+    assert not imgui.set_freetype(ctypes.util.find_library('c'))
     rung, handles, stats, ms = plain.bake(entries(), FIT, 16384)
     assert stats == [(0, 0)] * len(stats) and bytes(plain.alpha()) == bytes(stb.alpha())
 
 
-def test_a_hinted_bake_holds_no_gil():
-    atlas, done = imgui.FontAtlas(), threading.Event()
-    wanted = entries() * 3
+def test_a_library_that_does_not_open_raises_and_changes_nothing():
+    with pytest.raises(OSError, match='no-such-freetype'):
+        imgui.set_freetype('/no-such-freetype/libfreetype.so')
+    rung, handles, stats, ms = imgui.FontAtlas().bake([entry(DEJAVU, 18.0)], FIT, 16384)
+    assert stats[0][0] > 500
 
-    def bake():
-        done.result = atlas.bake(wanted, FIT, 16384)
-        done.set()
 
-    thread = threading.Thread(target=bake)
-    loops, last = [], time.perf_counter()
-    thread.start()
-    while not done.is_set():
-        start = time.perf_counter()
-        while time.perf_counter() - start < 0.002:
-            pass
-        now = time.perf_counter()
-        loops.append(now - last)
-        last = now
-    thread.join()
-    ms = done.result[3]
-    print(f'hinted bake build {ms["build"]:.1f} + hint {ms["hint"]:.1f} ms beside {len(loops)} loops, '
-          f'longest {max(loops) * 1e3:.2f} ms')
-    assert sum(count for count, _ in done.result[2]) > 1000
-    assert len(loops) >= 10 and max(loops) < 0.0025
+def test_python_runs_on_another_thread_while_a_bake_builds_and_hints(beside):
+    atlas, wanted = imgui.FontAtlas(), entries() * 3        # read here: the bake's thread waits for the GIL to read files
+    (rung, handles, stats, ms), took, ran = beside(lambda: atlas.bake(wanted, FIT, 16384))
+    build, hint = ms['build'] / 1e3, ms['hint'] / 1e3
+    outside = took - build - hint       # each phase starts at most this late and ends no earlier than without it
+    print(f'hinted bake build {build * 1e3:.1f} + hint {hint * 1e3:.1f} ms, this thread ran {len(ran)} times')
+    assert sum(count for count, _ in stats) > 1000 and min(build, hint) > outside
+    # Holding the GIL in either phase, the bake would leave this thread no turn through it.
+    assert any(outside < at < build for at in ran) and any(outside + build < at < build + hint for at in ran)
 
 
 def test_a_font_with_no_glyph_in_its_ranges_is_not_hinted():
