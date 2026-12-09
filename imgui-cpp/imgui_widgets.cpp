@@ -39,6 +39,7 @@ Index of this file:
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "imgui_internal.h"
+#include "relative_style.h"   // MeltyGUI: a tree's push is a push of the drawing view
 
 // System includes
 #include <ctype.h>      // toupper
@@ -5898,6 +5899,8 @@ void ImGui::TreePushOverrideID(ImGuiID id)
     Indent();
     window->DC.TreeDepth++;
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels)
+        levels->push(meltygui::Style::SIDE_ID, id);
 }
 
 void ImGui::TreePop()

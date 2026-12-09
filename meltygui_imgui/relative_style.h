@@ -1,29 +1,35 @@
 #pragma once
-// Relative styles: a colour is kept as its offset from the fill it is drawn on.
+// Relative styles: a level is a scope of the pushes a view makes, and each property of what is drawn
+// in it is what a rule makes of the level around it.
 //
-// While a Style is on top (style_top, set by a RetainedCapture for the run of its view), ImDrawList
-// asks it for every colour it is about to write (the hooks in imgui_draw.cpp):
-//   - fill(): an opaque filled rectangle is a level. Its colour is what the rule makes of the level
-//     under it and of its own offset from that level as written. What is drawn inside it later sits on it.
-//   - mark(): everything else (text, lines, outlines, other shapes, see-through fills) keeps its
-//     written offset from the level it is drawn on.
-// A colour is worked on as extended Rec. 2020: Rec. 2020 primaries, the sRGB curve, no ceiling, so a result
-// above white is packed as an HDR colour and nothing is clamped but black.
-// Corner radii go the same way, with a rule of their own (Style::round): the four radii of a level
-// are what that rule makes of the radii of the level under it and its own offsets from them; a
-// mark's rectangle (an outline, a thin fill) keeps its written offset. Pixels, never under 0.
-// So does the width of an outline (Style::outlined), the one mark a rule is asked for: what its rule
-// makes of the outline of the fill it is drawn on and its own offset from that one as written.
+// Levels (Style::push, pop, box, ui; the hooks are in imgui.cpp, imgui_widgets.cpp and imgui_draw.cpp):
+//   - pushes with no UI between them (PushID, BeginGroup, a clip on the current window's draw list,
+//     a style block) are one run, and the run opens one level. A pop ends the run. A view call is a
+//     level of its own (RetainedCapture opens it), and so is what Begin opens, until End.
+//   - an opaque filled rectangle at least STYLE_LEAST on both axes is a box. One drawn while the level
+//     has had no UI and no box is that level's box; any other opens a level of its own, which ends at
+//     the first UI written in it outside its rectangle, or with the scope it was drawn in.
+//   - everything else (text, outlines, lines, see-through fills, items) is UI on the current level.
+//   - nested pushes are one level only when no UI comes between their pops too: a run that proves
+//     otherwise is split (Style::split), corrected in the same run, and its next run opens it apart.
+// A level has kinds (what opened or joined it: view, style, id, group, clip, background, window,
+// widget). A property steps at a level when one of its kinds is in that property's mask
+// (style_flag_masks, told by style_flags); elsewhere the level passes on the value around it. Each
+// property of a level is resolved the first time something needs it (Style::tone, Style::round).
 //
+// Colours: a level's colour is what the rule makes of the level around it and of its own offset
+// from that level as written (0 where it wrote none). Everything else drawn on it keeps its written
+// offset from it. A colour is worked on as extended Rec. 2020: Rec. 2020 primaries, the sRGB curve,
+// no ceiling, so a result above white is packed as an HDR colour and nothing is clamped but black.
+// Corner radii go the same way (a level's box), and so does the width of the outline that hugs a
+// level's box; any other outline keeps its offset.
 //
-// A font is relative to the font around it (FontRun, at the end of this file): its size and its
-// weight are what their rules make of the font in force around it, as styled, and of its own
-// offset from that font as written. Unlike a colour it is decided where it comes into force (a
-// view begins, a style block opens, the code pushes one: the hooks in ImGui::PushFont and PopFont),
-// since a body measures text before it draws any.
+// A font is relative to the font around it (FontRun, at the end of this file). It is drawing, not
+// layout: what a view measures is unstyled, and its text is drawn at the styled font.
 //
-// Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
+// Levers: EDGE, LEAST and HUG below; the kinds and the properties: STYLE_KINDS and STYLE_STEPPED.
 #include "imgui.h"
+#include "imgui_internal.h"
 #include <cmath>
 #include <cstring>
 #include <set>
@@ -57,21 +63,65 @@ struct Sides {
 // for its run (margin_enter) and gives it back as it ends.
 struct ItemMargin { const Sides* sides = nullptr; const void* window = nullptr; };
 inline ItemMargin& style_margin() { static thread_local ItemMargin value; return value; }
-// The shape being added was written by the view's code, not by an ImGui widget (core.pyx sets it
-// around ImDrawList.add_rect_filled): only such a fill takes a margin.
-inline bool& style_own() { static thread_local bool value = false; return value; }
-inline void style_own_set(bool own) { style_own() = own; }
-// The item being laid out is the room of a child view, which the host lays where the child is
-// declared (core.pyx: child_dummy): in a view that scrolls that is not where it is drawn.
-inline bool& style_child() { static thread_local bool value = false; return value; }
-inline void style_child_set(bool child) { style_child() = child; }
-// A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
-// Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
-// the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
-// code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line). `holds`: an
-// item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
-// it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; };
+
+// The kinds of a level, one bit each in this order (style_level_kinds names them): a view call,
+// a style block or @style, a push of an ID, a group or a clip from the code, a box, what Begin
+// pushes, and any other push ImGui makes inside its widgets. One more is a name here and the
+// place that adds it.
+#define STYLE_KINDS(X) X(view) X(style) X(id) X(group) X(clip) X(background) X(window) X(widget)
+#define X(name) LEVEL_##name,
+enum { STYLE_KINDS(X) LEVEL_KINDS };
+#undef X
+// The properties that step, in the order style_flags takes their masks (relative_style.py:
+// STEPPED). One more is a name here and a mask read where it is resolved.
+#define STYLE_STEPPED(X) X(background) X(radius) X(outline) X(margin) X(font) X(weight) X(face) X(level)
+#define X(name) STEP_##name,
+enum { STYLE_STEPPED(X) STEPS };
+#undef X
+const unsigned short LEVEL_ALL = (1 << LEVEL_KINDS) - 1;
+// Per property, the kinds of level it steps at (a bit per kind). Every kind until told.
+inline unsigned short* style_flag_masks() {
+    static unsigned short value[STEPS] = {LEVEL_ALL, LEVEL_ALL, LEVEL_ALL, LEVEL_ALL, LEVEL_ALL, LEVEL_ALL, LEVEL_ALL, LEVEL_ALL};
+    return value;
+}
+inline int style_level_kind_count() { return LEVEL_KINDS; }
+inline const char* style_level_kind(int at) {
+#define X(name) #name,
+    static const char* const names[] = {STYLE_KINDS(X)};
+#undef X
+    return names[at];
+}
+// Who pushes (Style::source): ImGui inside a widget, the code through the binding (core.pyx), a
+// view call (RetainedCapture), Begin and End.
+enum { SOURCE_WIDGET, SOURCE_CALLER, SOURCE_VIEW, SOURCE_WINDOW };
+
+// A level (Style::levels). Its properties are resolved when first needed (`resolved`): what it
+// wrote (`written`, `corners`, `stroke`; else the level around it's) and how it is drawn.
+struct Level {
+    ImVec2 min, max;            // its rectangle: its box, else its clip, group or view (`rect`)
+    Tone written, styled;       // its colour as written and as drawn
+    Radii corners, rounded;     // its corners as written and as drawn
+    float stroke, stroked;      // the outline that hugs its box as written and as drawn, else the one around it
+    Sides edge;                 // its margin (RetainedCapture::cascade)
+    int on;                     // the level it is in
+    int rules;                  // the rules in force where it opened (Style::told)
+    int box;                    // the first vertex of its box on the view's list, or -1
+    int opened;                 // the vertex where it opened (a split moves what was drawn from here)
+    unsigned key;               // the key of the push that opened it (Style::splits)
+    unsigned short kinds;       // a bit per kind (STYLE_KINDS), ORed as members join
+    unsigned short given;       // a bit per property a style block or @style in it gives (style steps only those)
+    unsigned char resolved;     // RESOLVED_* bits
+    unsigned char open;         // its pushes still open
+    unsigned char ui, boxed, holds, lone, rect, closed, sharp;
+    unsigned char frame;        // a lone box a widget drew inside its own item: it ends with the widget (unframe)
+    unsigned char apart;        // a learned split opened it apart from the run it would have joined
+    unsigned char called;       // a view was called on it
+    unsigned char placed;       // a style block in it gives the place on the stops as a number (`place`)
+    float place;
+    int font;                   // the font its text is drawn at (FontRun::levels), -1 until asked (Style::font_of)
+    int font_from;              // the font a code push put in force where it opened, -1: the one of the level it is in
+};
+enum { RESOLVED_TONE = 1, RESOLVED_CORNERS = 2, RESOLVED_STROKE = 4 };
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
 // corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
@@ -105,12 +155,10 @@ inline const char* style_argument_name(int at) {
 #undef X
     return names[at];
 }
-// What a margin rule is asked for, its `kind` (core.pyx names them: _style_kinds): a view or an
-// ImGui widget, a fill of the view's that holds one, a fill that holds none, a thin fill.
-enum { STYLE_VIEW, STYLE_BOX, STYLE_RECT, STYLE_LINE };
 // A rule that answers None (core.pyx gives NaN) leaves a colour or a corner as written.
 inline float style_or(float answer, float written) { return answer != answer ? written : answer; }
 struct Style;
+struct FontRun;
 // The arguments of `mask` that are read from the view that draws, for each of `count` values.
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]);
 
@@ -151,6 +199,11 @@ inline Tone srgb_of_tone(Tone t) {
     Tone s = to_srgb({srgb_decode(t.r), srgb_decode(t.g), srgb_decode(t.b)});
     return {srgb_encode(s.r), srgb_encode(s.g), srgb_encode(s.b)};
 }
+// Colours moved by a level's offset (Style::mark), for every view and run: a colour drawn on a
+// level of the same tones as written and as styled is the same colour. Lever: MARK_MEMO (a power of 2).
+const int MARK_MEMO = 1024;
+struct MarkMemo { ImU32 col, styled; Tone written, shifted; bool used; };
+inline MarkMemo* mark_memo() { static MarkMemo table[MARK_MEMO]; return table; }
 // A packed vertex colour (hdr_color.py: bit 31 says plain sRGB bytes, else Rec. 2020 on the log curve).
 inline Tone unpack_tone(ImU32 col) {
     float r = (float)(col & 0xFF), g = (float)((col >> 8) & 0xFF), b = (float)((col >> 16) & 0xFF);
@@ -238,45 +291,615 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
     for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
 }
 
-struct Style {
-    void* rule = nullptr;           // the rule of colours, borrowed from the capture that owns this Style
-    void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
-    int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
-    int rule_mask = 0, round_mask = 0;      // style_mask of each
-    // The width of outlines (outlined): a rule (borrowed), the fixed `outline_width` when it is
-    // null, or as written (`outlining` false).
-    void* outline = nullptr;
+// The rules in force from a place in the run on (Style::told, outlines, space): each level keeps
+// the ones it opened under (Level::rules), so a level resolved later is resolved with them.
+struct Rules {
+    void* rule = nullptr;           // of colours, borrowed from the capture that owns the Style; null: as written
+    int rule_shape = 0, rule_mask = 0;
+    void* round = nullptr;          // of corner radii, or null: as written
+    int round_shape = 0, round_mask = 0;
+    void* outline = nullptr;        // of outline widths, or the fixed `outline_width`, or none (`outlining` false)
     int outline_shape = 0, outline_mask = 0;
     float outline_width = 0.0f;
     bool outlining = false;
-    std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
-    bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
-    struct Seen { ImU32 col; int under; ImU32 styled; };
-    Seen seen[16];                  // the last colours marked, by colour and level
-    // The margin of the fills written from here on (space): a rule asked for each side, the fixed
-    // sides when it is null, or none. `whole` is the view's size: a fill that covers it is the
-    // view's own background. `cascades`: a fill of this run has a margin.
-    bool gap_on = false, cascades = false;
-    void* gap = nullptr;
+    void* gap = nullptr;            // of margins (RetainedCapture::cascade), the fixed sides, or none (`gap_on` false)
     int gap_shape = 0;
     Sides gap_fixed = {0, 0, 0, 0};
-    ImVec2 whole;
-    void space(void* rule_, int shape_, const Sides& fixed, bool on) { gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; }
-    // The margin each fill of the view's was written under, by level: asked as the run ends
-    // (RetainedCapture::cascade), when it is known which of them hold an item.
-    struct Gap { int level; void* rule; int shape; Sides fixed; };
-    std::vector<Gap> gaps;
+    bool gap_on = false;
+};
+
+// The levels of one view's run (RetainedCapture::style). levels[0] is what the view sits on, [1]
+// the view itself; `at` is the level what is drawn now is on.
+struct Style {
+    std::vector<Rules> told_rules;  // [now] is in force
+    int now = 0;
+    std::vector<Level> levels;
+    int at = 0;
+    bool run = false;               // the last thing was a push: a push now joins the level it opened
+    bool viewing = false;           // the view's own pushes are being made: they join its level
+    bool quiet = false;             // an item that is no UI is laid (the group's own, in ImGui::EndGroup)
+    unsigned char source = SOURCE_WIDGET;   // who pushes now (SOURCE_*)
+    ImDrawList* list = nullptr;     // the view's own draw list: its clips are pushes, its shapes are kept by level
+    bool busy = false;              // a box is drawing: the shapes it is made of are styled already
+    struct Seen { ImU32 col; int under; ImU32 styled; };
+    Seen seen[16];                  // the last colours marked, by colour and level
+    ImVec2 whole;                   // the view's size (a height that wraps: 1)
+    // The pushes still open, by what they push (ID, GROUP, CLIP, STYLE), each a member.
+    enum { SIDE_ID, SIDE_GROUP, SIDE_CLIP, SIDE_STYLE, SIDES };
+    std::vector<int> sides[SIDES];
+    // Each push of the run: what it pushed, the level it opened or joined, and the vertices of the
+    // view's list as it was pushed and popped (Style::split moves what was drawn between).
+    struct Member { unsigned key; unsigned short kind; int level, pushed, popped, levels_at; };
+    std::vector<Member> members;
+    int pending = -1;               // a member popped while its level has others open: a split if UI comes first
+    int merging = -1;               // a level a learned split opened closed: merged back if its level's pop follows
+    // Where the levels change on the view's own list: what is drawn from `vertex` on is on `level`.
+    struct Segment { int vertex, level; };
+    std::vector<Segment> segments;
+    // The keys of the pushes whose runs split: kept from run to run, so the next one opens them apart.
+    std::vector<unsigned> splits;
+    bool moved = false;             // a split changed what is corrected on the next run only (corners, outlines, a child's ground)
+    int ordinals[SIDES] = {0, 0, 0, 0};     // pushes of each kind since the ID on top (push keys)
     float ask_kind = 0.0f, ask_depth = 0.0f;    // the `kind` and `depth` of what a margin rule is asked for now
-    // The margin of one thing of `kind` with `depth` margins around it, the nearest of them
-    // `around`. False: it takes none and is no level of the margin (the rule answered None; fixed
-    // sides, or a rule that names no `kind`, are for views and boxes).
-    // Lever: who takes a margin without being named.
-    bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind, int depth, Sides& out) {
+    unsigned serial = 0;            // counts each change of a level that was resolved (style_level keeps its last answer by it)
+    // --- Fonts are drawing, not layout: ImGui keeps the fonts as written and every measure is
+    // unstyled. A level's font steps where its kinds hit a font property's flags (font_of), the
+    // AddText hook draws its runs at it (text), and the capture's reflow makes their room.
+    FontRun* fonts = nullptr;       // the run's fonts (RetainedCapture::fonts), null: text as written
+    struct CodeFont { int level, font; };
+    std::vector<CodeFont> code_fonts;   // the fonts the code pushed (ImGui::PushFont), each at its level
+    // Each text run drawn on the view's own list: its vertices, where it was written and how large,
+    // written and drawn, and its letters (`letters`) to draw it again when a split changes its font.
+    struct TextRun {
+        int first, last, level, font, item, text, length;
+        ImVec2 pos, written, drawn;
+        float size, wrap;
+        const ImFont* face;         // the font it was written in
+        ImVec4 clip;
+        bool fine, own;             // clipped on the CPU; drawn at its level's font (no code push)
+    };
+    std::vector<TextRun> texts;
+    std::vector<char> letters;
+    // Each item (ImGui::ItemAdd): its rectangle, the vertex it began at, and whether it follows the
+    // last one on its line (SameLine with no offset): the reflow moves it with what grows before it.
+    struct Item { ImVec2 min, max; int vertex; unsigned char flows; };
+    std::vector<Item> items;
+    bool flowing = false;
+    // The last item, whatever the fonts (a box inside it after it is its widget's frame: `frame`).
+    ImVec2 item_min, item_max;
+    int item_vertex = -1;
+    int font_of(int i);
+    int font_now();
+    void font_push(ImFont* font);
+    void font_pop();
+    bool text(ImDrawList* drawing, const ImFont* font, float size, const ImVec2& pos, ImU32 col,
+              const char* begin, const char* end, float wrap, const ImVec4* fine);
+    void refont_split(int from, int to, int first, int last);
+    // A window begun in the run (ImGui::Begin): the levels there were and the one drawn on. End
+    // closes what it opened. A popup, tooltip or menu opens over the view's ground.
+    // Its pushes that are never popped (the host clip) end with it: `sides` are cut back to the note.
+    struct Note { const void* window; int levels, at; int sides[SIDES]; };
+    std::vector<Note> notes;
+    void window_begin(const void* window, bool portal) {
+        Note note{window, (int)levels.size(), at, {}};
+        for (int k = 0; k < SIDES; ++k) note.sides[k] = (int)sides[k].size();
+        notes.push_back(note);
+        if (portal) at = 0;
+        run = false;
+    }
+    void window_end(const void* window) {
+        if (notes.empty() || notes.back().window != window) return;
+        const Note note = notes.back();
+        notes.pop_back();
+        for (int x = note.levels; x < (int)levels.size(); ++x) if (!levels[x].closed) { levels[x].closed = 1; levels[x].open = 0; }
+        for (int k = 0; k < SIDES; ++k) if ((int)sides[k].size() > note.sides[k]) sides[k].resize(note.sides[k]);
+        if (pending >= 0 && members[pending].level >= note.levels) pending = -1;
+        at = note.at;
+        run = false;
+    }
+
+    const Rules& rules() const { return told_rules[now]; }
+    void tell(const Rules& r) {
+        if (told_rules.size() > 1024) {
+            // (Rules told over and over in one run: keep the vector from growing without end.)
+            told_rules[now] = r;
+            return;
+        }
+        told_rules.push_back(r);
+        now = (int)told_rules.size() - 1;
+    }
+    // The rules of what is drawn from here on, each with its shape.
+    void told(void* rule_, int rule_shape_, void* round_, int round_shape_) {
+        Rules r = rules();
+        r.rule = rule_; r.rule_shape = rule_shape_; r.rule_mask = style_mask(rule_shape_);
+        r.round = round_; r.round_shape = round_shape_; r.round_mask = style_mask(round_shape_);
+        tell(r);
+    }
+    // The rule of outline widths from here on (borrowed), a fixed width when it is null, or none.
+    void outlines(void* rule_, int shape_, float width, bool on) {
+        Rules r = rules();
+        r.outline = rule_; r.outline_shape = shape_; r.outline_mask = style_mask(shape_); r.outline_width = width; r.outlining = on;
+        tell(r);
+    }
+    // The margin of the levels opened from here on: a rule asked for each side, the fixed sides
+    // when it is null, or none.
+    void space(void* rule_, int shape_, const Sides& fixed, bool on) {
+        Rules r = rules();
+        r.gap = rule_; r.gap_shape = shape_; r.gap_fixed = fixed; r.gap_on = on;
+        tell(r);
+    }
+    // A run begins on `ground`, with the rules told before it.
+    void begin(const Rules& r, const Level& ground, ImDrawList* own) {
+        told_rules.clear();
+        told_rules.push_back(r);
+        now = 0;
+        levels.clear();
+        if (levels.capacity() < 256) levels.reserve(256);
+        levels.push_back(ground);
+        Level& g = levels[0];
+        g.edge = Sides{0, 0, 0, 0};
+        g.on = 0; g.rules = 0; g.box = -1; g.opened = 0; g.key = 0; g.kinds = 0; g.given = 0;
+        g.resolved = RESOLVED_TONE | RESOLVED_CORNERS | RESOLVED_STROKE;
+        g.open = 1; g.ui = 0; g.boxed = 0; g.holds = 0; g.lone = 0; g.rect = 0; g.closed = 0; g.sharp = 0; g.apart = 0; g.called = 0;
+        g.placed = 0; g.place = 0.0f; g.font = 0; g.font_from = -1; g.frame = 0;
+        code_fonts.clear(); texts.clear(); letters.clear(); items.clear(); flowing = false;
+        item_vertex = -1;
+        at = 0; run = viewing = quiet = busy = moved = false;
+        source = SOURCE_WIDGET;
+        list = own;
+        for (auto& side : sides) side.clear();
+        members.clear();
+        if (members.capacity() < 256) members.reserve(256);
+        segments.clear();
+        notes.clear();
+        pending = merging = -1;
+        for (int& n : ordinals) n = 0;
+        for (auto& seen_one : seen) seen_one.under = -1;
+        ++serial;
+    }
+    int vertices() const { return list ? list->VtxBuffer.Size : 0; }
+    // What is drawn from here on is on `at`.
+    void segment(const ImDrawList* drawing) {
+        if (drawing != list) return;
+        const int vertex = list->VtxBuffer.Size;
+        if (!segments.empty() && segments.back().level == at) return;
+        if (!segments.empty() && segments.back().vertex == vertex) segments.back().level = at;
+        else segments.push_back(Segment{vertex, at});
+    }
+    // A level opens over `at` with the kinds `kinds`, and is the one drawn on.
+    int open(unsigned short kinds, unsigned key) {
+        Level l;
+        memset(&l, 0, sizeof l);
+        l.on = at; l.rules = now; l.box = -1; l.opened = vertices(); l.key = key; l.kinds = kinds;
+        l.font = -1;
+        l.font_from = !code_fonts.empty() && code_fonts.back().level == at ? code_fonts.back().font : -1;
+        if (fonts && at > 0) font_of(at);     // what it is in is whole now: its font is asked with the rules there
+        levels.push_back(l);
+        at = (int)levels.size() - 1;
+        return at;
+    }
+    void close(int i) {
+        Level& l = levels[i];
+        l.closed = 1; l.open = 0;
+        if (at == i) at = l.on;
+    }
+    // Level `i` ends, with what is open in it.
+    void close_to(int i) {
+        int x = at;
+        while (x > i && x != levels[x].on) x = levels[x].on;
+        if (x == i)
+            for (int y = at; y != i; y = levels[y].on) close(y);
+        if (at != i) { levels[i].closed = 1; levels[i].open = 0; return; }
+        close(i);
+    }
+    // The view's own level, over its ground: its own pushes join it until `seal`.
+    void view(unsigned short given) {
+        open(1 << LEVEL_view, 0);
+        Level& l = levels[at];
+        l.given = given;
+        if (given) l.kinds |= 1 << LEVEL_style;
+        l.min = ImVec2(0, 0); l.max = whole; l.rect = 1;
+        viewing = true;
+        run = false;
+    }
+    void seal() { viewing = false; run = false; }
+    // A view is called: the frame a widget drew inside its item before it (a hovered button's) has
+    // ended with that widget, so the view is not on it.
+    void unframe() {
+        while (at > 1 && levels[at].frame && levels[at].lone && !levels[at].open) close(at);
+    }
+    // The view's tint: the box of its level, a sharp rectangle (the raster paints it so).
+    void tint(Tone tone) {
+        Level& l = levels[at];
+        l.boxed = 1; l.sharp = 1; l.kinds |= 1 << LEVEL_background;
+        l.written = tone;
+        l.corners = Radii{0, 0, 0, 0};
+        l.resolved = 0;
+    }
+    bool split_known(unsigned key) const {
+        for (unsigned known : splits) if (known == key) return true;
+        return false;
+    }
+    // The key of a push of `side` (Style::splits): an ID push by its ID, anything else by the ID on
+    // top, what it is, and how many of it came since that ID.
+    unsigned key_of(int side, unsigned id) {
+        if (side == SIDE_ID) { for (int& n : ordinals) n = 0; return id; }
+        const unsigned ordinal = (unsigned)ordinals[side]++;
+        unsigned h = id * 2654435761u ^ (unsigned)(side + 1) * 40503u ^ ordinal * 2246822519u;
+        return h ^ h >> 15;
+    }
+    // A push: its kind is its own from the code (`source` CALLER) or a style block, else whose it is.
+    void push(int side, unsigned id, const ImVec2* a = nullptr, const ImVec2* c = nullptr) {
+        static const int own[SIDES] = {LEVEL_id, LEVEL_group, LEVEL_clip, LEVEL_style};
+        const int kind = side == SIDE_STYLE || source == SOURCE_CALLER ? own[side]
+                         : source == SOURCE_VIEW ? LEVEL_view : source == SOURCE_WINDOW ? LEVEL_window : LEVEL_widget;
+        const unsigned key = key_of(side, id);
+        const int pushed = vertices();
+        int level;
+        if (viewing) { level = at; levels[at].kinds |= (unsigned short)(1 << kind); }
+        else if (run && !split_known(key) && at > 1) { level = at; levels[at].kinds |= (unsigned short)(1 << kind); }
+        else {
+            const bool would = run && at > 1;
+            level = open((unsigned short)(1 << kind), key);
+            levels[level].apart = would;
+        }
+        members.push_back(Member{key, (unsigned short)(1 << kind), level, pushed, -1, (int)levels.size()});
+        sides[side].push_back((int)members.size() - 1);
+        Level& l = levels[level];
+        ++l.open;
+        if (a && !l.rect) { l.min = *a; l.max = *c; l.rect = 1; }
+        run = true;
+        if (merging >= 0) merging = -1;
+    }
+    // The innermost push of `side` ends. `a`..`c`: what it held (a group's rectangle).
+    void pop(int side, const ImVec2* a = nullptr, const ImVec2* c = nullptr) {
+        std::vector<int>& open_ = sides[side];
+        if (open_.empty()) return;
+        const int m = open_.back();
+        open_.pop_back();
+        members[m].popped = vertices();
+        const int i = members[m].level;
+        run = false;
+        if (side == SIDE_ID) for (int& n : ordinals) n = 0;
+        Level& l = levels[i];
+        if (l.closed) return;
+        if (a && !l.rect) { l.min = *a; l.max = *c; l.rect = 1; }
+        if (merging >= 0 && levels[merging].on == i) merge();
+        merging = -1;
+        if (--l.open == 0) {
+            if (pending >= 0 && members[pending].level == i) pending = -1;     // its pops were adjacent: one level
+            close_to(i);
+            if (levels[i].apart) merging = i;
+        } else if (i > 1 && !(levels[i].kinds & 1 << LEVEL_view)) pending = m;
+    }
+    // A style block opens: kind `style`, for the properties it gives (`given`, a bit per STEP_*).
+    void block(unsigned short given) {
+        const unsigned char was = source;
+        source = SOURCE_CALLER;
+        push(SIDE_STYLE, levels[at].key);
+        source = was;
+        Level& l = levels[at];
+        l.given |= given;
+    }
+    static bool holding(const Level& l, const ImVec2& a, const ImVec2& c) {
+        return a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && c.x <= l.max.x + STYLE_EDGE && c.y <= l.max.y + STYLE_EDGE;
+    }
+    // A lone box's level ends at what is drawn in it outside its rectangle.
+    void end_outside(const ImVec2& a, const ImVec2& c) {
+        while (at > 1 && levels[at].lone && !levels[at].open && !holding(levels[at], a, c)) close(at);
+    }
+    // UI at `p`: the level it is on has UI, and a pending split is one.
+    void ui(const ImVec2& p) {
+        if (quiet) return;
+        end_outside(p, p);
+        levels[at].ui = 1;
+        run = false;
+        if (pending >= 0) split();
+        merging = -1;
+    }
+    // An item from `p` to `q` (ImGui::ItemAdd).
+    void item(const ImVec2& p, const ImVec2& q) {
+        if (quiet) return;
+        ui(p);
+        levels[at].holds = 1;
+        item_min = p; item_max = q; item_vertex = vertices();
+        if (fonts) items.push_back(Item{p, q, vertices(), (unsigned char)flowing});
+        flowing = false;
+    }
+
+    // --- What a level resolves to (lazily) --------------------------------------------------------
+    bool steps(const Level& l, int step) const {
+        unsigned short kinds = l.kinds;
+        if (!(l.given & 1 << step)) kinds &= (unsigned short)~(1 << LEVEL_style);
+        return (kinds & style_flag_masks()[step]) != 0;
+    }
+    // Its colour: what the rule makes of the one around it and its own offset from it (0: it
+    // wrote none), where it steps; elsewhere its written offset from the one around it.
+    void tone(int i) {
+        if (levels[i].resolved & RESOLVED_TONE) return;
+        const int on = levels[i].on;
+        tone(on);
+        const Tone pw = levels[on].written, ps = levels[on].styled;
+        const Tone written = levels[i].boxed ? levels[i].written : pw;
+        Tone styled = {written.r + ps.r - pw.r, written.g + ps.g - pw.g, written.b + ps.b - pw.b};
+        const Rules& r = told_rules[levels[i].rules];
+        if (r.rule && steps(levels[i], STEP_background)) {
+            const Tone offset = {written.r - pw.r, written.g - pw.g, written.b - pw.b};
+            Tone asked = styled;
+            void* rule = r.rule;
+            rule_ask(*this, rule, r.rule_shape, r.rule_mask, 3, false, &ps.r, &offset.r, &asked.r);
+            styled = {style_or(asked.r, written.r), style_or(asked.g, written.g), style_or(asked.b, written.b)};
+        }
+        // A rule that leaves the colour where it was written leaves it exactly there: what is drawn
+        // on it is not moved at all (mark).
+        if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
+            styled = written;
+        Level& l = levels[i];
+        l.written = written; l.styled = styled; l.resolved |= RESOLVED_TONE;
+    }
+    // Its corners the same way, with the rule of radii. A tint is sharp.
+    void round(int i) {
+        if (levels[i].resolved & RESOLVED_CORNERS) return;
+        const int on = levels[i].on;
+        round(on);
+        const Radii pc = levels[on].corners, pr = levels[on].rounded;
+        const bool sharp = levels[i].sharp;
+        const Radii corners = sharp ? Radii{0, 0, 0, 0} : levels[i].boxed ? levels[i].corners : pc;
+        Radii rounded = sharp ? corners : Radii{fmaxf(corners.tl + pr.tl - pc.tl, 0.0f), fmaxf(corners.tr + pr.tr - pc.tr, 0.0f),
+                                                fmaxf(corners.br + pr.br - pc.br, 0.0f), fmaxf(corners.bl + pr.bl - pc.bl, 0.0f)};
+        const Rules& r = told_rules[levels[i].rules];
+        if (!sharp && r.round && steps(levels[i], STEP_radius)) {
+            const Radii turn = {corners.tl - pc.tl, corners.tr - pc.tr, corners.br - pc.br, corners.bl - pc.bl};
+            Radii asked = rounded;
+            void* rule = r.round;
+            rule_ask(*this, rule, r.round_shape, r.round_mask, 4, false, &pr.tl, &turn.tl, &asked.tl);
+            rounded = {fmaxf(style_or(asked.tl, corners.tl), 0.0f), fmaxf(style_or(asked.tr, corners.tr), 0.0f),
+                       fmaxf(style_or(asked.br, corners.br), 0.0f), fmaxf(style_or(asked.bl, corners.bl), 0.0f)};
+        }
+        Level& l = levels[i];
+        l.corners = corners; l.rounded = rounded; l.resolved |= RESOLVED_CORNERS;
+    }
+    // Its outline: the one around it until one hugs its box (outlined).
+    void stroke(int i) {
+        if (levels[i].resolved & RESOLVED_STROKE) return;
+        const int on = levels[i].on;
+        stroke(on);
+        Level& l = levels[i];
+        l.stroke = levels[on].stroke; l.stroked = levels[on].stroked; l.resolved |= RESOLVED_STROKE;
+    }
+
+    // --- The hooks --------------------------------------------------------------------------------
+    // An opaque rectangle at least STYLE_LEAST on both axes: the box of the level it is drawn on, or
+    // a level of its own. Its colour as drawn; `corners` come in as written and go out as drawn.
+    ImU32 box(const ImDrawList* drawing, const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
+        end_outside(a, c);
+        Level* l = &levels[at];
+        if (at > 0 && !l->ui && !l->boxed) {
+            l->kinds |= 1 << LEVEL_background;
+            if (l->resolved) ++serial;
+            l->resolved = 0;
+        } else {
+            const bool framed = item_vertex >= 0 && vertices() >= item_vertex && a.x >= item_min.x - STYLE_EDGE
+                && a.y >= item_min.y - STYLE_EDGE && c.x <= item_max.x + STYLE_EDGE && c.y <= item_max.y + STYLE_EDGE;
+            open(1 << LEVEL_background, 0);
+            l = &levels[at];
+            l->lone = 1;
+            l->frame = framed;
+            run = true;
+        }
+        l->boxed = 1; l->written = unpack_tone(col); l->corners = corners;
+        l->min = a; l->max = c; l->rect = 1;
+        l->box = drawing == list ? vertices() : -1;
+        segment(drawing);
+        const int i = at;
+        tone(i); round(i);
+        corners = levels[i].rounded;
+        return levels[i].styled == levels[i].written ? col : pack_tone(levels[i].styled, col);
+    }
+    // The corners of a rectangle that is no box (an outline, a thin fill): moved by what the corners
+    // of the level it is drawn on moved.
+    Radii turned(Radii corners) {
+        round(at);
+        const Level& l = levels[at];
+        return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
+                fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
+    }
+    // The width an outline of the rectangle a..c written `written` pixels wide is drawn. One that
+    // hugs the box of the level it is on is that level's own: what the outline rule makes of the
+    // outline around it and its own offset from that one, where the level steps; any other keeps
+    // its written offset from the level's.
+    float outlined(const ImDrawList* drawing, const ImVec2& a, const ImVec2& c, float written) {
+        ui(a);
+        segment(drawing);
+        const int i = at;
+        stroke(i);
+        float width = written + levels[i].stroked - levels[i].stroke;
+        if (hugs(i, a, c)) {
+            const int on = levels[i].on;
+            stroke(on);
+            const float stroke_on = levels[on].stroke, stroked_on = levels[on].stroked;
+            width = written + stroked_on - stroke_on;
+            const Rules& r = rules();       // an outline is drawn under the rules in force as it is drawn
+            if (r.outlining && steps(levels[i], STEP_outline)) {
+                width = r.outline_width;
+                if (r.outline) {
+                    const float delta = written - stroke_on;
+                    float asked = width;
+                    void* rule = r.outline;
+                    rule_ask(*this, rule, r.outline_shape, r.outline_mask, 1, true, &stroked_on, &delta, &asked);
+                    width = style_or(asked, written);
+                }
+            }
+            width = fmaxf(width, 0.0f);
+            levels[i].stroke = written; levels[i].stroked = width;
+        }
+        return fmaxf(width, 0.0f);
+    }
+    // The bounds a..c are the rectangle of level `i`, within STYLE_HUG. The view's own level is the
+    // view's rectangle, whose bottom is not known when its height wraps. Lever: which outline is a level's own.
+    bool hugs(int i, const ImVec2& a, const ImVec2& c) const {
+        const Level& l = levels[i];
+        if (!l.rect) return false;
+        const bool view = i == 1 && !(l.boxed && !l.sharp);
+        const ImVec2 lo = view ? ImVec2(0.0f, 0.0f) : l.min, hi = view ? whole : l.max;
+        return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
+               && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
+    }
+    // A colour drawn at `p`: moved by what the level it is on moved.
+    ImU32 mark(const ImDrawList* drawing, const ImVec2& p, ImU32 col) {
+        ui(p);
+        segment(drawing);
+        const int i = at;
+        tone(i);
+        const Level& l = levels[i];
+        if (l.written == l.styled) return col;
+        Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)i) & 15];
+        if (s.col == col && s.under == i) return s.styled;
+        ImU32 key;
+        memcpy(&key, &l.styled.r, sizeof key);
+        MarkMemo& m = mark_memo()[((col ^ key * 2246822519u) * 2654435761u >> 22) & (MARK_MEMO - 1)];
+        if (!(m.used && m.col == col && m.written == l.written && m.shifted == l.styled)) {
+            Tone t = unpack_tone(col);
+            t = {t.r + l.styled.r - l.written.r, t.g + l.styled.g - l.written.g, t.b + l.styled.b - l.written.b};
+            m = MarkMemo{col, pack_tone(t, col), l.written, l.styled, true};
+        }
+        s.col = col; s.under = i; s.styled = m.styled;
+        return s.styled;
+    }
+
+    // --- Splits (pops work as pushes) ----------------------------------------------------------------
+    // The level of member `pending` took UI after that member's pop and before the next one: it
+    // and the members pushed after it are a level of their own, inside the rest. What was drawn
+    // while they were open moves there, its colours corrected in place; the next run opens them
+    // apart (`splits`). Corners, outlines and the ground of a view called there are the next run's.
+    void split() {
+        const int m = pending;
+        pending = -1;
+        const Member member = members[m];
+        const int i = member.level;
+        // What the members from `m` on pushed, and what stays.
+        unsigned short moving = 0, staying = (unsigned short)(levels[i].kinds & (1 << LEVEL_background | 1 << LEVEL_style));
+        for (int k = 0; k < (int)members.size(); ++k)
+            if (members[k].level == i) {
+                if (k >= m) moving |= members[k].kind;
+                else staying |= members[k].kind;
+            }
+        std::vector<Tone> before;
+        snapshot(i, before);
+        Level inner;
+        memset(&inner, 0, sizeof inner);
+        inner.on = i; inner.rules = levels[i].rules; inner.box = -1; inner.opened = member.pushed;
+        inner.key = member.key; inner.kinds = moving; inner.closed = 1; inner.ui = 1;
+        inner.given = levels[i].given;
+        inner.font = -1; inner.font_from = -1;
+        // The box moves with them when it was drawn after their push.
+        if (levels[i].boxed && levels[i].box >= member.pushed) {
+            inner.boxed = 1; inner.written = levels[i].written; inner.corners = levels[i].corners;
+            inner.min = levels[i].min; inner.max = levels[i].max; inner.rect = 1; inner.box = levels[i].box;
+            inner.kinds |= 1 << LEVEL_background;
+            levels[i].boxed = 0; levels[i].box = -1;
+            staying &= (unsigned short)~(1 << LEVEL_background);
+        }
+        levels.push_back(inner);
+        const int n = (int)levels.size() - 1;
+        before[n] = before[i];      // what was drawn there was drawn at the offsets of `i`
+        levels[i].kinds = staying;
+        // The levels opened while they were open are in the new one.
+        for (int x = member.levels_at; x < n; ++x)
+            if (levels[x].on == i && levels[x].opened >= member.pushed) levels[x].on = n;
+        retag(i, n, member.pushed, member.popped);
+        recolour(i, before);
+        if (fonts) refont_split(i, n, member.pushed, member.popped);
+        if (!split_known(member.key)) splits.push_back(member.key);
+    }
+    // A level a learned split opened ended, and the pop of the level around it follows with no UI
+    // between: it was one level after all. What was drawn in it is the outer level's again.
+    void merge() {
+        const int i = merging, outer = levels[i].on;
+        merging = -1;
+        std::vector<Tone> before;
+        snapshot(outer, before);
+        for (Segment& s : segments) if (s.level == i) s.level = outer;
+        for (Level& l : levels) if (l.on == i && &l != &levels[i]) l.on = outer;
+        levels[outer].kinds |= levels[i].kinds;
+        recolour(outer, before);
+        for (size_t k = 0; k < splits.size(); ++k)
+            if (splits[k] == levels[i].key) { splits.erase(splits.begin() + (long)k); break; }
+    }
+    // The offsets (styled less written) of level `i` and the levels in it, before they change.
+    void snapshot(int i, std::vector<Tone>& before) {
+        before.assign(levels.size() + 1, Tone{0, 0, 0});
+        for (int x = i; x < (int)levels.size(); ++x)
+            if (x == i || inside(x, i)) {
+                tone(x);
+                before[x] = Tone{levels[x].styled.r - levels[x].written.r, levels[x].styled.g - levels[x].written.g,
+                                 levels[x].styled.b - levels[x].written.b};
+            }
+    }
+    bool inside(int x, int i) const {
+        for (int y = x; y > i; y = levels[y].on) if (levels[y].on == i) return true;
+        return false;
+    }
+    // What was drawn on `from` between the vertices `first` and `last` is on `to`.
+    void retag(int from, int to, int first, int last) {
+        if (last < 0) last = vertices();
+        std::vector<Segment> out;
+        out.reserve(segments.size() + 4);
+        for (size_t k = 0; k < segments.size(); ++k) {
+            const Segment s = segments[k];
+            const int end = k + 1 < segments.size() ? segments[k + 1].vertex : vertices();
+            if (s.level != from || end <= first || s.vertex >= last) { out.push_back(s); continue; }
+            if (s.vertex < first) out.push_back(Segment{s.vertex, from});
+            out.push_back(Segment{ImMax(s.vertex, first), to});
+            if (end > last) out.push_back(Segment{last, from});
+        }
+        segments.swap(out);
+    }
+    // Level `i` and those in it are resolved anew, and what was drawn on them is moved by what
+    // their colours moved. Corners and outlines that are others now are the next run's (`moved`).
+    void recolour(int i, const std::vector<Tone>& before) {
+        std::vector<Radii> rounded(levels.size());
+        std::vector<float> stroked(levels.size());
+        for (int x = i; x < (int)levels.size(); ++x)
+            if (x == i || inside(x, i)) {
+                round(x); stroke(x);
+                rounded[x] = levels[x].rounded; stroked[x] = levels[x].stroked;
+                levels[x].resolved = 0;
+            }
+        ++serial;
+        for (auto& s : seen) s.under = -1;
+        for (size_t k = 0; k < segments.size(); ++k) {
+            const Segment s = segments[k];
+            if (s.level != i && !inside(s.level, i)) continue;
+            tone(s.level);
+            const Level& l = levels[s.level];
+            const Tone was = s.level < (int)before.size() ? before[s.level] : before[i];
+            const Tone shift = {l.styled.r - l.written.r - was.r, l.styled.g - l.written.g - was.g, l.styled.b - l.written.b - was.b};
+            if (fabsf(shift.r) < 1e-6f && fabsf(shift.g) < 1e-6f && fabsf(shift.b) < 1e-6f) continue;
+            const int end = k + 1 < segments.size() ? segments[k + 1].vertex : vertices();
+            ImDrawVert* v = list->VtxBuffer.Data;
+            for (int at_ = s.vertex; at_ < end; ++at_) {
+                Tone t = unpack_tone(v[at_].col);
+                v[at_].col = pack_tone(Tone{t.r + shift.r, t.g + shift.g, t.b + shift.b}, v[at_].col);
+            }
+        }
+        for (int x = i; x < (int)levels.size(); ++x)
+            if (x == i || inside(x, i)) {
+                round(x); stroke(x);
+                if (x < (int)rounded.size() && (memcmp(&levels[x].rounded, &rounded[x], sizeof(Radii)) != 0 || levels[x].stroked != stroked[x]))
+                    moved = true;
+                if (levels[x].called) moved = true;        // a view was called there: its ground was another
+            }
+    }
+
+    // --- Margins ------------------------------------------------------------------------------------
+    // The margin of a level of `kinds` with `depth` margins around it, the nearest of them `around`.
+    // False: it takes none (the rule answered None).
+    bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, unsigned short kinds, int depth, Sides& out) {
         out = Sides{0, 0, 0, 0};
-        const int mask = rule_ ? style_mask(shape_) : 0;
-        if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
         if (!rule_) { out = fixed; return true; }
-        ask_kind = (float)kind; ask_depth = (float)depth;
+        const int mask = style_mask(shape_);
+        ask_kind = (float)kinds; ask_depth = (float)depth;
         const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float got[4];
         rule_ask(*this, rule_, shape_, mask, 4, true, &around.l, none, got);
@@ -284,167 +907,41 @@ struct Style {
         out = {fmaxf(got[0], 0.0f), fmaxf(got[1], 0.0f), fmaxf(got[2], 0.0f), fmaxf(got[3], 0.0f)};
         return true;
     }
-    // An item laid at `p` under a margin: the fill that holds it, drawn before or after it, is a
-    // container (RetainedCapture::cascade finds it as the run ends). `scrolled` is how far the
-    // view's layout is scrolled (RetainedCapture::rescroll): the room of a child is laid out that
-    // much further than the body paints its fills. What the body lays out itself is where it is drawn.
-    std::vector<ImVec2> laid;
-    ImVec2 scrolled = ImVec2(0.0f, 0.0f);
-    void item(const ImVec2& p) {
-        if (gap_on) laid.push_back(style_child() ? ImVec2(p.x - scrolled.x, p.y - scrolled.y) : p);
-    }
-
-    // The rules of what is drawn from here on, each with its shape.
-    void told(void* rule_, int rule_shape_, void* round_, int round_shape_) {
-        rule = rule_; rule_shape = rule_shape_; rule_mask = style_mask(rule_shape_);
-        round = round_; round_shape = round_shape_; round_mask = style_mask(round_shape_);
-    }
-    void begin(void* rule_, int rule_shape_, void* round_, int round_shape_, const Level& ground) {
-        told(rule_, rule_shape_, round_, round_shape_);
-        levels.clear();
-        levels.push_back(ground);
-        levels[0].edge = Sides{0, 0, 0, 0};
-        levels[0].on = levels[0].kind = levels[0].holds = 0;
-        gap_on = cascades = false;
-        laid.clear();
-        gaps.clear();
-        busy = false;
-        for (auto& s : seen) s.under = -1;
-    }
-    // The last fill drawn that holds the point, or the rectangle. 0: none, the view's own ground.
-    int under(const ImVec2& p) const {
-        for (int i = (int)levels.size() - 1; i > 0; --i) {
-            const Level& l = levels[i];
-            if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x <= l.max.x + STYLE_EDGE && p.y <= l.max.y + STYLE_EDGE)
-                return i;
-        }
-        return 0;
-    }
-    int under(const ImVec2& a, const ImVec2& c) const {
-        for (int i = (int)levels.size() - 1; i > 0; --i) {
-            const Level& l = levels[i];
-            if (a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && c.x <= l.max.x + STYLE_EDGE && c.y <= l.max.y + STYLE_EDGE)
-                return i;
-        }
-        return 0;
-    }
-    // A new level over the one that holds it: its colour and its corners are the rules'.
-    const Level& add(const ImVec2& a, const ImVec2& c, Tone written, Radii corners) {
-        const int on = under(a, c);
-        const Level below = levels[on];
-        Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
-        Tone styled = written;      // no rule of colours (a margin alone): as written
-        if (rule) {
-            rule_ask(*this, rule, rule_shape, rule_mask, 3, false, &below.styled.r, &offset.r, &styled.r);
-            styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b)};
-        }
-        // A rule that leaves the colour where it was written leaves it exactly there: what is
-        // drawn on such a fill is not moved at all (mark).
-        if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
-            styled = written;
-        Radii rounded = corners;
-        if (round) {
-            Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
-                          corners.br - below.corners.br, corners.bl - below.corners.bl};
-            rule_ask(*this, round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl);
-            rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
-                       fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
-        }
-        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked};
-        if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
-            level.kind = 0;
-        else if (gap_on && style_own()) {
-            level.kind = 1;
-            if (gap || !gap_fixed.none()) {
-                gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
-                cascades = true;
-            }
-        }
-        levels.push_back(level);
-        return levels.back();
-    }
-    // A thin fill of the view's (imgui_draw.cpp: under STYLE_LEAST) under a margin rule that names
-    // `kind`: a level of the margin only, coloured and cornered as a mark on the fill under it.
-    void line(const ImVec2& a, const ImVec2& c) {
-        if (!gap_on || !gap || !style_own() || !(style_mask(gap_shape) & 1 << STYLE_kind)) return;
-        if (c.x - a.x >= STYLE_LEAST && c.y - a.y >= STYLE_LEAST) return;      // a translucent fill: a mark
-        const int on = under(a, c);
-        Level level = levels[on];
-        level.min = a; level.max = c; level.on = on; level.kind = 3; level.holds = 0;
-        gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
-        levels.push_back(level);
-        cascades = true;
-    }
-    // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
-    ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
-        const Level& level = add(a, c, unpack_tone(col), corners);
-        corners = level.rounded;
-        return rule ? pack_tone(level.styled, col) : col;
-    }
-    // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
-    // of the level under it moved.
-    Radii turned(const ImVec2& a, const ImVec2& c, Radii corners) const {
-        if (!round) return corners;
-        const Level& l = levels[under(a, c)];
-        return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
-                fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
-    }
-    // The rule of outline widths from here on (borrowed), a fixed width when it is null, or none.
-    void outlines(void* rule_, int shape_, float width, bool on) {
-        outline = rule_; outline_shape = shape_; outline_mask = style_mask(shape_); outline_width = width; outlining = on;
-    }
-    // The width an outline of the rectangle a..c written `written` pixels wide is drawn: what the
-    // outline rule makes of the outline of the fill it is drawn on (`parent`, as drawn) and of its
-    // own offset from that one as written (`delta`). One that hugs that fill is the fill's own, and
-    // what is drawn inside the fill measures from it; any other holds nothing.
-    float outlined(const ImVec2& a, const ImVec2& c, float written) {
-        Level& l = levels[under(a, c)];
-        float width = written;
-        if (outlining) {
-            width = outline_width;
-            if (outline) {
-                const float delta = written - l.stroke;
-                rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width);
-                width = style_or(width, written);
-            }
-            width = fmaxf(width, 0.0f);
-        }
-        if (hugs(l, a, c)) { l.stroke = written; l.stroked = width; }
-        return width;
-    }
-    // The bounds a..c are the rectangle of `l`, within STYLE_HUG. The ground and the view's own
-    // backgrounds (kind 0: its tint, a fill that covers it) are the view's rectangle, `whole`,
-    // whose bottom is not known when its height wraps. Lever: which outline is a fill's own.
-    bool hugs(const Level& l, const ImVec2& a, const ImVec2& c) const {
-        const bool view = l.kind == 0;
-        const ImVec2 lo = view ? ImVec2(0.0f, 0.0f) : l.min, hi = view ? whole : l.max;
-        return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
-               && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
-    }
-    // A colour drawn at `p`: moved by what the level under it moved.
-    ImU32 mark(const ImVec2& p, ImU32 col) {
-        int at = under(p);
-        const Level& l = levels[at];
-        if (l.written == l.styled) return col;
-        Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)at) & 15];
-        if (s.col == col && s.under == at) return s.styled;
-        Tone t = unpack_tone(col);
-        t = {t.r + l.styled.r - l.written.r, t.g + l.styled.g - l.written.g, t.b + l.styled.b - l.written.b};
-        s.col = col; s.under = at; s.styled = pack_tone(t, col);
-        return s.styled;
-    }
-    // What a second run would have to repeat for the views inside to sit where they sit.
-    size_t shape() const {
-        size_t h = 1469598103934665603ull;
-        static_assert(sizeof(Level) % sizeof(ImU32) == 0, "a level is hashed a word at a time");
-        for (const Level& l : levels) {
-            ImU32 words[sizeof(Level) / sizeof(ImU32)];
-            memcpy(words, &l, sizeof words);
-            for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
-        }
-        return h;
-    }
 };
+
+// Who pushes, for the length of a call (Style::source): the binding's push wrappers (CALLER),
+// RetainedCapture (VIEW), Begin and End (WINDOW).
+struct StyleSource {
+    Style* style; unsigned char was;
+    StyleSource(Style* s, unsigned char source) : style(s), was(s ? s->source : 0) { if (s) s->source = source; }
+    ~StyleSource() { if (style) style->source = was; }
+};
+// The Style of the view that is drawing, or null: nothing is styled. Every hook reads it from the
+// draw list's shared data, one load.
+inline Style*& style_top() { return GImGui->DrawListSharedData.Levels; }
+// The binding's side (core.pyx): its push wrappers are the code's own pushes (`source` CALLER),
+// and a style block is a push of kind `style` giving `given` (a bit per STEP_*).
+inline unsigned char style_caller() {
+    Style* s = GImGui ? style_top() : nullptr;
+    if (!s) return 0xFF;
+    const unsigned char was = s->source;
+    s->source = SOURCE_CALLER;
+    return was;
+}
+// The hooks are off between the two (a child's image is no shape of the view that draws it).
+inline void* style_off() { if (!GImGui) return nullptr; Style* s = style_top(); style_top() = nullptr; return s; }
+inline void style_on(void* s) { if (GImGui) style_top() = static_cast<Style*>(s); }
+inline void style_source_back(unsigned char was) { if (was != 0xFF) if (Style* s = style_top()) s->source = was; }
+inline void style_block_open(unsigned short given) { if (GImGui) if (Style* s = style_top()) s->block(given); }
+inline void style_block_close() { if (GImGui) if (Style* s = style_top()) s->pop(Style::SIDE_STYLE); }
+inline void style_flags_set(int at, unsigned short mask) { if (at >= 0 && at < STEPS) style_flag_masks()[at] = mask; }
+inline int style_steps_count() { return STEPS; }
+inline const char* style_step_name(int at) {
+#define X(name) #name,
+    static const char* const names[] = {STYLE_STEPPED(X)};
+#undef X
+    return names[at];
+}
 
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]) {
     int at = 0;
@@ -457,7 +954,10 @@ inline void style_context(const Style& s, int mask, int count, float (*given)[4]
 
 // What the binding sets: who answers a rule, the host's curve, and a fresh start for the answers.
 inline void style_answers(StyleRule rule) { style_rule() = rule; }
-inline void style_curve_set(float range, float octaves) { style_curve().range = range; style_curve().octaves = octaves; }
+inline void style_curve_set(float range, float octaves) {
+    style_curve().range = range; style_curve().octaves = octaves;
+    for (int i = 0; i < MARK_MEMO; ++i) mark_memo()[i].used = false;     // HDR colours unpack by the curve
+}
 inline void style_forget() { rule_answers().clear(); rule_asked().clear(); }
 // Drop what one rule answered: the host freed it, and its address may be the next rule's.
 inline void style_forget_rule(void* rule) {
@@ -490,11 +990,6 @@ inline bool style_recheck(void* rule, int shape, int frame) {
     return changed;
 }
 
-// The Style of the view that is drawing, or null: nothing is styled.
-inline Style*& style_top() {
-    static thread_local Style* value = nullptr;
-    return value;
-}
 
 // --- Fonts ---------------------------------------------------------------------------------------
 // Sizes are authored points (a font baked for 18 is 18 at any UI scale), weights 100 to 900.
@@ -673,18 +1168,16 @@ struct FontRun {
         ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : current;
     }
-    // The code pushes `font` (ImGui::PushFont): the font to push in its place. It keeps its place,
-    // its offset in size and weight from the font around it, and its family: the family around
-    // it when the code wrote the same typeface as around it, else the one it wrote (a code font
-    // under a serif). A family rule is asked for each, with what was written as `delta`.
-    ImFont* push(ImFont* font) {
-        const FontLevel top = levels.back();
+    // The code pushes `font` (ImGui::PushFont) over `top`: the font it is drawn at. It keeps its
+    // place, its offset in size and weight from the font around it, and its family: the family
+    // around it when the code wrote the same typeface as around it, else the one it wrote (a code
+    // font under a serif). A family rule is asked for each, with what was written as `delta`. A
+    // font that is not the host's is as written (family -1), and what is pushed over it sees the
+    // font under it.
+    FontLevel pushing(const FontLevel& top, ImFont* font) {
         auto known = font_faces().find(font);
-        if (known == font_faces().end()) {
-            // Not a font of the host's: as written, and what is pushed over it sees the font under it.
-            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted, top.faced, top.place});
-            return font;
-        }
+        if (known == font_faces().end())
+            return FontLevel{-1, top.size, top.weight, top.sized, top.weighted, top.faced, top.place};
         const Face& face = known->second;
         const bool around = top.size > 0.0f;
         FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f, face.family, top.place};
@@ -694,13 +1187,151 @@ struct FontRun {
         level.faced = family(by.faces.rule && around && top.faced >= 0
                              ? value(by.faces, (float)top.faced, (float)face.family, (float)face.family, false, -1.0f, FONT_FAMILIES) : -1.0f,
                              kept, face.family);
-        levels.push_back(level);
-        if (level.sized == face.size && level.weighted == face.weight && level.faced == face.family) return font;
+        return level;
+    }
+    // The font a level written in `font` is drawn at: the styled one, `font` while that is not
+    // baked or where it is as written.
+    static ImFont* drawn_at(const FontLevel& level, ImFont* font) {
+        if (level.family < 0 || (level.sized == level.size && level.weighted == level.weight && level.faced == level.family)) return font;
         ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : font;
     }
+    // Outside any view (FontLoose): the font to push in place of `font`.
+    ImFont* push(ImFont* font) {
+        const FontLevel level = pushing(levels.back(), font);
+        levels.push_back(level);
+        return drawn_at(level, font);
+    }
     void pop() { if ((int)levels.size() > floor) levels.pop_back(); }
+
+    // --- A view's styled run (Style::font_of): every font it draws at, by number. levels[k] is
+    // written in written[k] (what ImGui has, and every measure) and drawn at drawn[k]; [0] is the
+    // font around the view.
+    std::vector<ImFont*> written, drawn;
+    void start(const FontRules& by_, const FontLevel& around, ImFont* font, Style* context_) {
+        by = by_; context = context_; floor = 1;
+        levels.clear(); written.clear(); drawn.clear();
+        add(around, font);
+    }
+    int add(const FontLevel& level, ImFont* font) {
+        levels.push_back(level);
+        written.push_back(font);
+        drawn.push_back(drawn_at(level, font));
+        return (int)levels.size() - 1;
+    }
+    // A level steps (`which`: FONT_SIZE and the others) over the font `base`: its number, `base`
+    // itself where nothing changes.
+    int step(int base, int which, float placed) {
+        const FontLevel level = entered(by, levels[base], which, placed);
+        if (memcmp(&level, &levels[base], sizeof level) == 0) return base;
+        return add(level, written[base]);
+    }
+    // The code pushes `font` over `base`.
+    int pushed(int base, ImFont* font) { return add(pushing(levels[base], font), font); }
 };
+
+// --- The fonts of a level (Style), now that FontRun is whole --------------------------------------
+// Its font: the one in force where it opened (a code push in the level around it, else that
+// level's), stepped for the font properties whose flags its kinds hit (StyleFlags).
+inline int Style::font_of(int i) {
+    if (levels[i].font >= 0) return levels[i].font;
+    const int base = levels[i].font_from >= 0 ? levels[i].font_from : font_of(levels[i].on);
+    const Level& l = levels[i];
+    int which = 0;
+    if (steps(l, STEP_font)) which |= FONT_SIZE;
+    if (steps(l, STEP_weight)) which |= FONT_WEIGHT;
+    if (steps(l, STEP_face)) which |= FONT_FACE;
+    if (steps(l, STEP_level)) which |= FONT_PLACE | FONT_STEPS;
+    if (l.placed) which |= FONT_PLACED;
+    const float place = l.place;
+    const int font = which ? fonts->step(base, which, place) : base;
+    levels[i].font = font;
+    return font;
+}
+// The font text is drawn at now: the code's last push while it is open where it was pushed or
+// around the level drawn on, else the level's.
+inline int Style::font_now() {
+    if (code_fonts.empty()) return font_of(at);
+    const CodeFont& top = code_fonts.back();
+    if (top.level == at) return top.font;
+    for (int x = at; x > 0; x = levels[x].on)
+        if (levels[x].on == top.level) return font_of(at);      // a level opened inside it: its font steps from the push
+    return top.font;
+}
+inline void Style::font_push(ImFont* font) {
+    if (!fonts) return;
+    const int base = font_now();
+    code_fonts.push_back(CodeFont{at, fonts->pushed(base, font)});
+}
+inline void Style::font_pop() { if (!code_fonts.empty()) code_fonts.pop_back(); }
+// A text run (ImDrawList::AddText), written in `font` at `size`: drawn at the font in force
+// (font_now), and kept when it is on the view's own list. False: drawn as written by the caller
+// (written in another font than ImGui has here, or on another list at the font it was written in).
+inline bool Style::text(ImDrawList* drawing, const ImFont* font, float size, const ImVec2& pos, ImU32 col,
+                        const char* begin, const char* end, float wrap, const ImVec4* fine) {
+    const int f = font_now();
+    if (fonts->written[f] != font) return false;
+    ImFont* styled = fonts->drawn[f];
+    const bool own = drawing == list;
+    if (styled == font && !own) return false;
+    const float at_size = styled == font ? size : size * styled->FontSize / font->FontSize;
+    ImVec4 clip = drawing->_CmdHeader.ClipRect;
+    if (fine) {
+        clip.x = ImMax(clip.x, fine->x); clip.y = ImMax(clip.y, fine->y);
+        clip.z = ImMin(clip.z, fine->z); clip.w = ImMin(clip.w, fine->w);
+    }
+    const int first = drawing->VtxBuffer.Size;
+    const bool texture = styled->ContainerAtlas->TexID != drawing->_CmdHeader.TextureId;
+    if (texture) drawing->PushTextureID(styled->ContainerAtlas->TexID);
+    styled->RenderText(drawing, at_size, pos, col, clip, begin, end, wrap, fine != nullptr);
+    if (texture) drawing->PopTextureID();
+    if (!own) return true;
+    TextRun run;
+    run.first = first; run.last = drawing->VtxBuffer.Size; run.level = at; run.font = f;
+    run.text = (int)letters.size(); run.length = (int)(end - begin);
+    run.pos = pos; run.size = size; run.wrap = wrap; run.face = font; run.clip = clip; run.fine = fine != nullptr;
+    run.own = code_fonts.empty() || f == font_of(at);
+    run.written = font->CalcTextSizeA(size, FLT_MAX, wrap, begin, end);
+    run.drawn = styled == font ? run.written : styled->CalcTextSizeA(at_size, FLT_MAX, wrap, begin, end);
+    // The item it is the text of: the last one laid out, when it is in its rectangle.
+    run.item = -1;
+    if (!items.empty()) {
+        const Item& it = items.back();
+        if (it.vertex <= first && pos.x >= it.min.x - STYLE_EDGE && pos.y >= it.min.y - STYLE_EDGE
+            && pos.x <= it.max.x + STYLE_EDGE && pos.y <= it.max.y + STYLE_EDGE)
+            run.item = (int)items.size() - 1;
+    }
+    letters.insert(letters.end(), begin, end);
+    texts.push_back(run);
+    return true;
+}
+// A split moved what was drawn on `from` between the vertices `first` and `last` to `to`: a run
+// there whose font is another one now is drawn again in place. One whose glyphs come out other
+// (clipped otherwise) is the next run's (`moved`).
+inline void Style::refont_split(int from, int to, int first, int last) {
+    if (last < 0) last = vertices();
+    static thread_local ImDrawList* scratch = nullptr;
+    for (TextRun& run : texts) {
+        if (run.level != from || run.first < first || run.first >= last) continue;
+        run.level = to;
+        if (!run.own) continue;
+        const int f = font_of(to);
+        if (f == run.font) continue;
+        ImFont* styled = fonts->drawn[f];
+        const float at_size = run.size * styled->FontSize / run.face->FontSize;
+        if (!scratch) scratch = IM_NEW(ImDrawList)(list->_Data);
+        scratch->_ResetForNewFrame();
+        scratch->PushClipRect(ImVec2(run.clip.x, run.clip.y), ImVec2(run.clip.z, run.clip.w));
+        scratch->PushTextureID(styled->ContainerAtlas->TexID);
+        const char* begin = letters.data() + run.text;
+        styled->RenderText(scratch, at_size, run.pos, 0xFFFFFFFFu, run.clip, begin, begin + run.length, run.wrap, run.fine);
+        if (scratch->VtxBuffer.Size != run.last - run.first) { moved = true; continue; }
+        ImDrawVert* to_ = list->VtxBuffer.Data + run.first;
+        for (int k = 0; k < scratch->VtxBuffer.Size; ++k) { to_[k].pos = scratch->VtxBuffer[k].pos; to_[k].uv = scratch->VtxBuffer[k].uv; }
+        run.font = f;
+        run.drawn = styled->CalcTextSizeA(at_size, FLT_MAX, run.wrap, begin, begin + run.length);
+    }
+}
 // The FontRun of the view that is drawing, or null: fonts are pushed as written.
 inline FontRun*& font_top() {
     static thread_local FontRun* value = nullptr;
@@ -759,6 +1390,57 @@ inline bool font_of(unsigned token, FontLevel& level) {
     const FontTokens& tokens = font_tokens();
     if (token >= FONT_UNTOLD || token < tokens.first || token - tokens.first >= tokens.levels.size()) return false;
     level = tokens.levels[token - tokens.first];
+    return true;
+}
+// What a view called here begins on, by one number (style_level): the font in force (font_token)
+// and the level of the run it is called in, resolved. A host keeps the number per call and runs
+// the view again when it is another one; a run of the view alone begins on the level it names
+// (RetainedCapture::around).
+struct Ground {
+    Tone written, styled;
+    Radii corners, rounded;
+    float stroke, stroked;
+    unsigned font;              // its font_token
+    int styled_run;             // 1: called in a styled run, the rest is its level; 0: no level
+};
+struct GroundHash {
+    size_t operator()(const Ground& k) const {
+        ImU32 words[sizeof(Ground) / 4];
+        memcpy(words, &k, sizeof words);
+        size_t h = 1469598103934665603ull;
+        for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        return h ^ h >> 29;
+    }
+};
+struct GroundSame {
+    bool operator()(const Ground& a, const Ground& b) const { return memcmp(&a, &b, sizeof a) == 0; }
+};
+struct GroundTokens {
+    std::unordered_map<Ground, unsigned, GroundHash, GroundSame> known;
+    std::vector<Ground> grounds;        // grounds[token - first]
+    unsigned first = 1;                 // no number is given twice
+};
+inline GroundTokens& ground_tokens() { static GroundTokens value; return value; }
+// Lever: how many are kept by number. Past it all go, as with FONT_TOKENS.
+const size_t GROUND_TOKENS = 4096;
+inline unsigned ground_token(const Ground& ground) {
+    GroundTokens& tokens = ground_tokens();
+    auto found = tokens.known.find(ground);
+    if (found != tokens.known.end()) return found->second;
+    if (tokens.grounds.size() >= GROUND_TOKENS) {
+        tokens.first += (unsigned)tokens.grounds.size();
+        tokens.known.clear();
+        tokens.grounds.clear();
+    }
+    const unsigned token = tokens.first + (unsigned)tokens.grounds.size();
+    tokens.grounds.push_back(ground);
+    tokens.known.emplace(ground, token);
+    return token;
+}
+inline bool ground_of(unsigned token, Ground& ground) {
+    const GroundTokens& tokens = ground_tokens();
+    if (token < tokens.first || token - tokens.first >= tokens.grounds.size()) return false;
+    ground = tokens.grounds[token - tokens.first];
     return true;
 }
 }

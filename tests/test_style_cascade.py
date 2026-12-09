@@ -7,6 +7,13 @@ import pytest
 import meltygui_imgui as imgui
 
 FOUR = (4.0, 4.0, 4.0, 4.0)
+KINDS = imgui.style_level_kinds()
+PROPERTIES = ('background', 'radius', 'outline', 'margin', 'font', 'weight', 'face', 'level')
+
+
+def flags(**given):
+    """Where each property steps (style_flags): a tuple of kind names, every kind when not given."""
+    imgui.style_flags(*(sum(1 << KINDS.index(kind) for kind in given.get(name, KINDS)) for name in PROPERTIES))
 GREY, DARK = (0.3, 0.3, 0.3), (0.1, 0.1, 0.1)
 WIDE, TALL = 200.0, 100.0
 
@@ -20,6 +27,7 @@ def frame():
     io.fonts.get_tex_data_as_rgba32()
     imgui.set_style_curve(64.0, 16.0)
     imgui.forget_styles()
+    flags()
     imgui.new_frame()
     imgui.begin('host')
     held = []
@@ -28,6 +36,7 @@ def frame():
     finally:
         for capture in held:
             capture.close()
+        flags()
         imgui.end()
         imgui.render()
         imgui.destroy_context(context)
@@ -49,18 +58,22 @@ def box(capture, first, last):
     return (min(x for x, _ in spots), min(y for _, y in spots), max(x for x, _ in spots), max(y for _, y in spots))
 
 
-def boxes():
-    """A background, a box in it with a line of text and an outline, and a box under that one."""
+def boxes(extra=None):
+    """A background, a box in it with a line of text, an outline and what `extra` draws on it, and
+    a box under that one."""
     draw = imgui.get_window_draw_list()
     marks = [draw.vtx_buffer_size]
+    drawn = extra or (lambda: None)
     for shape in (lambda: draw.add_rect_filled(0, 0, WIDE, TALL, DARK),
                   lambda: draw.add_rect_filled(10, 20, WIDE, 60, GREY),
                   lambda: draw.add_text(16, 24, 0xFFFFFFFF, 'key'),
                   lambda: draw.add_rect(10, 20, WIDE, 60, 0xFFFFFFFF),
+                  drawn,
                   lambda: draw.add_rect_filled(10, 60, WIDE, 80, GREY),
                   lambda: draw.add_rect_filled(20, 90, 30, 96, 0x40FFFFFF)):
         shape()
-        marks.append(draw.vtx_buffer_size)
+        if shape is not drawn:      # what `extra` drew is no shape of its own here
+            marks.append(draw.vtx_buffer_size)
     for top in (40, 64):            # an item on each box: a fill that holds one is a container
         imgui.set_cursor_screen_pos((16, top))
         imgui.dummy(10, 10)
@@ -147,13 +160,15 @@ def test_a_view_called_on_a_fill_moves_with_it(frame):
     capture.remargin(FOUR)
 
     def body():
-        boxes()
-        draw = imgui.get_window_draw_list()
-        first = draw.vtx_buffer_size
-        draw.push_clip_rect(150, 30, 210, 50, True)
-        draw.add_image(7, (150, 30), (210, 50))
-        draw.pop_clip_rect()
-        return first
+        first = []
+
+        def image():        # on the box: a child's image and its clip are no level (add_child_image)
+            draw = imgui.get_window_draw_list()
+            first.append(draw.vtx_buffer_size)
+            draw.add_child_image(7, 150, 30, 210, 50, 150, 30, 210, 50)
+
+        boxes(image)
+        return first[0]
 
     first = run(capture, body)
     assert box(capture, first, first + 4) == (154, 34, 214, 54)
@@ -209,18 +224,23 @@ def test_a_rule_is_asked_for_each_fill_with_the_margin_of_the_fill_under_it(fram
     assert box(capture, first + 4, first + 8) == (10, 40, WIDE - 10, 70)
 
 
-def test_a_fill_that_holds_no_item_is_a_mark(frame):
+def test_a_fill_on_a_box_moves_with_it_and_takes_its_own_margin(frame):
     capture = frame('mark')
-    capture.remargin(FOUR)
+    capture.remargin(FOUR, True)        # the knob's margins make the boxes taller than the view
 
     def body():
-        marks = boxes()
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(100, 30, 120, 40, DARK)        # a knob on the first box
-        return marks[-1]
+        first = []
+
+        def knob():
+            draw = imgui.get_window_draw_list()
+            first.append(draw.vtx_buffer_size)
+            draw.add_rect_filled(100, 30, 120, 40, DARK)    # a knob on the first box: a level in it
+
+        boxes(knob)
+        return first[0]
 
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (104, 34, 124, 44)     # moved with the box, as large as written
+    assert box(capture, first, first + 4) == (108, 38, 120, 48)     # the box's 4 and its own
 
 
 def test_the_frames_imgui_draws_are_no_containers(frame):
@@ -245,23 +265,6 @@ def test_a_fill_drawn_over_an_item_holds_it(frame):
 
     first = run(capture, body)
     assert box(capture, first, first + 4) == (14, 24, WIDE - 4, 64)
-
-
-def test_an_item_under_a_fill_is_not_on_it(frame):
-    capture = frame('under')
-    capture.remargin(FOUR)
-
-    def body():
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
-        first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 20, WIDE, 60, GREY)
-        imgui.set_cursor_screen_pos((16, 60))       # where the box ends: the row under it
-        imgui.dummy(10, 10)
-        return first
-
-    first = run(capture, body)
-    assert box(capture, first, first + 4) == (10, 20, WIDE, 60) and not capture.cascaded
 
 
 def test_an_outline_keeps_to_its_fill_between_pixels(frame):
@@ -312,36 +315,10 @@ def test_a_view_that_scrolls_has_room(frame):
 
 
 
-def test_a_view_that_scrolls_holds_its_children_where_they_are_drawn(frame):
-    """The host lays a scrolling view's children out in the layout that scrolls (child_dummy), and
-    the body paints where things are drawn: the capture is told how far apart those are (rescroll)."""
-    capture = frame('scrolled')
-    capture.remargin(FOUR, True)
-
-    def body():
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
-        first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 20, WIDE, 60, GREY)        # a box, painted where it is drawn
-        imgui.set_cursor_screen_pos((16, 340))              # a child on it, in a layout scrolled by 300
-        imgui.child_dummy(10, 10)
-        return first
-
-    first = run(capture, body)
-    assert box(capture, first, first + 4) == (10, 20, WIDE, 60) and not capture.cascaded    # not told: the child is on nothing
-    capture.rescroll(0, 300)
-    first = run(capture, body)
-    assert capture.cascaded and box(capture, first, first + 4) == (14, 24, WIDE - 4, 64)
-    capture.rescroll(0, 0)
-    first = run(capture, body)
-    assert not capture.cascaded
-
-
 def test_what_a_view_that_scrolls_lays_out_itself_is_on_the_fill_it_is_drawn_on(frame):
     """Only the room of a child is laid out where it scrolls: a widget of the body is where it is drawn."""
     capture = frame('own')
     capture.remargin(FOUR, True)
-    capture.rescroll(0, 300)
 
     def body():
         draw = imgui.get_window_draw_list()
@@ -494,13 +471,16 @@ def test_a_point_beside_two_close_boxes_is_found_again(frame):
 def test_a_clip_moves_with_what_is_drawn_in_it(frame):
     capture = frame('clipped')
     capture.remargin(FOUR)
+    flags(margin=tuple(kind for kind in KINDS if kind != 'clip'))     # a clip takes no margin of its own
 
     def body():
-        boxes()
-        draw = imgui.get_window_draw_list()
-        draw.push_clip_rect(0, 24, 90, 50, True)        # a row's label: the clip begins left of the box the text is on
-        draw.add_text(16, 26, 0xFFFFFFFF, 'label')
-        draw.pop_clip_rect()
+        def label():        # a row's label: the clip begins left of the box the text is on
+            draw = imgui.get_window_draw_list()
+            draw.push_clip_rect(0, 24, 90, 50, True)
+            draw.add_text(16, 26, 0xFFFFFFFF, 'label')
+            draw.pop_clip_rect()
+
+        boxes(label)
 
     run(capture, body)
     clip = [command.clip_rect for command in capture.draw_list.commands if command.clip_rect[2] < WIDE][0]
@@ -518,8 +498,9 @@ def test_a_point_on_the_edge_of_a_box_is_found_again(frame):
     assert capture.unmap(54, 23.5) == (50, 19.5)
 
 
-# Which elements take a margin is the rule's to say: it names `kind` ('view', 'box', 'rect',
-# 'line') and `depth`, and answers None for one that is no element of the margin.
+# Which elements take a margin is the rule's to say: it names `kind`, the kinds of the level it is
+# asked for as a frozenset (style_level_kinds), and `depth`, and answers None for one that is no
+# element of the margin. The flags say which kinds it is asked for at all (style_flags).
 def test_a_rule_is_told_the_kind_of_what_it_is_asked_for(frame):
     capture = frame('kinds')
     seen = set()
@@ -530,7 +511,7 @@ def test_a_rule_is_told_the_kind_of_what_it_is_asked_for(frame):
 
     capture.remargin(rule)
     run(capture, knob(None)[0])
-    assert seen == {'view', 'box', 'rect'}
+    assert seen == {frozenset({'view'}), frozenset({'background'}), frozenset({'id', 'background'})}
 
 
 def test_a_rule_that_draws_while_it_is_asked_leaves_the_box_its_margin(frame):
@@ -538,12 +519,12 @@ def test_a_rule_that_draws_while_it_is_asked_leaves_the_box_its_margin(frame):
     drew = []
 
     def rule(kind):
-        if kind == 'box' and not drew:                  # asked as the run ends (cascade)
+        if 'background' in kind and not drew:           # asked as the run ends (cascade)
             drew.append(kind)
             draw = imgui.get_window_draw_list()
             for at in range(8):                         # each fill a level more: the run's levels are moved in memory
                 draw.add_rect_filled(300 + at * 12, 300, 310 + at * 12, 310, GREY)
-        return 10.0 if kind == 'box' else 4.0
+        return 10.0 if 'background' in kind else 4.0
 
     capture.remargin(rule, True)
 
@@ -562,7 +543,7 @@ def test_a_rule_that_draws_while_it_is_asked_leaves_the_box_its_margin(frame):
 
 def test_a_fill_that_holds_nothing_takes_the_margin_a_rule_gives_it(frame):
     capture = frame('rect')
-    capture.remargin(lambda kind: 4.0 if kind == 'rect' else None)
+    capture.remargin(lambda kind: 4.0 if kind == {'background'} else None)
 
     def body():
         draw = imgui.get_window_draw_list()
@@ -578,12 +559,21 @@ def test_a_fill_that_holds_nothing_takes_the_margin_a_rule_gives_it(frame):
 
 
 def knob(answer):
-    """A view of margin 3 with a box (`answer` is the rule's for it) and a knob on that: the knob's bounds."""
+    """A view of margin 3 with a box (`answer` is the rule's for it) and a knob in an ID on that:
+    the knob's first vertex."""
     def body():
-        marks = boxes()
-        imgui.get_window_draw_list().add_rect_filled(100, 30, 120, 40, DARK)
-        return marks[-1]
-    return body, lambda parent, kind: 3.0 if kind == 'view' else answer if kind == 'box' else parent + 1.0
+        first = []
+
+        def knob():
+            draw = imgui.get_window_draw_list()
+            imgui.push_id('knob')
+            first.append(draw.vtx_buffer_size)
+            draw.add_rect_filled(100, 30, 120, 40, DARK)
+            imgui.pop_id()
+
+        boxes(knob)
+        return first[0]
+    return body, lambda parent, kind: 3.0 if kind == {'view'} else answer if kind == {'background'} else parent + 1.0
 
 
 def test_none_is_no_element_and_what_is_on_it_sees_the_margin_around(frame):
@@ -619,7 +609,7 @@ def test_an_answer_that_is_no_number_is_none(frame, endless):
 
 def test_a_rule_is_told_how_many_margins_are_around(frame):
     capture = frame('depth')
-    capture.remargin(lambda kind, depth: 6.0 if kind == 'box' and depth < 1 else None)
+    capture.remargin(lambda kind, depth: 6.0 if 'background' in kind and depth < 1 else None)
 
     def body():
         draw = imgui.get_window_draw_list()
@@ -636,13 +626,13 @@ def test_a_rule_is_told_how_many_margins_are_around(frame):
     assert box(capture, first + 4, first + 8) == (6, 36, WIDE - 6, 66)     # on the box, with no margin of its own: it ends where the box ends
 
 
-def test_a_thin_fill_is_a_line(frame):
+def test_a_thin_fill_is_a_mark(frame):
     capture = frame('line')
     seen = set()
 
     def rule(kind):
         seen.add(kind)
-        return 4.0 if kind == 'line' else None
+        return 4.0 if 'background' in kind else None
 
     capture.remargin(rule)
 
@@ -655,9 +645,9 @@ def test_a_thin_fill_is_a_line(frame):
         return first
 
     first = run(capture, body)
-    assert 'line' in seen
-    assert box(capture, first, first + 4) == (14, 24, 186, 26)
-    assert box(capture, first + 4, first + 8) == (10, 38, 190, 58)     # under the line's margins
+    assert seen == {frozenset({'view'}), frozenset({'background'})}
+    assert box(capture, first, first + 4) == (10, 20, 190, 22)         # thinner than STYLE_LEAST: a mark on the view
+    assert box(capture, first + 4, first + 8) == (14, 34, 186, 54)
 
 
 def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
@@ -678,8 +668,9 @@ def test_a_pushed_rule_is_kept_until_the_run_has_asked_it(frame):
     capture = frame('pushed')
     capture.remargin(FOUR, True)
     capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
-    capture.margins(lambda kind: 4.0 if kind == 'rect' else None)       # nothing else holds it
+    capture.margins(lambda kind: 4.0 if kind == {'background'} else None)     # nothing else is asked for it
     draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, WIDE, TALL, DARK)        # the view's own box
     first = draw.vtx_buffer_size
     draw.add_rect_filled(20, 20, 120, 40, GREY)
     capture.margins(None)
@@ -709,7 +700,8 @@ def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
     kept = getrefcount(rule)
     capture.end_view(True)
     assert kept == held                                 # the run's fills borrowed it: it is not freed under them
-    assert asked == ['view'] * 4 + ['box'] * 4 and box(capture, first, first + 4) == (18, 28, 192, 68)
+    assert asked == [frozenset({'view'})] * 4 + [frozenset({'background'})] * 4
+    assert box(capture, first, first + 4) == (18, 28, 192, 68)
     run(capture, lambda: None)
     assert getrefcount(rule) == held - 1                # let go as the next run begins
 
@@ -718,8 +710,9 @@ def test_a_refused_begin_leaves_the_run_its_rules(frame):
     capture = frame('refused')
     capture.remargin(FOUR, True)
     capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
-    capture.margins(lambda kind: 4.0 if kind == 'rect' else None)
+    capture.margins(lambda kind: 4.0 if kind == {'background'} else None)
     draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
     first = draw.vtx_buffer_size
     draw.add_rect_filled(20, 20, 120, 40, GREY)
     capture.margins(None)
@@ -740,22 +733,22 @@ def test_what_is_on_a_box_ends_where_the_box_ends(frame):
         draw.add_rect_filled(0, 10, WIDE, 80, GREY)                 # a box
         draw.add_rect_filled(0, 30, WIDE, 32, 0xFFFFFFFF)           # a line across it
         draw.add_rect_filled(0, 40, WIDE, 60, 0x80FFFFFF)           # a see-through fill across it
-        draw.add_rect_filled(100, 62, 120, 72, DARK)                # a knob inside it: as written
+        draw.add_rect_filled(100, 62, 120, 72, DARK)                # a knob inside it: a level with its own margin
         imgui.set_cursor_screen_pos((20, 12))
         imgui.dummy(10, 10)
         return first
 
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (4, 14, WIDE - 4, 84)
+    assert box(capture, first, first + 4) == (4, 14, WIDE - 4, 92)         # 8 taller for the knob's margins
     assert box(capture, first + 4, first + 8) == (4, 34, WIDE - 4, 36)
     assert box(capture, first + 8, first + 12) == (4, 44, WIDE - 4, 64)
-    assert box(capture, first + 12, first + 16) == (104, 66, 124, 76)
+    assert box(capture, first + 12, first + 16) == (108, 70, 120, 80)
     assert capture.remap(0, 40, WIDE, 10) == (4.0, 44.0, WIDE - 8, 10)   # a view called on the fill is no wider
 
 
 def test_a_fill_on_a_fill_on_a_box_ends_where_the_box_ends(frame):
     capture = frame('deep')
-    capture.remargin(lambda kind, depth: 6.0 if kind == 'box' and depth < 1 else 0.0 if kind == 'box' else None, True)
+    capture.remargin(lambda kind, depth: 6.0 if 'background' in kind and depth < 1 else 0.0 if 'background' in kind else None, True)
 
     def body():
         draw = imgui.get_window_draw_list()
@@ -825,7 +818,7 @@ def test_boxes_beside_each_other_push_what_is_under_them_once(frame):
 def test_the_box_that_grows_most_pushes_what_is_under_a_row(frame):
     capture = frame('uneven')
     capture.remargin(FOUR, True)
-    left, right, inner, mark = run(capture, cards((0, 20, 96, 60), (104, 20, WIDE, 60), (10, 30, 90, 50)))
+    left, inner, right, mark = run(capture, cards((0, 20, 96, 60), (10, 30, 90, 50), (104, 20, WIDE, 60)))
     assert box(capture, inner, inner + 4) == (18, 38, 88, 58)           # a box on the left one
     assert box(capture, left, left + 4) == (4, 24, 92, 72)              # which is 8 taller for it
     assert box(capture, right, right + 4) == (108, 24, WIDE - 4, 64)    # the one beside it keeps its height

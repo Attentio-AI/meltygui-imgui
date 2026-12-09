@@ -5688,6 +5688,13 @@ bool ImGui::Begin(const char* name, bool* p_open, ImGuiWindowFlags flags)
     if (window_just_created)
         window = CreateNewWindow(name, flags);
 
+    // MeltyGUI: what Begin pushes is the window's (relative_style.h). End closes it; a popup, a
+    // tooltip and a menu open over the ground of the view that declares them.
+    meltygui::Style* levels = g.DrawListSharedData.Levels;
+    if (levels)
+        levels->window_begin(window, (flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_ChildMenu)) != 0);
+    meltygui::StyleSource begun(levels, meltygui::SOURCE_WINDOW);
+
     // Automatically disable manual moving/resizing when NoInputs is set
     if ((flags & ImGuiWindowFlags_NoInputs) == ImGuiWindowFlags_NoInputs)
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
@@ -6315,6 +6322,8 @@ void ImGui::End()
 {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
+    meltygui::Style* levels = g.DrawListSharedData.Levels;     // MeltyGUI: End closes what Begin opened (relative_style.h)
+    meltygui::StyleSource ended(levels, meltygui::SOURCE_WINDOW);
 
     // Error checking: verify that user hasn't called End() too many times!
     if (g.CurrentWindowStack.Size <= 1 && g.WithinFrameScopeWithImplicitWindow)
@@ -6343,6 +6352,8 @@ void ImGui::End()
         g.BeginPopupStack.pop_back();
     window->DC.StackSizesOnBegin.CompareWithCurrentState();
     SetCurrentWindow(g.CurrentWindowStack.empty() ? NULL : g.CurrentWindowStack.back());
+    if (levels)
+        levels->window_end(window);
 }
 
 void ImGui::BringWindowToFocusFront(ImGuiWindow* window)
@@ -6480,9 +6491,12 @@ void ImGui::PushFont(ImFont* font)
     ImGuiContext& g = *GImGui;
     if (!font)
         font = GetDefaultFont();
-    // MeltyGUI: under a font rule (relative_style.h: FontRun) the font is what the rule makes of the one around it.
+    // MeltyGUI: ImGui keeps the font as written. In a view's styled run the rule makes the font it
+    // draws with of it (relative_style.h: Style::font_push); outside any view a loose style pushes it.
     if (meltygui::FontRun* fonts = meltygui::font_top())
         font = fonts->push(font);
+    else if (meltygui::Style* levels = g.DrawListSharedData.Levels)
+        levels->font_push(font);
     SetCurrentFont(font);
     g.FontStack.push_back(font);
     g.CurrentWindow->DrawList->PushTextureID(font->ContainerAtlas->TexID);
@@ -6495,6 +6509,8 @@ void  ImGui::PopFont()
     g.FontStack.pop_back();
     if (meltygui::FontRun* fonts = meltygui::font_top())     // MeltyGUI: its level goes with it
         fonts->pop();
+    else if (meltygui::Style* levels = g.DrawListSharedData.Levels)
+        levels->font_pop();
     SetCurrentFont(g.FontStack.empty() ? GetDefaultFont() : g.FontStack.back());
 }
 
@@ -6974,6 +6990,7 @@ void ImGui::PushID(const char* str_id)
     ImGuiWindow* window = g.CurrentWindow;
     ImGuiID id = window->GetIDNoKeepAlive(str_id);
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels) levels->push(meltygui::Style::SIDE_ID, id);     // MeltyGUI: a push (relative_style.h)
 }
 
 void ImGui::PushID(const char* str_id_begin, const char* str_id_end)
@@ -6982,6 +6999,7 @@ void ImGui::PushID(const char* str_id_begin, const char* str_id_end)
     ImGuiWindow* window = g.CurrentWindow;
     ImGuiID id = window->GetIDNoKeepAlive(str_id_begin, str_id_end);
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels) levels->push(meltygui::Style::SIDE_ID, id);
 }
 
 void ImGui::PushID(const void* ptr_id)
@@ -6990,6 +7008,7 @@ void ImGui::PushID(const void* ptr_id)
     ImGuiWindow* window = g.CurrentWindow;
     ImGuiID id = window->GetIDNoKeepAlive(ptr_id);
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels) levels->push(meltygui::Style::SIDE_ID, id);
 }
 
 void ImGui::PushID(int int_id)
@@ -6998,6 +7017,7 @@ void ImGui::PushID(int int_id)
     ImGuiWindow* window = g.CurrentWindow;
     ImGuiID id = window->GetIDNoKeepAlive(int_id);
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels) levels->push(meltygui::Style::SIDE_ID, id);
 }
 
 // Push a given id value ignoring the ID stack as a seed.
@@ -7006,6 +7026,7 @@ void ImGui::PushOverrideID(ImGuiID id)
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
     window->IDStack.push_back(id);
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels) levels->push(meltygui::Style::SIDE_ID, id);
 }
 
 // Helper to avoid a common series of PushOverrideID -> GetID() -> PopID() call
@@ -7027,6 +7048,7 @@ void ImGui::PopID()
     ImGuiWindow* window = GImGui->CurrentWindow;
     IM_ASSERT(window->IDStack.Size > 1); // Too many PopID(), or could be popping in a wrong/different window?
     window->IDStack.pop_back();
+    if (meltygui::Style* levels = GImGui->DrawListSharedData.Levels) levels->pop(meltygui::Style::SIDE_ID);
 }
 
 ImGuiID ImGui::GetID(const char* str_id)
@@ -7349,9 +7371,9 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
 {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
-    // MeltyGUI: a fill that holds an item is a container of the margin (relative_style.h: Style::item).
-    if (meltygui::Style* style = meltygui::style_top())
-        style->item(bb.Min);
+    // MeltyGUI: an item is UI on the level it is laid on (relative_style.h: Style::item).
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels)
+        levels->item(bb.Min, bb.Max);
 
     if (id != 0)
     {
@@ -7431,6 +7453,9 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
     }
     window->DC.CurrLineSize = window->DC.PrevLineSize;
     window->DC.CurrLineTextBaseOffset = window->DC.PrevLineTextBaseOffset;
+    // MeltyGUI: the next item flows after the last one on its line, or is placed (relative_style.h: Style::items).
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels)
+        levels->flowing = offset_from_start_x == 0.0f;
 }
 
 ImVec2 ImGui::GetCursorScreenPos()
@@ -7694,6 +7719,8 @@ void ImGui::BeginGroup()
     window->DC.CurrLineSize = ImVec2(0.0f, 0.0f);
     if (g.LogEnabled)
         g.LogLinePosY = -FLT_MAX; // To enforce a carriage return
+    if (meltygui::Style* levels = g.DrawListSharedData.Levels)       // MeltyGUI: a push (relative_style.h)
+        levels->push(meltygui::Style::SIDE_GROUP, window->IDStack.back());
 }
 
 void ImGui::EndGroup()
@@ -7706,6 +7733,10 @@ void ImGui::EndGroup()
     IM_ASSERT(group_data.WindowID == window->ID); // EndGroup() in wrong window?
 
     ImRect group_bb(group_data.BackupCursorPos, ImMax(window->DC.CursorMaxPos, group_data.BackupCursorPos));
+    // MeltyGUI: the group's level ends, as large as what it held; its own item is no UI (relative_style.h).
+    meltygui::Style* levels = g.DrawListSharedData.Levels;
+    if (levels)
+        levels->pop(meltygui::Style::SIDE_GROUP, &group_bb.Min, &group_bb.Max);
 
     window->DC.CursorPos = group_data.BackupCursorPos;
     window->DC.CursorMaxPos = ImMax(group_data.BackupCursorMaxPos, window->DC.CursorMaxPos);
@@ -7723,8 +7754,12 @@ void ImGui::EndGroup()
     }
 
     window->DC.CurrLineTextBaseOffset = ImMax(window->DC.PrevLineTextBaseOffset, group_data.BackupCurrLineTextBaseOffset);      // FIXME: Incorrect, we should grab the base offset from the *first line* of the group but it is hard to obtain now.
+    if (levels)
+        levels->quiet = true;
     ItemSize(group_bb.GetSize());
     ItemAdd(group_bb, 0);
+    if (levels)
+        levels->quiet = false;
 
     // If the current ActiveId was declared within the boundary of our group, we copy it to LastItemId so IsItemActive(), IsItemDeactivated() etc. will be functional on the entire group.
     // It would be be neater if we replaced window.DC.LastItemId by e.g. 'bool LastItemIsActive', but would put a little more burden on individual widgets.

@@ -72,7 +72,7 @@ def test_fills_are_levels_and_marks_keep_their_offset(frame):
     assert grey(packed[8]) == pytest.approx(204, abs=1)        # 0.6 + 0.2
     assert grey(packed[12] | 0x7F000000) == pytest.approx(179, abs=1)      # 0.6 + 0.1
     assert packed[12] >> 24 == 0x80 | 64                       # its alpha as written
-    assert capture.moved
+    assert not capture.moved                                    # no split: nothing is left for the next run
 
 
 def test_text_keeps_its_offset_from_the_fill_under_it(frame):
@@ -201,7 +201,7 @@ def test_an_outline_keeps_the_shape_of_the_fill_under_it(frame):
     assert round_line > sharp_line                                         # the outline is rounded with its fill
 
 
-def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
+def test_a_view_sits_on_the_level_of_its_parent_at_its_call(frame):
     parent, child, popup = frame('parent'), frame('child'), frame('popup')
     for capture in (parent, child):
         capture.restyle(step)
@@ -215,28 +215,24 @@ def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
     popup.begin(50, 20, 10, 40)
     imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))    # where the parent sits: 0.3
     popup.end()
-    draw.add_rect_filled(5, 5, 100, 35, (0.2, 0.2, 0.2))       # a box drawn around the child after it: 0.4
+    draw.add_rect_filled(5, 5, 100, 35, (0.2, 0.2, 0.2))       # a box drawn around the child after it: no ground of its
     parent.end()
     assert grey(colours(child)[0]) == pytest.approx(102, abs=1)
     assert grey(colours(popup)[0]) == pytest.approx(77, abs=1)
-    # The parent has finished: the child sits on the box, and ran in this frame on another level.
-    assert parent.seat(child, 10, 10) == 2
-    assert parent.seat(child, 10, 10) == 0
-    assert parent.seat(popup, 10, 40) == 0
-    child.begin(50, 20, 10, 10)                                # its next run, alone, is styled on the box
+    child.begin(50, 20, 10, 10)                                # its next run, alone, sits where it sat
     imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))
     child.end()
-    assert grey(colours(child)[0]) == pytest.approx(128, abs=1)            # 0.5
+    assert grey(colours(child)[0]) == pytest.approx(102, abs=1)
 
 
-def test_a_run_with_the_same_fills_has_not_moved(frame):
+def test_a_run_that_splits_no_level_has_not_moved(frame):
     capture = frame('still')
     capture.restyle(step)
-    for moved in (True, False):
+    for _ in range(2):
         capture.begin(100, 40)
         imgui.get_window_draw_list().add_rect_filled(0, 0, 100, 40, (0.2, 0.2, 0.2))
         capture.end()
-        assert capture.moved is moved
+        assert capture.moved is False
 
 
 def test_a_rule_is_asked_once_and_what_it_raises_reaches_buffers(frame):
@@ -433,10 +429,11 @@ def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):
     capture.restyle(rule)
     capture.begin(100, 40)
     draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 100, 40, (0.4, 0.4, 0.4))    # the view's own box
     draw.add_rect_filled(0, 0, 40, 40, (0.2, 0.2, 0.2))
     draw.add_rect_filled(50, 0, 90, 40, (0.6, 0.6, 0.6))    # another delta on the same parent
     capture.end()
-    assert len(asked) == 1                                  # the colour, once
+    assert len(asked) == 2                                  # the view's, then once for both on it
 
 
 def test_the_same_code_and_other_defaults_is_another_signature(frame):
@@ -568,12 +565,12 @@ def test_an_outline_is_as_wide_as_its_rule_makes_the_outline_of_the_fill_it_is_o
     ring(10, 10, 190, 90)                                   # on the window: 0 + 2 + 1
     draw.add_rect_filled(20, 20, 90, 80, (0.2, 0.2, 0.2))
     ring(20, 20, 90, 80)                                    # inside that one: 3 + 0 + 1
-    ring(17, 17, 93, 83)                                    # a focus ring around it: hugs no fill, holds nothing
+    ring(17, 17, 93, 83)                                    # a focus ring around it: outside it, on the level around
     draw.add_rect_filled(100, 20, 180, 80, (0.2, 0.2, 0.2))
     ring(100, 20, 180, 80)                                  # beside it: 4, not 5
     capture.end()
     assert asked == [(0.0, 2.0), (3.0, 0.0)] and type(asked[0][0]) is float
-    assert spreads[1] - spreads[0] == pytest.approx(1.0) and spreads[1] == spreads[2] == spreads[3]
+    assert spreads[1] - spreads[0] == pytest.approx(1.0) and spreads[0] == spreads[2] and spreads[1] == spreads[3]
 
 
 def test_parent_plus_delta_draws_outlines_as_written(frame):
@@ -682,7 +679,7 @@ def test_an_outline_around_the_view_holds_what_is_drawn_in_it(frame):
     assert asked == [(0.0, 2.0), (2.0, -0.5)]
 
 
-def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it_changes(frame):
+def test_a_child_that_styles_outlines_measures_from_the_outline_around_its_call(frame):
     parent, child, plain = frame('parent'), frame('child'), frame('plain')
     asked = []
 
@@ -711,10 +708,7 @@ def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it
         parent.end()
 
     run(2.0)
-    assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0
-    run(4.0)                                                # the outline around both is wider now
-    assert parent.seat(child, 10, 10) == 2 and parent.seat(plain, 100, 10) == 0
-    ring(child, 10, 10)                                     # its next run, alone, measures from it
+    run(4.0)                                                # the outline around both is wider now: so is the child's
     assert asked == [(3.0, 0.0), (5.0, -2.0)]
 
 def test_style_values_do_arithmetic_value_by_value():
