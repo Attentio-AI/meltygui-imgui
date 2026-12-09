@@ -113,7 +113,8 @@ struct Level {
     unsigned char resolved;     // RESOLVED_* bits
     unsigned char open;         // its pushes still open
     unsigned char ui, boxed, holds, lone, rect, closed, sharp;
-    unsigned char frame;        // a lone box a widget drew inside its own item: it ends with the widget (unframe)
+    unsigned char frame;        // a lone box a widget drew inside its own item: it ends with the widget (unframe);
+                                // 2: one below the item's top (a slider's grab), a part the pointer goes past
     unsigned char apart;        // a learned split opened it apart from the run it would have joined
     unsigned char called;       // a view was called on it
     unsigned char placed;       // a style block in it gives the place on the stops as a number (`place`)
@@ -503,8 +504,8 @@ struct Style {
         run = false;
     }
     void seal() { viewing = false; run = false; }
-    // A view is called: the frame a widget drew inside its item before it (a hovered button's) has
-    // ended with that widget, so the view is not on it.
+    // A view is called, or the code pushes (push): the frame a widget drew inside its item before
+    // it (a hovered button's) has ended with that widget, so what follows is not on it.
     void unframe() {
         while (at > 1 && levels[at].frame && levels[at].lone && !levels[at].open) close(at);
     }
@@ -531,8 +532,10 @@ struct Style {
     // A push: its kind is its own from the code (`source` CALLER) or a style block, else whose it is.
     void push(int side, unsigned id, const ImVec2* a = nullptr, const ImVec2* c = nullptr) {
         static const int own[SIDES] = {LEVEL_id, LEVEL_group, LEVEL_clip, LEVEL_style};
-        const int kind = side == SIDE_STYLE || source == SOURCE_CALLER ? own[side]
+        const bool code = side == SIDE_STYLE || source == SOURCE_CALLER;
+        const int kind = code ? own[side]
                          : source == SOURCE_VIEW ? LEVEL_view : source == SOURCE_WINDOW ? LEVEL_window : LEVEL_widget;
+        if (code) unframe();
         const unsigned key = key_of(side, id);
         const int pushed = vertices();
         int level;
@@ -684,7 +687,7 @@ struct Style {
             open(1 << LEVEL_background, 0);
             l = &levels[at];
             l->lone = 1;
-            l->frame = framed;
+            l->frame = framed ? (a.y > item_min.y + STYLE_EDGE ? 2 : 1) : 0;
             run = true;
         }
         l->boxed = 1; l->written = unpack_tone(col); l->corners = corners;

@@ -1,5 +1,6 @@
 """The margin of the fills a view draws (retained_capture.h: cascade): each is inset from the fill it
-sits on, what is drawn on it moves with it, and the capture says where a layout position is drawn."""
+sits on and keeps its width while that one leaves room, what is drawn on it moves with it, and the
+capture says where a layout position is drawn."""
 import ctypes
 
 import pytest
@@ -118,7 +119,7 @@ def test_the_background_is_no_outline_of_a_panel_padded_alike(frame):
 
         first, middle = run(capture, body)
         assert box(capture, first, middle) == (0, 0, WIDE, TALL)
-        assert box(capture, middle, middle + 4) == (pad + 4, pad + 4, WIDE - pad - 4, TALL - pad + 4)
+        assert box(capture, middle, middle + 4) == (pad + 4, pad + 4, min(WIDE - pad + 4, WIDE - 4), TALL - pad + 4)
 
 
 def test_the_background_is_not_on_a_box_at_its_top_left(frame):
@@ -139,7 +140,7 @@ def test_the_background_is_not_on_a_box_at_its_top_left(frame):
 
         first, middle = run(capture, body)
         assert box(capture, first, middle) == (0, 0, WIDE, TALL)
-        assert box(capture, middle, middle + 4) == (4, 4, bar[2] - 4, bar[3] + 4)
+        assert box(capture, middle, middle + 4) == (4, 4, min(bar[2] + 4, WIDE - 4), bar[3] + 4)
 
 
 def test_what_is_drawn_on_a_fill_moves_with_it(frame):
@@ -186,6 +187,41 @@ def test_the_capture_says_where_a_layout_position_is_drawn(frame):
     assert capture.unmap(20, 28) == (16, 24)
     assert capture.unmap(5, 106) == (5, 90)
     assert capture.unmap(12, 30) is None                            # in the margin of the box: on nothing
+
+
+@pytest.mark.parametrize('frame_colour', [1.0, 0.5], ids=['opaque frame', 'see-through frame'])
+def test_a_slider_is_one_level_for_the_pointer_and_its_grab_moves_nothing(frame, frame_colour):
+    """A slider's grab is a box inside the slider, a level with a margin of its own that moves with
+    the value. The pointer goes by the slider's level all the way across it and from its top to its
+    bottom as drawn: on the grab, in the grab's margin and beside it, a point is on the slider, and
+    along a row the same distance from where it is drawn."""
+    capture = frame('slider')
+    capture.remargin(FOUR)
+    spans = []
+
+    def body():
+        for colour in (imgui.COLOR_FRAME_BACKGROUND, imgui.COLOR_FRAME_BACKGROUND_HOVERED, imgui.COLOR_FRAME_BACKGROUND_ACTIVE):
+            imgui.push_style_color(colour, 0.3, 0.3, 0.3, frame_colour)
+        imgui.push_style_color(imgui.COLOR_SLIDER_GRAB, 0.6, 0.6, 0.6, 1.0)
+        imgui.push_item_width(150)
+        first = imgui.get_window_draw_list().vtx_buffer_size
+        imgui.slider_float('amount', 0.4, 0.0, 1.0)
+        spans.append((first, imgui.get_window_draw_list().vtx_buffer_size))
+        spans.append((imgui.get_item_rect_min(), imgui.get_item_rect_max()))
+        imgui.pop_item_width()
+        imgui.pop_style_color(4)
+
+    run(capture, body)
+    (first, last), (low, high) = spans
+    left, top, right, bottom = box(capture, first, last)
+    for row in (0.05, 0.3, 0.5, 0.7, 0.95):
+        y = top + (bottom - top) * row
+        shifts = set()
+        for x in range(int(left) + 1, int(min(right, left + 150)) - 1):
+            point = capture.unmap(x, y)
+            assert point is not None and low[1] <= point[1] < high[1], (row, x, point)
+            shifts.add((round(x - point[0], 3), round(y - point[1], 3)))
+        assert len(shifts) == 1, (row, shifts)
 
 
 def test_the_pointer_is_where_the_body_wrote_what_it_is_over(frame):
@@ -240,7 +276,7 @@ def test_a_fill_on_a_box_moves_with_it_and_takes_its_own_margin(frame):
         return first[0]
 
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (108, 38, 120, 48)     # the box's 4 and its own
+    assert box(capture, first, first + 4) == (108, 38, 128, 48)     # the box's 4 and its own, as wide as written
 
 
 def test_the_frames_imgui_draws_are_no_containers(frame):
@@ -284,7 +320,7 @@ def test_an_outline_keeps_to_its_fill_between_pixels(frame):
 
     first, middle, last = run(capture, body)
     fill, outline = box(capture, first, middle), box(capture, middle, last)
-    assert fill == pytest.approx((14.3, 24.6, 176.7, 64.2), abs=1e-4)
+    assert fill == pytest.approx((14.3, 24.6, 184.7, 64.2), abs=1e-4)
     assert all(abs(a - b) <= 1.5 for a, b in zip(outline, fill))
 
 
@@ -381,7 +417,7 @@ def test_a_thick_outline_keeps_to_its_fill(frame):
         return first, draw.vtx_buffer_size
 
     outline = box(capture, *run(capture, body))
-    assert all(abs(a - b) <= 5 for a, b in zip(outline, (14, 24, 176, 64)))
+    assert all(abs(a - b) <= 5 for a, b in zip(outline, (14, 24, 184, 64)))
 
 
 def test_a_glyph_on_a_box_its_own_size_keeps_its_size(frame):
@@ -411,7 +447,7 @@ def test_a_glyph_on_a_box_its_own_size_keeps_its_size(frame):
         assert drawn[1] == written[1] + 4       # down with the box
 
 
-def test_a_box_is_inset_from_where_it_is_not_from_the_far_edge(frame):
+def test_a_box_far_from_the_far_edge_keeps_its_width(frame):
     capture = frame('narrow')
     capture.remargin(FOUR)
 
@@ -426,10 +462,10 @@ def test_a_box_is_inset_from_where_it_is_not_from_the_far_edge(frame):
         return first
 
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (18, 28, 60, 58)
+    assert box(capture, first, first + 4) == (18, 28, 68, 58)
 
 
-def test_a_margin_wider_than_its_box_leaves_the_box_its_least_width(frame):
+def test_a_margin_wider_than_the_room_left_leaves_the_box_its_least_width(frame):
     capture = frame('squeezed')
     capture.remargin((30.0, 4.0, 30.0, 4.0))
 
@@ -437,14 +473,14 @@ def test_a_margin_wider_than_its_box_leaves_the_box_its_least_width(frame):
         draw = imgui.get_window_draw_list()
         draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
         first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 20, 35, 60, GREY)
-        imgui.set_cursor_screen_pos((16, 30))
+        draw.add_rect_filled(150, 20, 175, 60, GREY)        # 50 from the view's right edge: less than its margins
+        imgui.set_cursor_screen_pos((156, 30))
         imgui.dummy(10, 10)
         return first
 
     first = run(capture, body)
     left, _, right, _ = box(capture, first, first + 4)
-    assert right - left == pytest.approx(4.0) and 10 <= left and right <= 35
+    assert right - left == pytest.approx(4.0) and 150 <= left and right <= WIDE
 
 
 def test_a_point_beside_two_close_boxes_is_found_again(frame):
@@ -554,8 +590,8 @@ def test_a_fill_that_holds_nothing_takes_the_margin_a_rule_gives_it(frame):
         return first
 
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (24, 24, 96, 44)
-    assert box(capture, first + 4, first + 8) == (24, 62, 96, 72)      # under the first one's margins, and its own
+    assert box(capture, first, first + 4) == (24, 24, 104, 44)
+    assert box(capture, first + 4, first + 8) == (24, 62, 104, 72)     # under the first one's margins, and its own
 
 
 def knob(answer):
@@ -581,7 +617,7 @@ def test_none_is_no_element_and_what_is_on_it_sees_the_margin_around(frame):
     body, rule = knob(None)
     capture.remargin(rule)
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (104, 34, 116, 44)        # the view's 3 and 1
+    assert box(capture, first, first + 4) == (104, 34, 124, 44)        # the view's 3 and 1
 
 
 def test_zero_is_a_level_with_no_room(frame):
@@ -589,7 +625,7 @@ def test_zero_is_a_level_with_no_room(frame):
     body, rule = knob(0.0)
     capture.remargin(rule)
     first = run(capture, body)
-    assert box(capture, first, first + 4) == (101, 31, 119, 41)        # the box's 0 and 1
+    assert box(capture, first, first + 4) == (101, 31, 121, 41)        # the box's 0 and 1
 
 
 @pytest.mark.parametrize('endless', [float('inf'), 1e39])
@@ -647,7 +683,7 @@ def test_a_thin_fill_is_a_mark(frame):
     first = run(capture, body)
     assert seen == {frozenset({'view'}), frozenset({'background'})}
     assert box(capture, first, first + 4) == (10, 20, 190, 22)         # thinner than STYLE_LEAST: a mark on the view
-    assert box(capture, first + 4, first + 8) == (14, 34, 186, 54)
+    assert box(capture, first + 4, first + 8) == (14, 34, 194, 54)
 
 
 def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
@@ -675,7 +711,7 @@ def test_a_pushed_rule_is_kept_until_the_run_has_asked_it(frame):
     draw.add_rect_filled(20, 20, 120, 40, GREY)
     capture.margins(None)
     capture.end_view(True)
-    assert box(capture, first, first + 4) == (24, 24, 116, 44)
+    assert box(capture, first, first + 4) == (24, 24, 124, 44)
 
 
 def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
@@ -719,7 +755,7 @@ def test_a_refused_begin_leaves_the_run_its_rules(frame):
     with pytest.raises(RuntimeError, match='Recursive'):
         capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
     capture.end_view(True)
-    assert box(capture, first, first + 4) == (24, 24, 116, 44)
+    assert box(capture, first, first + 4) == (24, 24, 124, 44)
 
 
 def test_what_is_on_a_box_ends_where_the_box_ends(frame):
@@ -742,7 +778,7 @@ def test_what_is_on_a_box_ends_where_the_box_ends(frame):
     assert box(capture, first, first + 4) == (4, 14, WIDE - 4, 92)         # 8 taller for the knob's margins
     assert box(capture, first + 4, first + 8) == (4, 34, WIDE - 4, 36)
     assert box(capture, first + 8, first + 12) == (4, 44, WIDE - 4, 64)
-    assert box(capture, first + 12, first + 16) == (108, 70, 120, 80)
+    assert box(capture, first + 12, first + 16) == (108, 70, 128, 80)
     assert capture.remap(0, 40, WIDE, 10) == (4.0, 44.0, WIDE - 8, 10)   # a view called on the fill is no wider
 
 
@@ -766,6 +802,33 @@ def test_a_fill_on_a_fill_on_a_box_ends_where_the_box_ends(frame):
     assert box(capture, first + 8, first + 12) == (6, 56, WIDE - 6, 76)
 
 
+def test_the_clip_around_a_box_is_its_drawn_rectangle(frame):
+    """A clip pushed around a box and what is on it (a nested dict's scope) grows with the box: the
+    rows its margins push down stay in it."""
+    capture = frame('scope')
+    capture.remargin(FOUR, True)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
+        draw.push_clip_rect(10, 20, WIDE, 80, True)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 20, WIDE, 80, GREY)
+        for top in (24, 44, 64):            # three rows, each a box with an item: each pushes the next down
+            draw.add_rect_filled(20, top, 120, top + 12, DARK)
+            imgui.set_cursor_screen_pos((24, top + 2))
+            imgui.dummy(4, 4)
+        last = draw.vtx_buffer_size
+        draw.pop_clip_rect()
+        return first, last
+
+    first, last = run(capture, body)
+    fill, row = box(capture, first, first + 4), box(capture, last - 4, last)
+    clips = {tuple(command.clip_rect) for command in capture.draw_list.commands if command.elem_count}
+    scope = [clip for clip in clips if clip[1] > 0]
+    assert scope == [fill] and row[3] <= fill[3]
+
+
 def test_a_box_in_the_part_its_parent_lost_ends_with_the_parent(frame):
     capture = frame('lost')
     capture.remargin((30.0, 4.0, 30.0, 4.0), True)
@@ -774,15 +837,15 @@ def test_a_box_in_the_part_its_parent_lost_ends_with_the_parent(frame):
         draw = imgui.get_window_draw_list()
         draw.add_rect_filled(0, 0, WIDE, 200, DARK)
         first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 10, 110, 90, GREY)                 # drawn from 40 to 80
-        draw.add_rect_filled(80, 30, 105, 60, DARK)                 # written right of where its parent ends now
-        imgui.set_cursor_screen_pos((85, 35))
-        imgui.dummy(10, 10)
+        draw.add_rect_filled(10, 10, WIDE - 10, 90, GREY)           # drawn from 40 to the view's edge less 30
+        draw.add_rect_filled(WIDE - 25, 30, WIDE - 15, 60, DARK)    # written right of where its parent ends now
+        imgui.set_cursor_screen_pos((WIDE - 24, 35))
+        imgui.dummy(4, 4)
         return first
 
     first = run(capture, body)
-    assert box(capture, first, first + 4)[::2] == (40, 80)
-    assert max(box(capture, first + 4, first + 8)[::2]) <= 80
+    assert box(capture, first, first + 4)[::2] == (40, WIDE - 30)
+    assert max(box(capture, first + 4, first + 8)[::2]) <= WIDE - 30
 
 
 # Boxes beside each other share a push: what is under several is as far down as the furthest of
@@ -809,7 +872,7 @@ def test_boxes_beside_each_other_push_what_is_under_them_once(frame):
     capture = frame('beside')
     capture.remargin(FOUR, True)
     left, right, mark = run(capture, cards((0, 20, 96, 60), (104, 20, WIDE, 60)))
-    assert box(capture, left, left + 4) == (4, 24, 92, 64)
+    assert box(capture, left, left + 4) == (4, 24, 100, 64)
     assert box(capture, right, right + 4) == (108, 24, WIDE - 4, 64)
     assert box(capture, mark, mark + 4) == (20, 98, 30, 104)            # the row's 4 above and 4 below, once
     assert capture.grown == 8
@@ -819,8 +882,8 @@ def test_the_box_that_grows_most_pushes_what_is_under_a_row(frame):
     capture = frame('uneven')
     capture.remargin(FOUR, True)
     left, inner, right, mark = run(capture, cards((0, 20, 96, 60), (10, 30, 90, 50), (104, 20, WIDE, 60)))
-    assert box(capture, inner, inner + 4) == (18, 38, 88, 58)           # a box on the left one
-    assert box(capture, left, left + 4) == (4, 24, 92, 72)              # which is 8 taller for it
+    assert box(capture, inner, inner + 4) == (18, 38, 96, 58)           # a box on the left one, cut at its right margin
+    assert box(capture, left, left + 4) == (4, 24, 100, 72)             # which is 8 taller for it
     assert box(capture, right, right + 4) == (108, 24, WIDE - 4, 64)    # the one beside it keeps its height
     assert box(capture, mark, mark + 4) == (20, 106, 30, 112)           # under both: the 16 of the taller
     assert capture.grown == 16
@@ -830,9 +893,9 @@ def test_a_box_under_one_of_two_is_pushed_by_that_one(frame):
     capture = frame('stacked')
     capture.remargin(FOUR, True)
     first, tall, second, mark = run(capture, cards((0, 10, 96, 40), (104, 10, WIDE, 80), (0, 44, 96, 70)))
-    assert box(capture, first, first + 4) == (4, 14, 92, 44)
+    assert box(capture, first, first + 4) == (4, 14, 100, 44)
     assert box(capture, tall, tall + 4) == (108, 14, WIDE - 4, 84)
-    assert box(capture, second, second + 4) == (4, 56, 92, 82)          # under the first: its 8, and 4 of its own
+    assert box(capture, second, second + 4) == (4, 56, 100, 82)         # under the first: its 8, and 4 of its own
     assert box(capture, mark, mark + 4) == (20, 106, 30, 112)           # the two on the left reach further than the tall one
     assert capture.grown == 16
 

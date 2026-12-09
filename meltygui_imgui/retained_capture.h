@@ -463,15 +463,17 @@ struct RetainedCapture {
         ImGui::PopID();
     }
 
-    // The margins of the fills the view's code wrote (relative_style.h: Level). A fill that holds an
-    // item (a widget, a view called on it) is a container: its sides are inset from where it was
-    // written, it is moved down by its top margin, and what follows it on the fill under it by its
-    // top and bottom margin more. Containers beside each other share that push: what is under
-    // several is as far down as the furthest of them takes it. What is drawn on a fill moves with
+    // The margins of the fills the view's code wrote (relative_style.h: Level), on what the reflow
+    // drew (it runs first). A fill that takes a margin is a container: its margin is outside it,
+    // so it is moved right by its left margin and down by its top one, and what follows it on the
+    // fill under it by its top and bottom margin more. It wraps what is drawn on it: that moves with
+    // it, the containers on it make it taller by what they push, and it keeps its width as far as
+    // the fill under it leaves room (its right margin from that one's right edge). Containers beside
+    // each other share a push: what is under several is as far down as the furthest of them takes
     // it. cascade() moves the run's draw list as the run ends and keeps `placed` for remap and
     // unmap until the next run ends.
-    // Levers: which fills are containers (Placed::kind, set in cascade); the axes (inset across, push
-    // down); who shares a push (the `push` loop in cascade, and below).
+    // Levers: which fills are containers (Placed::kind, set in cascade); the axes (moved and cut
+    // across, pushed and grown down); who shares a push (the `push` loop in cascade, and below).
     struct Placed {
         ImVec2 min, max;        // the fill as written
         ImVec2 near, far;       // and as drawn
@@ -482,6 +484,7 @@ struct RetainedCapture {
         float after = 0;        // a container's margin above and below it
         int on = 0, kind = 0;   // the level it sits on; 0: the view's ground, 1: a mark, 2: a container
         int deep = 0;           // how many margins are around what is on it
+        bool part = false;      // a part of a widget that moves with its value (Level::frame 2): it moves nothing under the pointer
     };
     std::vector<Placed> placed;
     // `placed` read by bisection (margin_cascade builds them): every level by its written top, with
@@ -533,10 +536,11 @@ struct RetainedCapture {
         if (nest[i] >= 0) return nest[i];
         return nest[i] = i ? nested(style.levels[i].on) + 1 : 0;
     }
-    // As the run ends: the margins of its fills, then the room of what is drawn at another size than written.
+    // As the run ends: the room of what is drawn at another size than written, then the margins of
+    // its fills on that (their rectangles as the reflow drew them).
     void cascade() {
-        margin_cascade();
         reflow();
+        margin_cascade();
     }
     void margin_cascade() {
         laid = true; cascaded = false; grown = 0.0f;
@@ -562,7 +566,9 @@ struct RetainedCapture {
         style_top() = nullptr;
         for (int i : rows) {
             Placed& p = placed[i];
-            p.min = p.near = levels[i].min; p.max = p.far = levels[i].max;
+            p.min = levels[i].min; p.max = levels[i].max;
+            if (reflowed && i) reflow_box(p.min, p.max, levels[i].box >= 0 ? levels[i].box : levels[i].opened);
+            p.near = p.min; p.far = p.max;
             p.deep = i ? placed[levels[i].on].deep : deep + taken;
             // The ground and the view's own level are no container (margin_enter keeps the view's margin).
             p.kind = i > 1 && levels[i].rect ? 1 : 0;
@@ -582,6 +588,7 @@ struct RetainedCapture {
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
             if (p.kind == 2) { p.after = levels[i].edge.t + levels[i].edge.b; cascaded = true; }
+            p.part = levels[i].frame == 2;
         }
         style_top() = drawing;
         if (!cascaded) { placed.clear(); return; }
@@ -646,11 +653,13 @@ struct RetainedCapture {
             if (!p.kind) continue;
             const Placed& under = placed[p.on];
             Sides edge = p.kind == 2 ? levels[i].edge : Sides{0, 0, 0, 0};
-            // It moves with the fill under it and ends where that one ends; its own margin is
-            // inside that, and leaves it STYLE_LEAST wide at least.
-            const float right = p.on ? ImMin(p.max.x + under.cx, under.far.x) : p.max.x + under.cx;
+            // It moves with the fill under it and its own margin, and keeps its width up to where
+            // the fill under it ends (the view's width on its ground), less its right margin; a
+            // margin larger than the room there shrinks, leaving it STYLE_LEAST wide at least.
+            const float end = p.on ? under.far.x : given.x < 8192.0f ? given.x : FLT_MAX;
+            const float right = ImMin(p.max.x + under.cx, end);
             const float left = ImMin(p.min.x + under.cx, right);     // written in the part the fill under it lost: nothing of it is left
-            const float room = ImMax(right - left - STYLE_LEAST, 0.0f);
+            const float room = ImMax(end - left - STYLE_LEAST, 0.0f);
             if (edge.l + edge.r > room) {
                 const float scale = room / (edge.l + edge.r);
                 edge.l *= scale; edge.r *= scale;
@@ -658,14 +667,15 @@ struct RetainedCapture {
             p.cx = under.cx + edge.l;
             p.base = under.base + p.push + edge.t;
             p.near = ImVec2(left + edge.l, p.min.y + p.base);
-            p.far = ImVec2(right - edge.r, p.max.y + p.base + p.grow);
+            p.far = ImVec2(ImMin(p.max.x + under.cx + edge.l, end - edge.r), p.max.y + p.base + p.grow);
         }
         grown = placed[0].grow;
         // A margin needs room: a view that neither wraps nor scrolls keeps its fills as written
         // when a container and the margin under it would reach past its height.
+        const float high = reflowed ? down(given.y) : given.y;
         if (given.y < 8192.0f && !scrolls)
             for (int i = 1; i < count; ++i)
-                if (placed[i].kind == 2 && placed[i].far.y + levels[i].edge.b > given.y + 0.5f) {
+                if (placed[i].kind == 2 && placed[i].far.y + levels[i].edge.b > high + 0.5f) {
                     cascaded = false; grown = 0.0f; placed.clear();
                     return;
                 }
@@ -675,16 +685,19 @@ struct RetainedCapture {
         for (ImDrawCmd& cmd : draw.CmdBuffer) {
             if (cmd.UserCallback) continue;
             // A clip is around what is drawn in it (a row's label, a view called here): it moves
-            // with the first shape in it, and ends where the container that shape is on ends.
+            // with the first shape in it, and ends where the container that shape is on ends. Its
+            // first shape a container's own fill, it is that container's clip: its drawn rectangle.
+            // The view's own clip (as the reflow drew it: `high`) stays.
             ImVec4& clip = cmd.ClipRect;
-            bool clipped = !(clip.x == 0.0f && clip.y == 0.0f && clip.z == given.x && clip.w == given.y);
+            bool clipped = !(clip.x == 0.0f && clip.y == 0.0f && clip.z == given.x && clip.w == high);
             auto shape = [&](int first, int last) {
                 int on = 0;
-                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on);
+                ImVec2 grew;
+                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on, &grew);
                 if (!clipped) return;
                 clipped = false;
                 const float written = clip.z;
-                clip.x += moved.x; clip.z += moved.x; clip.y += moved.y; clip.w += moved.y;
+                clip.x += moved.x; clip.z += grew.x; clip.y += moved.y; clip.w += grew.y;
                 clip.z = ends(on, written, clip.z);
             };
             int first = -1, last = -1;
@@ -712,9 +725,9 @@ struct RetainedCapture {
     }
     // Move the vertices `first` to `last`, one shape: a fill's own rectangle and outline take its
     // drawn rectangle, anything else moves whole with the fill it begins on and is cut where that
-    // one ends (text is not: a glyph is not narrowed). Returns how far its top left moved, and in
-    // `on` the level it is on.
-    ImVec2 place(int first, int last, bool shape, int* on) {
+    // one ends (text is not: a glyph is not narrowed). Returns how far its top left moved, in
+    // `grew` how far its bottom right did, and in `on` the level it is on.
+    ImVec2 place(int first, int last, bool shape, int* on, ImVec2* grew) {
         ImDrawVert* vertices = draw.VtxBuffer.Data;
         ImVec2 a = vertices[first].pos, c = a;
         for (int i = first + 1; i <= last; ++i) {
@@ -752,11 +765,13 @@ struct RetainedCapture {
                 at.y += at.y < middle.y ? p.near.y - p.min.y : p.far.y - p.max.y;
             }
             *on = p.on;
+            *grew = ImVec2(p.far.x - p.max.x, p.far.y - p.max.y);
             return ImVec2(p.near.x - p.min.x, p.near.y - p.min.y);
         }
         const int at = level_at(a, c);
         const ImVec2 moved(placed[at].cx, below(at, a.y));
         *on = at;
+        *grew = moved;
         if (moved.x != 0.0f || moved.y != 0.0f)
             for (int v = first; v <= last; ++v) { vertices[v].pos.x += moved.x; vertices[v].pos.y += moved.y; }
         const float right = ends(at, c.x, c.x + moved.x);
@@ -768,26 +783,33 @@ struct RetainedCapture {
     // Where the rectangle of the view's layout is drawn (a view called there by position): moved
     // with the fill it begins on, and no wider than that container.
     void remap(float* x, float* y, float* wide) const {
-        const float written_y = *y;
-        if (reflowed) *y += down(written_y) - written_y;
+        if (reflowed) *y = down(*y);
         if (!cascaded) return;
-        const int at = level_at(ImVec2(*x, written_y), ImVec2(*x, written_y));
+        const float drawn_y = *y;     // as the reflow drew it: the margins' coordinates
+        const int at = level_at(ImVec2(*x, drawn_y), ImVec2(*x, drawn_y));
         const Placed& p = placed[at];
-        *y += below(at, written_y);
+        *y += below(at, drawn_y);
         const float written = *x + *wide;
         *x += p.cx;
         *wide = ImMax(0.0f, ends(at, written, *x + *wide) - *x);
     }
-    // The point of the view's layout that is drawn at `p`. False over a container's margin: nothing is there.
+    // The point of the view's layout that is drawn at `p`: back through the margins, then the
+    // reflow. False over a container's margin: nothing is there.
     bool unmap(ImVec2& p) const {
+        if (cascaded && !unplace(p)) return false;
         if (reflowed) unflow(p);
-        if (!cascaded) return true;
+        return true;
+    }
+    // The point the reflow drew at what the margins moved to `p`. A widget is one level for the
+    // pointer: a part of it that moves with its value (a slider's grab) moves nothing, or the
+    // pointer would move it.
+    bool unplace(ImVec2& p) const {
         const int count = (int)placed.size();
         int at = 0;
         for (int i = count - 1; i > 0 && !at; --i) {
             const Placed& l = placed[i];
             // As level_at takes what begins within STYLE_EDGE left of or above a fill to be on it.
-            if (l.kind && p.x >= l.near.x - STYLE_EDGE && p.y >= l.near.y - STYLE_EDGE && p.x < l.far.x && p.y < l.far.y) at = i;
+            if (l.kind && !l.part && p.x >= l.near.x - STYLE_EDGE && p.y >= l.near.y - STYLE_EDGE && p.x < l.far.x && p.y < l.far.y) at = i;
         }
         // What was written at `y` is drawn below(at, y) further down, and that is one of a few
         // amounts: with none of the fills on this level above it, or with those down to one of
@@ -802,11 +824,19 @@ struct RetainedCapture {
             y = p.y - down;
             found = below(at, y) == down;
         }
+        // The rows a part's margins add under it are on its last row.
+        for (int i = 1; i < count && !found; ++i) {
+            const Placed& c = placed[i];
+            if (!c.part || c.kind != 2 || c.on != at) continue;
+            const float top = c.max.y - 0.5f + below(at, c.max.y - 1.0f);
+            y = c.max.y - 1.0f;
+            found = p.y >= top && p.y < top + c.after;
+        }
         if (!found) return false;
         const ImVec2 written(p.x - placed[at].cx, y);
         for (int i = 1; i < count; ++i) {
             const Placed& c = placed[i];
-            if (c.kind == 2 && c.on == at && written.x >= c.min.x && written.y >= c.min.y && written.x < c.max.x && written.y < c.max.y)
+            if (c.kind == 2 && !c.part && c.on == at && written.x >= c.min.x && written.y >= c.min.y && written.x < c.max.x && written.y < c.max.y)
                 return false;
         }
         p = written;
@@ -826,11 +856,16 @@ struct RetainedCapture {
     // (the merge in `reflow`), what stretches and what moves whole (`reshape`).
     struct Grown { ImVec2 min, max, drawn; int first, last; };
     std::vector<Grown> children_drawn;  // the views called here drawn at another size: written rectangle, drawn size, image vertices
+    // And where the last run drew them: each moved whole, by `dy`, not stretched (reshape). Kept
+    // for the pointer until the next run ends: a point on one is that point of the view (unflow).
+    struct Image { ImVec2 min, max; float dy; };
+    std::vector<Image> images;
     struct Band { float top, bottom, change, before; };
     std::vector<Band> bands;
     std::vector<ImVec2> item_grow;      // per item (Style::items): how much larger it is drawn
     std::vector<float> item_shift;      // and how far right it moves
     bool reflowed = false;              // the last finished run drew something at another size: `bands` hold it
+    bool texted = false;                // and its text runs and items: `item_grow` and `item_shift` hold them
     float wider = 0.0f;                 // how much further right its rightmost item is drawn than written (drawn_of)
     bool itemized = false;              // `wider` is known from the items (a run with fonts)
     // What the last run drew wider or moved across (an item, a text run outside one): written from
@@ -866,8 +901,9 @@ struct RetainedCapture {
         reflowed = false;
         bands.clear();
         flowed.clear();
+        images.clear();
         wider = 0.0f; itemized = false;
-        const bool texts = styling && style.fonts && !style.texts.empty();
+        const bool texts = texted = styling && style.fonts && !style.texts.empty();
         if (!texts && children_drawn.empty()) return;
         bool across = false;
         if (texts) {
@@ -932,13 +968,51 @@ struct RetainedCapture {
             b.before = before;
             before += b.change;
         }
+        for (const Grown& c : children_drawn) {
+            const float dy = down(c.min.y) - c.min.y;
+            images.push_back(Image{ImVec2(c.min.x, c.min.y + dy), ImVec2(c.min.x + c.drawn.x, c.min.y + dy + c.drawn.y), dy});
+        }
         reflowed = true;
         reshape(texts);
     }
+    // How the reflow draws what is written from `a` to `c` and is no text run and no view's image,
+    // with `item` the last item recorded before it (-1: none): in an item that it hugs it grows
+    // with the item (its right half `grow` further right) and any other in it moves whole by its
+    // middle, and outside any item it stretches when it holds a whole band (a box around rows)
+    // and moves whole by its middle otherwise. Across, it moves `dx`; down, through `down` when
+    // it `stretches`, else by `dy`.
+    struct Reshaped { float dx, grow, dy; bool stretches; };
+    Reshaped reshaped(ImVec2 a, ImVec2 c, int item) const {
+        const ImVec2 middle((a.x + c.x) * 0.5f, (a.y + c.y) * 0.5f);
+        if (item >= 0) {
+            const auto& m = style.items[item];
+            if (a.x >= m.min.x - STYLE_EDGE && a.y >= m.min.y - STYLE_EDGE && c.x <= m.max.x + STYLE_EDGE && c.y <= m.max.y + STYLE_EDGE) {
+                if (fabsf(a.x - m.min.x) <= STYLE_HUG && fabsf(a.y - m.min.y) <= STYLE_HUG
+                    && fabsf(c.x - m.max.x) <= STYLE_HUG && fabsf(c.y - m.max.y) <= STYLE_HUG)
+                    return Reshaped{item_shift[item], item_grow[item].x, 0.0f, true};
+                return Reshaped{item_shift[item], 0.0f, down(middle.y) - middle.y, false};
+            }
+        }
+        int low = 0, high = (int)bands.size();
+        while (low < high) { const int mid = (low + high) / 2; if (bands[mid].top < a.y - STYLE_EDGE) low = mid + 1; else high = mid; }
+        if (low < (int)bands.size() && bands[low].bottom <= c.y + STYLE_EDGE) return Reshaped{0.0f, 0.0f, 0.0f, true};
+        return Reshaped{0.0f, 0.0f, down(middle.y) - middle.y, false};
+    }
+    // A level's rectangle as the reflow draws its box (`vertex` its first vertex, or where it opened).
+    void reflow_box(ImVec2& a, ImVec2& c, int vertex) const {
+        int item = -1;
+        if (texted) {
+            int low = 0, high = (int)style.items.size();
+            while (low < high) { const int mid = (low + high) / 2; if (style.items[mid].vertex <= vertex) low = mid + 1; else high = mid; }
+            item = low - 1;
+        }
+        const Reshaped r = reshaped(a, c, item);
+        a.x += r.dx; c.x += r.dx + r.grow;
+        if (r.stretches) { a.y = down(a.y); c.y = down(c.y); }
+        else { a.y += r.dy; c.y += r.dy; }
+    }
     // Move the vertices of the view's own list: a text run by where its top is drawn (and its
-    // item's move right), a view's image the same, a shape of an item that hugs the item grows
-    // with it and any other in it moves whole by its middle, and a shape outside any item stretches
-    // when it holds a whole band (a box around rows) and moves whole by its middle otherwise.
+    // item's move right), a view's image the same, and any other shape as `reshaped` says.
     void reshape(bool texts) {
         static const std::vector<Style::TextRun> no_runs;
         static const std::vector<Style::Item> no_items;
@@ -958,8 +1032,8 @@ struct RetainedCapture {
                 move(first, last, run.item >= 0 ? item_shift[run.item] : 0.0f, down(run.pos.y) - run.pos.y);
                 return;
             }
-            while (ch < children_drawn.size() && children_drawn[ch].last <= first) ++ch;
-            if (ch < children_drawn.size() && children_drawn[ch].first <= first && last < children_drawn[ch].last) {
+            while (ch < children_drawn.size() && children_drawn[ch].last < first) ++ch;          // last: its image's last vertex
+            if (ch < children_drawn.size() && children_drawn[ch].first <= first && last <= children_drawn[ch].last) {
                 move(first, last, 0.0f, down(children_drawn[ch].min.y) - children_drawn[ch].min.y);
                 return;
             }
@@ -968,30 +1042,15 @@ struct RetainedCapture {
                 const ImVec2& p = vertices[v].pos;
                 a.x = ImMin(a.x, p.x); a.y = ImMin(a.y, p.y); c.x = ImMax(c.x, p.x); c.y = ImMax(c.y, p.y);
             }
-            const ImVec2 middle((a.x + c.x) * 0.5f, (a.y + c.y) * 0.5f);
             while (it + 1 < items.size() && items[it + 1].vertex <= first) ++it;
-            if (it < items.size() && items[it].vertex <= first) {
-                const auto& m = items[it];
-                if (a.x >= m.min.x - STYLE_EDGE && a.y >= m.min.y - STYLE_EDGE && c.x <= m.max.x + STYLE_EDGE && c.y <= m.max.y + STYLE_EDGE) {
-                    const float shift = item_shift[it];
-                    const ImVec2 g = item_grow[it];
-                    if (fabsf(a.x - m.min.x) <= STYLE_HUG && fabsf(a.y - m.min.y) <= STYLE_HUG
-                        && fabsf(c.x - m.max.x) <= STYLE_HUG && fabsf(c.y - m.max.y) <= STYLE_HUG) {
-                        for (int v = first; v <= last; ++v) {
-                            ImVec2& p = vertices[v].pos;
-                            p.x += shift + (p.x > middle.x ? g.x : 0.0f);
-                            p.y = down(p.y);
-                        }
-                    } else move(first, last, shift, down(middle.y) - middle.y);
-                    return;
-                }
+            const Reshaped to = reshaped(a, c, it < items.size() && items[it].vertex <= first ? (int)it : -1);
+            if (!to.stretches) { move(first, last, to.dx, to.dy); return; }
+            const float middle = (a.x + c.x) * 0.5f;
+            for (int v = first; v <= last; ++v) {
+                ImVec2& p = vertices[v].pos;
+                p.x += to.dx + (p.x > middle ? to.grow : 0.0f);
+                p.y = down(p.y);
             }
-            // Outside any item: a shape that holds a whole band stretches with it.
-            int low = 0, high = (int)bands.size();
-            while (low < high) { const int mid = (low + high) / 2; if (bands[mid].top < a.y - STYLE_EDGE) low = mid + 1; else high = mid; }
-            if (low < (int)bands.size() && bands[low].bottom <= c.y + STYLE_EDGE) {
-                for (int v = first; v <= last; ++v) vertices[v].pos.y = down(vertices[v].pos.y);
-            } else move(first, last, 0.0f, down(middle.y) - middle.y);
         };
         for (ImDrawCmd& cmd : draw.CmdBuffer) {
             if (cmd.UserCallback) continue;
@@ -1009,9 +1068,12 @@ struct RetainedCapture {
             if (first >= 0) shape(first, last);
         }
     }
-    // The point of the layout that is drawn at `p` (the reverse of the reflow): y back through the
-    // bands, and inside an item or a run drawn wider, x back linearly across it.
+    // The point of the layout that is drawn at `p` (the reverse of the reflow): on a view called
+    // here drawn at another size, back by its move; elsewhere y back through the bands, and inside
+    // an item or a run drawn wider, x back linearly across it.
     void unflow(ImVec2& p) const {
+        for (const Image& i : images)
+            if (p.x >= i.min.x && p.y >= i.min.y && p.x < i.max.x && p.y < i.max.y) { p.y -= i.dy; return; }
         p.y = up(p.y);
         for (const Flowed& f : flowed)
             if (p.y >= f.min.y && p.y < f.max.y && p.x >= f.left && p.x < f.right) {
@@ -1137,11 +1199,14 @@ struct RetainedCapture {
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a
     // view's whole rectangle, so one that is inset draws it here, after the run that measured it.
+    // It wraps what the run drew: its size as drawn (drawn_of), the reflow's and the margins'.
     // `wide` / `tall`: the view is as large as its content along that axis. False: it is not inset.
     bool paint(float r, float g, float b, float a, bool wide, bool tall) {
         if (paint_at < 0 || paint_at + 4 > draw.VtxBuffer.Size) return false;
+        const ImVec2 size(wide ? ImMin(drawn_size.x, given.x) : given.x - reach.r,
+                          tall ? drawn_size.y : (reflowed ? down(given.y) : given.y) - reach.b);
         ImVec2 near(band.l, band.t);
-        ImVec2 far((wide ? ImMin(measured.x, given.x) : given.x - reach.r) - band.r, (tall ? measured.y : given.y - reach.b) - band.b);
+        ImVec2 far(size.x - band.r, size.y - band.b);
         ImU32 col = pack_tone(tone_of_srgb(r, g, b), (ImU32)(ImClamp(a, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
         ImDrawVert* corner = draw.VtxBuffer.Data + paint_at;
         corner[0].pos = near; corner[1].pos = ImVec2(far.x, near.y); corner[2].pos = far; corner[3].pos = ImVec2(near.x, far.y);

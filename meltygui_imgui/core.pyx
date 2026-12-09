@@ -4847,9 +4847,12 @@ cdef class DrawCapture:
         it until the host has baked it. ``on`` False: fonts are pushed as written again. ``above``
         is the capture of the view this one is called in: a run of this view alone begins with the
         font its last run inside that view found around it, and before any such run with that
-        view's own."""
+        view's own, and reads the pointer through it (as ``surround``): its text drawn at another
+        size moved what it drew."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
+        if above is not None:
+            self._above = above
         cdef FontRules by = _fonts_told(font, weight, face, level)
         self._font = font, weight, face, level
         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
@@ -4926,10 +4929,12 @@ cdef class DrawCapture:
         the flow gave it.
 
         A fill the view's code writes takes the margin too when it holds an item (a widget, a view
-        called on it): it is a container, inset from the fill it sits on, with ``parent`` that
-        fill's margin, and what is drawn on it moves with it (``cascaded``). That needs room: in a
-        view of a fixed height the containers stay as written when they would reach past it,
-        unless the view ``scrolls``."""
+        called on it): it is a container, with ``parent`` that fill's margin. Its margin is around
+        it: it is moved right and down by it from the fill it sits on, keeps its width as far as
+        that one leaves room, and wraps what is drawn on it, which moves with it (``cascaded``);
+        the containers on it make it taller by what they push. That needs room: in a view of a
+        fixed height the containers stay as written when they would reach past it, unless the view
+        ``scrolls``."""
         self._sides(margin, False, scrolls)
 
     def margins(self, margin=None):
@@ -4949,9 +4954,10 @@ cdef class DrawCapture:
     @property
     def cascaded(self):
         """Whether what the last finished run drew is elsewhere than its body wrote it: containers
-        (fills the view's code wrote under a margin that hold an item: they are inset and what is
-        drawn on them moves), or the reflow (text drawn at another font than written makes its
-        room). A layout position is then drawn elsewhere (``remap``, ``unmap``)."""
+        (fills the view's code wrote under a margin that hold an item: they move by their margin
+        and wrap what is drawn on them), or the reflow (text drawn at another font than written
+        makes its room; it runs first, and the margins move what it drew). A layout position is
+        then drawn elsewhere (``remap``, ``unmap``)."""
         return self._capture != NULL and (self._capture.cascaded or self._capture.reflowed)
 
     @property
@@ -4977,8 +4983,9 @@ cdef class DrawCapture:
 
     def paint(self, colour, bint wide, bint tall):
         """Draw the view's own background, extended sRGB ``(r, g, b, a)``, inside its margin, once
-        its run has ended and before its buffers are copied. ``wide`` / ``tall``: the view is as
-        large as its content along that axis. False when the view is not inset: the host paints
+        its run has ended and before its buffers are copied: as large as the run is drawn, so it
+        holds what the reflow and the margins grew. ``wide`` / ``tall``: the view is as large as
+        its content along that axis. False when the view is not inset: the host paints
         its rectangle as it always did."""
         if self._capture == NULL:
             return False
