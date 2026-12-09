@@ -16,6 +16,7 @@ from collections import namedtuple
 from types import FunctionType as _FunctionType
 import warnings
 from contextlib import contextmanager
+from os import fsencode
 try:
     from itertools import izip_longest
 except ImportError:
@@ -30,6 +31,7 @@ from libc.float  cimport FLT_MAX
 from libc.math cimport fabs
 from libcpp cimport bool
 from libcpp.vector cimport vector
+from libcpp.deque cimport deque
 
 FLOAT_MIN = FLT_MIN
 FLOAT_MAX = FLT_MAX
@@ -114,6 +116,54 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_own_set(bool own)
     void style_child_set(bool child)
     bool style_recheck(void* rule, int shape, int frame)
+
+cdef extern from "Python.h":
+    object PyMemoryView_FromMemory(char* mem, Py_ssize_t size, int flags)
+    int PyBUF_READ
+
+# Fonts made off the render thread and stand-ins while they are (font_bake.h).
+cdef extern from "font_bake.h" namespace "meltygui":
+    cdef struct StandInTarget:
+        const unsigned char* data
+        int bytes
+        float size
+        const cimgui.ImWchar* ranges
+        bool snap
+        float spacing_x
+    cdef struct BakeEntry:
+        const unsigned char* data
+        int bytes
+        double size
+        const cimgui.ImWchar* ranges
+        bool merge
+        int oversample
+        bool snap
+        float spacing_x
+        float spacing_y
+        bool hint
+    cdef struct BakeRung:
+        int width
+        int oversample
+    cdef cppclass BakeResult:
+        int rung
+        vector[cimgui.ImFont*] fonts
+        vector[int] hinted
+        vector[int] kept
+        double build_ms
+        double hint_ms
+    cimgui.ImFont* stand_in_make(const cimgui.ImFont* source, const StandInTarget* targets, int count) except +
+    int stand_ins_of(const cimgui.ImFontAtlas* atlas)
+    unsigned char* atlas_alpha(const cimgui.ImFontAtlas* atlas)
+    bool freetype_load(const char* path, const char** error)
+    void atlas_bake(cimgui.ImFontAtlas* atlas, const BakeEntry* entries, int count, const BakeRung* rungs, int rung_count,
+                    int max_texture, BakeResult* out) nogil except +
+    void atlas_release(cimgui.ImFontAtlas* atlas) nogil except +
+    void atlas_adopt(cimgui.ImFontAtlas* live, cimgui.ImFontAtlas* baked) except +
+    cimgui.ImFontAtlas* atlas_new() except +
+    void atlas_delete(cimgui.ImFontAtlas* atlas) except +
+
+cdef extern from "font_bake.h":
+    bool ImFontDataUsable(const void* data, int size)
 
 from cpython.version cimport PY_MAJOR_VERSION
 
@@ -3087,6 +3137,50 @@ cdef class _Font(object):
         instance._ptr = ptr
         return instance
 
+    @property
+    def size(self):
+        """The line height in pixels (ImFont::FontSize)."""
+        return self._ptr.FontSize
+
+    @property
+    def ascent(self):
+        return self._ptr.Ascent
+
+    @property
+    def descent(self):
+        return self._ptr.Descent
+
+    def glyph(self, unsigned int codepoint):
+        """``(advance, x0, y0, x1, y1, u0, v0, u1, v1, visible)`` of the font's own glyph for
+        ``codepoint``, or None when it has none (the fallback is not looked at)."""
+        cdef const cimgui.ImFontGlyph* glyph = self._ptr.FindGlyphNoFallback(<cimgui.ImWchar>codepoint)
+        if glyph == NULL:
+            return None
+        return (glyph.AdvanceX, glyph.X0, glyph.Y0, glyph.X1, glyph.Y1, glyph.U0, glyph.V0, glyph.U1, glyph.V1,
+                glyph.Visible != 0)
+
+
+cdef const cimgui.ImWchar* _glyph_ranges(value, deque[vector[cimgui.ImWchar]]& keep) except? NULL:
+    """Glyph ranges as GlyphRanges takes them (pairs of codepoints, then 0), copied into a vector
+    added to ``keep`` (a deque, so growing it moves none), or NULL for None: ImGui's default."""
+    if value is None:
+        return NULL
+    values = [int(each) for each in value]
+    if len(values) % 2 != 1 or values[-1] != 0:
+        raise ValueError('glyph ranges are pairs of codepoints (inclusive), then 0')
+    keep.push_back(vector[cimgui.ImWchar]())
+    for each in values:
+        if each < 0 or each > 0x10FFFF:
+            raise ValueError('a glyph range holds codepoints 0 to 0x10FFFF')
+        keep.back().push_back(<cimgui.ImWchar>each)
+    return keep.back().data()
+
+
+cdef int _font_bytes(bytes data) except -1:
+    if len(data) > 0x7FFFFFFF:
+        raise ValueError('a font file is under 2 GB')
+    return <int>len(data)
+
 
 cdef class _FontAtlas(object):
     """Font atlas object responsible for controling and loading fonts.
@@ -3227,6 +3321,8 @@ cdef class _FontAtlas(object):
         integer (at least for OpenGL).
 
         """
+        if self._ptr.TexID == NULL:
+            return None
         return <object>self._ptr.TexID
 
 
@@ -3251,6 +3347,112 @@ cdef class _FontAtlas(object):
     def texture_id(self, value):
         get_current_context()._keepalive_cache.append(value)
         self._ptr.TexID = <void *> value
+
+    def adopt(self, _FontAtlas baked):
+        """Between frames: this atlas takes the contents ``baked`` built (its fonts, glyph
+        bitmaps, texture size and UVs, and the font copies they were added from) and ``baked``
+        takes this one's; ``texture_id`` stays with each. Contexts using this atlas and its
+        wrappers keep working, and a font of ``baked`` is now this atlas's. The stand-ins made
+        over the old fonts are freed and what ``set_style_fonts`` told is forgotten: tell the
+        new fonts. Then free the old contents with ``baked.release()`` (on a thread)."""
+        self._require_pointer()
+        if not isinstance(baked, FontAtlas) or baked._ptr == self._ptr:
+            raise ValueError('adopt takes the contents of another FontAtlas')
+        atlas_adopt(self._ptr, baked._ptr)
+
+    def alpha(self):
+        """The texels as built, one byte each, row by row (``texture_width * texture_height``),
+        no copy: read only, and valid until the contents are freed (clear, release, a bake, the
+        old side of an adopt). Empty when there are none."""
+        self._require_pointer()
+        cdef unsigned char* pixels = atlas_alpha(self._ptr)
+        if pixels == NULL:
+            return memoryview(b'')
+        return PyMemoryView_FromMemory(<char*>pixels, <Py_ssize_t>self._ptr.TexWidth * self._ptr.TexHeight, PyBUF_READ)
+
+    @property
+    def stand_ins(self):
+        """How many stand-ins (font_stand_in) are made over this atlas's fonts and not freed yet."""
+        self._require_pointer()
+        return stand_ins_of(self._ptr)
+
+
+cdef class FontAtlas(_FontAtlas):
+    """An ImFontAtlas of its own, owned by this object, never a context's. ``bake`` fills and
+    builds it on a thread, a context's atlas takes its contents between frames
+    (``_FontAtlas.adopt``) and ``release`` frees what it got back. One call at a time on each."""
+
+    def __cinit__(self):
+        self._ptr = atlas_new()
+
+    def __dealloc__(self):
+        if self._ptr != NULL:
+            atlas_delete(self._ptr)
+            self._ptr = NULL
+
+    def bake(self, entries, rungs, int max_texture):
+        """Fill and build this atlas without the GIL, then hint it: one call, made on a thread.
+
+        ``entries``: ``(data, size_pixels, glyph_ranges, merge, oversample_h, pixel_snap_h,
+        spacing_x, spacing_y, hint)`` per font in the order ``AddFont`` takes them (a merge folds
+        into the latest one that is not). ``data`` is the font file's bytes and ``glyph_ranges``
+        pairs then 0, or None for ImGui's default; both are copied, the atlas keeps the copies.
+        ``rungs``: ``(width, oversample_cap)`` tried in order until the texture is at most
+        ``max_texture`` high (width 0: ImGui's own choice; each entry's oversampling is capped);
+        a rung whose texel count the first build rules out is skipped.
+
+        Returns ``(rung, handles, stats, ms)``: the rung used (-1: none fit, the last build
+        stays), per entry the font it was added into (a merge: its base's) or None when stb could
+        not read it or its base, per entry ``(hinted, kept)`` glyph counts (FreeType light
+        autohint with LCD render where ``hint`` and the oversampling is 3, ``set_freetype``), and
+        ``{'build': ms, 'hint': ms}``."""
+        cdef vector[BakeEntry] wanted
+        cdef deque[vector[cimgui.ImWchar]] ranges
+        cdef vector[BakeRung] steps
+        cdef BakeEntry entry
+        cdef BakeRung step
+        cdef BakeResult result
+        cdef bytes data
+        cdef size_t at
+        self._require_pointer()
+        held = []                   # the bytes, alive through the call
+        for item in entries:
+            data, size_pixels, glyph_ranges, merge, oversample_h, pixel_snap_h, spacing_x, spacing_y, hint = item
+            if not 1 <= oversample_h <= 8:
+                raise ValueError('oversample_h is 1 to 8')
+            held.append(data)
+            entry.data = <const unsigned char*><const char*>data
+            entry.bytes = _font_bytes(data)
+            entry.size = size_pixels
+            entry.ranges = _glyph_ranges(glyph_ranges, ranges)
+            entry.merge = merge
+            entry.oversample = oversample_h
+            entry.snap = pixel_snap_h
+            entry.spacing_x = spacing_x
+            entry.spacing_y = spacing_y
+            entry.hint = hint
+            wanted.push_back(entry)
+        for width, cap in rungs:
+            if width < 0 or not 1 <= cap <= 8:
+                raise ValueError('a rung is (width 0 or more, oversample cap 1 to 8)')
+            step.width = width
+            step.oversample = cap
+            steps.push_back(step)
+        if steps.empty():
+            raise ValueError('bake has no rung to try')
+        with nogil:
+            atlas_bake(self._ptr, wanted.data(), <int>wanted.size(), steps.data(), <int>steps.size(), max_texture, &result)
+        handles, stats = [], []
+        for at in range(result.fonts.size()):
+            handles.append(_Font.from_ptr(result.fonts[at]))
+            stats.append((result.hinted[at], result.kept[at]))
+        return result.rung, handles, stats, {'build': result.build_ms, 'hint': result.hint_ms}
+
+    def release(self):
+        """Free the contents (fonts, texels, font copies): holds no GIL, so call it on a thread."""
+        with nogil:
+            atlas_release(self._ptr)
+
 
 cdef class _IO(object):
     """Main ImGui I/O context class used for ImGui configuration.
@@ -4355,6 +4557,58 @@ def set_style_fonts(fonts, resolver, kin=()):
     for font, family, size, weight in fonts:
         if font is not None and font._ptr != NULL:
             font_tell(font._ptr, family, size, weight)
+
+
+def font_stand_in(_Font source, targets, int family, float size, float weight):
+    """A font drawn with the glyph bitmaps of ``source`` (a font of an atlas) and the metrics a
+    bake of ``targets`` will have: every advance (with its pixel snap and extra spacing), the line
+    height and the baseline, each glyph's box scaled by the ratio of the two sizes about the
+    baseline. A codepoint ``source`` has no visible glyph for keeps its advance and draws nothing.
+
+    ``targets``: the entries of that bake as ``FontAtlas.bake`` takes them, the base first, then
+    its merges. Of each it reads ``data`` (during the call only), ``size_pixels``,
+    ``glyph_ranges``, ``pixel_snap_h`` and ``spacing_x``. Told as ``family`` at ``size`` and
+    ``weight``, as ``set_style_fonts`` tells a baked font. Owned by ``source``'s atlas: freed
+    when it adopts a bake or is cleared."""
+    cdef vector[StandInTarget] wanted
+    cdef deque[vector[cimgui.ImWchar]] ranges
+    cdef StandInTarget target
+    cdef bytes data
+    if source is None or source._ptr == NULL or source._ptr.ContainerAtlas == NULL:
+        raise ValueError('font_stand_in stands in with a font of an atlas')
+    held = []
+    for item in targets:
+        data, size_pixels, glyph_ranges, _, _, pixel_snap_h, spacing_x, _, _ = item
+        target.bytes = _font_bytes(data)
+        if not ImFontDataUsable(<const char*>data, target.bytes):
+            raise ValueError('font_stand_in: stb_truetype cannot read a target font')
+        if not size_pixels > 0:
+            raise ValueError('font_stand_in: a target size is over 0')
+        held.append(data)
+        target.data = <const unsigned char*><const char*>data
+        target.size = size_pixels
+        target.ranges = _glyph_ranges(glyph_ranges, ranges)
+        target.snap = pixel_snap_h
+        target.spacing_x = spacing_x
+        wanted.push_back(target)
+    if wanted.empty():
+        raise ValueError('font_stand_in needs the base font of its bake')
+    cdef cimgui.ImFont* font = stand_in_make(source._ptr, wanted.data(), <int>wanted.size())
+    font_tell(font, family, size, weight)
+    return _Font.from_ptr(font)
+
+
+def set_freetype(path):
+    """Give a bake FreeType to hint with: the library at ``path`` (a file, or a name the loader
+    finds), opened and kept open. Call it before the first bake. Returns whether a bake hints: not
+    where FreeType's headers were absent at build time, nor when the library lacks a function a
+    bake calls. Raises OSError, and changes nothing, when the library does not open."""
+    cdef const char* error = NULL
+    cdef bytes name = fsencode(path)
+    ready = freetype_load(name, &error)
+    if error != NULL:
+        raise OSError(error.decode('utf-8', 'replace'))
+    return ready
 
 
 cdef FontRule _font_told(value) except *:

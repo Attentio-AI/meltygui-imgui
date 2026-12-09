@@ -35,6 +35,7 @@ Index of this file:
 
 #include "imgui_internal.h"
 #include "relative_style.h"   // MeltyGUI: the colours of the shapes below are asked of meltygui::style_top()
+#include "font_bake.h"       // MeltyGUI: what an atlas keeps goes with its contents (ImFontAtlas::Clear)
 // Melty subpixel coordinates: keep layout/input fractional; align text at rasterization.
 #ifdef IMGUI_ENABLE_FREETYPE
 #include "misc/freetype/imgui_freetype.h"
@@ -2103,6 +2104,7 @@ void    ImFontAtlas::Clear()
     ClearInputData();
     ClearTexData();
     ClearFonts();
+    meltygui::atlas_forget(this);   // MeltyGUI: the font copies and stand-ins it kept go with it (font_bake.h)
 }
 
 void    ImFontAtlas::GetTexDataAsAlpha8(unsigned char** out_pixels, int* out_width, int* out_height, int* out_bytes_per_pixel)
@@ -2668,6 +2670,110 @@ const ImFontBuilderIO* ImFontAtlasGetBuilderForStbTruetype()
     static ImFontBuilderIO io;
     io.FontBuilder_Build = ImFontAtlasBuildWithStbTruetype;
     return &io;
+}
+
+// MeltyGUI: a font of another size drawn with the bitmaps of `src`, a font of the atlas (a stand-in while
+// that size bakes: meltygui_imgui font_stand_in). `target[0..count)` are the sources the bake of that size
+// will have, the base first, then each merge, with the FontData, SizePixels, GlyphRanges, PixelSnapH and
+// GlyphExtraSpacing that bake gets. Every advance, the line height and the baseline are what that bake
+// gives; only the pixels are src's, each quad stretched about the baseline by the ratio of the two sizes.
+// A codepoint src has no visible glyph for keeps its advance and draws nothing. The steps follow
+// ImFontAtlasBuildWithStbTruetype: keep them alike. Lever: GlyphOffset is taken as 0 (Melty sets none).
+ImFont* ImFontStandIn(const ImFont* src, const ImFontConfig* target, int count)
+{
+    IM_ASSERT(src && src->ContainerAtlas && src->FontSize > 0.0f && count > 0);
+    ImVector<stbtt_fontinfo> info;
+    ImVector<float> scale;
+    info.resize(count);
+    scale.resize(count);
+    int highest = 0;
+    for (int i = 0; i < count; i++)
+    {
+        const unsigned char* data = (const unsigned char*)target[i].FontData;
+        const int offset = stbtt_GetFontOffsetForIndex(data, target[i].FontNo);
+        const bool read = offset >= 0 && stbtt_InitFont(&info[i], data, offset);
+        IM_ASSERT(read && "FontData is incorrect, or FontNo cannot be found.");
+        scale[i] = stbtt_ScaleForPixelHeight(&info[i], target[i].SizePixels);
+        const ImWchar* ranges = target[i].GlyphRanges ? target[i].GlyphRanges : src->ContainerAtlas->GetGlyphRangesDefault();
+        for (const ImWchar* range = ranges; range[0] && range[1]; range += 2)
+            highest = ImMax(highest, (int)range[1]);
+    }
+    ImFont* font = IM_NEW(ImFont)();
+    int ascent, descent, gap;
+    stbtt_GetFontVMetrics(&info[0], &ascent, &descent, &gap);
+    font->FontSize = target[0].SizePixels;
+    font->Ascent = ImFloor(ascent * scale[0] + ((ascent > 0.0f) ? +1 : -1));
+    font->Descent = ImFloor(descent * scale[0] + ((descent > 0.0f) ? +1 : -1));
+    font->ContainerAtlas = src->ContainerAtlas;      // the same texture: PushFont pushes the same TexID
+    font->ConfigData = src->ConfigData;
+    font->ConfigDataCount = src->ConfigDataCount;
+    font->FallbackChar = src->FallbackChar;
+    const float ratio = font->FontSize / src->FontSize;
+    const float from_top = IM_ROUND(src->Ascent), top = IM_ROUND(font->Ascent);
+    // A codepoint goes to the first source that has it, and each source's glyphs in codepoint order, as the bake claims them.
+    ImBitVector claimed;
+    claimed.Create(highest + 1);
+    ImVector<int> codepoints;
+    for (int i = 0; i < count; i++)
+    {
+        codepoints.resize(0);
+        const ImWchar* ranges = target[i].GlyphRanges ? target[i].GlyphRanges : src->ContainerAtlas->GetGlyphRangesDefault();
+        for (const ImWchar* range = ranges; range[0] && range[1]; range += 2)
+            for (unsigned int c = range[0]; c <= range[1]; c++)
+                if (!claimed.TestBit(c) && stbtt_FindGlyphIndex(&info[i], c))
+                {
+                    claimed.SetBit(c);
+                    codepoints.push_back((int)c);
+                }
+        ImQsort(codepoints.Data, (size_t)codepoints.Size, sizeof(int), [](const void* a, const void* b) { return *(const int*)a - *(const int*)b; });
+        for (int c : codepoints)
+        {
+            int advance, bearing;
+            stbtt_GetGlyphHMetrics(&info[i], stbtt_FindGlyphIndex(&info[i], c), &advance, &bearing);
+            float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f, u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
+            const ImFontGlyph* from = src->FindGlyphNoFallback((ImWchar)c);
+            if (from && from->Visible)
+            {
+                x0 = from->X0 * ratio;
+                x1 = from->X1 * ratio;
+                y0 = (from->Y0 - from_top) * ratio + top;
+                y1 = (from->Y1 - from_top) * ratio + top;
+                u0 = from->U0; v0 = from->V0; u1 = from->U1; v1 = from->V1;
+            }
+            // AddGlyph applies the target's PixelSnapH rounding and GlyphExtraSpacing, as the bake does.
+            font->AddGlyph(&target[i], (ImWchar)c, x0, y0, x1, y1, u0, v0, u1, v1, scale[i] * advance);
+        }
+    }
+    claimed.Clear();
+    font->BuildLookupTable();
+    // As ImFontAtlasBuildFinish picks it.
+    const ImWchar ellipsis_variants[] = { (ImWchar)0x2026, (ImWchar)0x0085 };
+    for (int j = 0; j < IM_ARRAYSIZE(ellipsis_variants) && font->EllipsisChar == (ImWchar)-1; j++)
+        if (font->FindGlyphNoFallback(ellipsis_variants[j]) != NULL)
+            font->EllipsisChar = ellipsis_variants[j];
+    return font;
+}
+
+// MeltyGUI: whether stb_truetype can read `size` bytes of `data` as a font (its first face), with every
+// table its directory lists inside them: a bake skips a font that is not (meltygui_imgui FontAtlas.bake).
+bool ImFontDataUsable(const void* data, int size)
+{
+    const unsigned char* p = (const unsigned char*)data;
+    if (!p || size < 16)
+        return false;
+    auto u16 = [p](long long at) { return (unsigned int)p[at] << 8 | p[at + 1]; };
+    auto u32 = [p](long long at) { return (unsigned int)p[at] << 24 | (unsigned int)p[at + 1] << 16 | (unsigned int)p[at + 2] << 8 | p[at + 3]; };
+    const int offset = stbtt_GetFontOffsetForIndex(p, 0);
+    if (offset < 0 || (long long)offset + 12 > size)
+        return false;
+    const long long tables = u16(offset + 4);
+    if (offset + 12 + 16 * tables > size)
+        return false;
+    for (long long i = 0; i < tables; i++)
+        if ((long long)u32(offset + 12 + 16 * i + 8) + u32(offset + 12 + 16 * i + 12) > size)
+            return false;
+    stbtt_fontinfo info;
+    return stbtt_InitFont(&info, p, offset) != 0;
 }
 
 #endif // IMGUI_ENABLE_STB_TRUETYPE
