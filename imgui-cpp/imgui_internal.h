@@ -648,8 +648,6 @@ struct IMGUI_API ImChunkStream
 
 // Data shared between all ImDrawList instances
 // You may want to create your own instance of this if you want to use ImDrawList completely without ImGui. In that case, watch out for future changes to this structure.
-namespace meltygui { struct Style; }      // MeltyGUI: relative_style.h
-
 struct IMGUI_API ImDrawListSharedData
 {
     ImVec2          TexUvWhitePixel;            // UV of white pixel in the atlas
@@ -665,7 +663,6 @@ struct IMGUI_API ImDrawListSharedData
     float           ArcFastRadiusCutoff;                        // Cutoff radius after which arc drawing will fallback to slower PathArcTo()
     ImU8            CircleSegmentCounts[64];    // Precomputed segment count for given radius before we calculate it dynamically (to avoid calculation overhead)
     const ImVec4*   TexUvLines;                 // UV of anti-aliased lines in the atlas
-    meltygui::Style* Levels;                    // MeltyGUI: the levels of the view that is drawing, or null (relative_style.h)
 
     ImDrawListSharedData();
     void SetCircleTessellationMaxError(float max_error);

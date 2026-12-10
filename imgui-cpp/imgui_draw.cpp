@@ -34,7 +34,7 @@ Index of this file:
 #endif
 
 #include "imgui_internal.h"
-#include "relative_style.h"   // MeltyGUI: the shapes below are levels and marks of the drawing view (_Data->Levels)
+#include "relative_style.h"   // MeltyGUI: the colours of the shapes below are asked of meltygui::style_top()
 #include "font_bake.h"       // MeltyGUI: what an atlas keeps goes with its contents (ImFontAtlas::Clear)
 // Melty subpixel coordinates: keep layout/input fractional; align text at rasterization.
 #ifdef IMGUI_ENABLE_FREETYPE
@@ -577,11 +577,6 @@ void ImDrawList::PushClipRect(ImVec2 cr_min, ImVec2 cr_max, bool intersect_with_
     _ClipRectStack.push_back(cr);
     _CmdHeader.ClipRect = cr;
     _OnChangedClipRect();
-    // MeltyGUI: a clip on the current window's list is a push of the drawing view (relative_style.h).
-    if (meltygui::Style* levels = _Data->Levels)
-        if (ImGuiWindow* window = GImGui->CurrentWindow)
-            if (window->DrawList == this)
-                levels->push(meltygui::Style::SIDE_CLIP, window->IDStack.back(), &cr_min, &cr_max);
 }
 
 void ImDrawList::PushClipRectFullScreen()
@@ -591,10 +586,6 @@ void ImDrawList::PushClipRectFullScreen()
 
 void ImDrawList::PopClipRect()
 {
-    if (meltygui::Style* levels = _Data->Levels)
-        if (ImGuiWindow* window = GImGui->CurrentWindow)
-            if (window->DrawList == this)
-                levels->pop(meltygui::Style::SIDE_CLIP);
     _ClipRectStack.pop_back();
     _CmdHeader.ClipRect = (_ClipRectStack.Size == 0) ? _Data->ClipRectFullscreen : _ClipRectStack.Data[_ClipRectStack.Size - 1];
     _OnChangedClipRect();
@@ -709,9 +700,9 @@ void ImDrawList::AddPolyline(const ImVec2* points, const int points_count, ImU32
 {
     if (points_count < 2)
         return;
-    if (meltygui::Style* style = _Data->Levels)
+    if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
-            col = style->mark(this, points[0], col);
+            col = style->mark(points[0], col);
 
     const bool closed = (flags & ImDrawFlags_Closed) != 0;
     const ImVec2 opaque_uv = _Data->TexUvWhitePixel;
@@ -968,9 +959,9 @@ void ImDrawList::AddConvexPolyFilled(const ImVec2* points, const int points_coun
 {
     if (points_count < 3)
         return;
-    if (meltygui::Style* style = _Data->Levels)
+    if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
-            col = style->mark(this, points[0], col);
+            col = style->mark(points[0], col);
 
     const ImVec2 uv = _Data->TexUvWhitePixel;
 
@@ -1393,29 +1384,30 @@ void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, fl
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
-    if (meltygui::Style* style = _Data->Levels)
+    if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
         {
             // MeltyGUI: an outline is as wide as the style makes it (Style::outlined) and follows the
-            // corners of the level it is drawn on. Its outer edge stays where it was written: a wider
-            // one grows inward and its round corners with it; under a pixel it is a pixel, fainter.
-            // Its colour is asked in AddPolyline.
-            const float width = style->outlined(this, p_min, p_max, thickness);
-            const meltygui::Radii written = WrittenCorners(rounding, flags);
-            meltygui::Radii corners = style->turned(written);
-            if (width != thickness || memcmp(&corners, &written, sizeof corners) != 0)
+            // corners of the fill it is drawn on. Its outer edge stays where it was written: a wider one
+            // grows inward and its round corners with it; under a pixel it is a pixel, fainter. Its
+            // colour is asked in AddPolyline.
+            const float width = style->outlined(p_min, p_max, thickness);
+            if (width != thickness || style->round)
             {
                 if (width <= 0.0f)
                     return;
                 if (width < 1.0f)
                     col = (col & ~0x7F000000u) | ((ImU32)(((col >> 24) & 0x7F) * width + 0.5f) << 24);
                 // Wider grows only until it fills the rectangle from its outer edge as written.
-                const float drawn_written = ImMax(thickness, 1.0f);
-                const float fills = ImMin(p_max.x - p_min.x, p_max.y - p_min.y) * 0.5f - 0.5f + drawn_written * 0.5f;
+                const float written = ImMax(thickness, 1.0f);
+                const float fills = ImMin(p_max.x - p_min.x, p_max.y - p_min.y) * 0.5f - 0.5f + written * 0.5f;
                 float drawn = ImMax(width, 1.0f);
-                if (drawn > drawn_written)
-                    drawn = ImMax(ImMin(drawn, fills), drawn_written);
-                const float in = (drawn - drawn_written) * 0.5f;
+                if (drawn > written)
+                    drawn = ImMax(ImMin(drawn, fills), written);
+                const float in = (drawn - written) * 0.5f;
+                meltygui::Radii corners = WrittenCorners(rounding, flags);
+                if (style->round)
+                    corners = style->turned(p_min, p_max, corners);
                 auto inset = [in](float r) { return r > 0.0f ? ImMax(r - in, 0.0f) : 0.0f; };
                 corners = {inset(corners.tl), inset(corners.tr), inset(corners.br), inset(corners.bl)};
                 const float far = (Flags & ImDrawListFlags_AntiAliasedLines) ? 0.50f : 0.49f;
@@ -1435,26 +1427,27 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
-    // MeltyGUI: an opaque rectangle at least STYLE_LEAST on both axes is a box of the relative
-    // style (Style::box), anything else a mark on the level it is drawn on. Corners the style moved
-    // are drawn here, each with its own radius.
-    meltygui::Style* style = _Data->Levels;
-    if (style && !style->busy)
+    // MeltyGUI: an opaque rectangle is a level of the relative style, anything else a mark on one.
+    meltygui::Style* style = meltygui::style_top();
+    if (style && style->busy)
+        style = NULL;
+    if (style)
     {
         const bool opaque = (col & 0x7F000000) == 0x7F000000;
-        const bool box = opaque && p_max.x - p_min.x >= meltygui::STYLE_LEAST && p_max.y - p_min.y >= meltygui::STYLE_LEAST;
-        const meltygui::Radii written = WrittenCorners(rounding, flags);
-        meltygui::Radii corners = written;
-        if (box)
-            col = style->box(this, p_min, p_max, col, corners);
+        const bool level = opaque && p_max.x - p_min.x >= meltygui::STYLE_LEAST && p_max.y - p_min.y >= meltygui::STYLE_LEAST;
+        meltygui::Radii corners = WrittenCorners(rounding, flags);
+        if (level)
+            col = style->fill(p_min, p_max, col, corners);
         else
         {
-            col = style->mark(this, p_min, col);
-            corners = style->turned(written);
+            col = style->mark(p_min, col);
+            corners = style->turned(p_min, p_max, corners);
+            style->line(p_min, p_max);
         }
-        if (memcmp(&corners, &written, sizeof corners) != 0)
+        style->busy = true;
+        if (style->round)
         {
-            style->busy = true;
+            // The corners are the style's: drawn here, each with its own radius.
             if (corners.sharp())
             {
                 PrimReserve(6, 4);
@@ -1469,8 +1462,6 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
             return;
         }
     }
-    else
-        style = NULL;
     if (rounding <= 0.0f || (flags & ImDrawFlags_RoundCornersMask_) == ImDrawFlags_RoundCornersNone)
     {
         PrimReserve(6, 4);
@@ -1478,13 +1469,11 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
     }
     else
     {
-        if (style)
-            style->busy = true;
         PathRect(p_min, p_max, rounding, flags);
         PathFillConvex(col);
-        if (style)
-            style->busy = false;
     }
+    if (style)
+        style->busy = false;
 }
 
 // p_min = upper-left, p_max = lower-right
@@ -1492,13 +1481,13 @@ void ImDrawList::AddRectFilledMultiColor(const ImVec2& p_min, const ImVec2& p_ma
 {
     if (((col_upr_left | col_upr_right | col_bot_right | col_bot_left) & IM_COL32_A_MASK) == 0)
         return;
-    if (meltygui::Style* style = _Data->Levels)
+    if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
         {
-            col_upr_left = style->mark(this, p_min, col_upr_left);
-            col_upr_right = style->mark(this, p_min, col_upr_right);
-            col_bot_right = style->mark(this, p_min, col_bot_right);
-            col_bot_left = style->mark(this, p_min, col_bot_left);
+            col_upr_left = style->mark(p_min, col_upr_left);
+            col_upr_right = style->mark(p_min, col_upr_right);
+            col_bot_right = style->mark(p_min, col_bot_right);
+            col_bot_left = style->mark(p_min, col_bot_left);
         }
 
     const ImVec2 uv = _Data->TexUvWhitePixel;
@@ -1664,19 +1653,15 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
         text_end = text_begin + strlen(text_begin);
     if (text_begin == text_end)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+            col = style->mark(pos, col);
+
     // Pull default font/size from the shared ImDrawListSharedData instance
     if (font == NULL)
         font = _Data->Font;
     if (font_size == 0.0f)
         font_size = _Data->FontSize;
-    // MeltyGUI: text is a mark, drawn at its level's styled font (relative_style.h: Style::text).
-    if (meltygui::Style* style = _Data->Levels)
-        if (!style->busy)
-        {
-            col = style->mark(this, pos, col);
-            if (style->fonts && style->text(this, font, font_size, pos, col, text_begin, text_end, wrap_width, cpu_fine_clip_rect))
-                return;
-        }
 
     IM_ASSERT(font->ContainerAtlas->TexID == _CmdHeader.TextureId);  // Use high-level ImGui::PushFont() or low-level ImDrawList::PushTextureId() to change font.
 
@@ -1700,9 +1685,6 @@ void ImDrawList::AddImage(ImTextureID user_texture_id, const ImVec2& p_min, cons
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
-    if (meltygui::Style* style = _Data->Levels)     // MeltyGUI: an image is UI, its tint a mark
-        if (!style->busy)
-            col = style->mark(this, p_min, col);
 
     const bool push_texture_id = user_texture_id != _CmdHeader.TextureId;
     if (push_texture_id)
@@ -1719,9 +1701,6 @@ void ImDrawList::AddImageQuad(ImTextureID user_texture_id, const ImVec2& p1, con
 {
     if ((col & IM_COL32_A_MASK) == 0)
         return;
-    if (meltygui::Style* style = _Data->Levels)
-        if (!style->busy)
-            col = style->mark(this, p1, col);
 
     const bool push_texture_id = user_texture_id != _CmdHeader.TextureId;
     if (push_texture_id)
