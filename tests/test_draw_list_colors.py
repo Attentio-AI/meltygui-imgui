@@ -1,4 +1,4 @@
-"""A draw list colour is floats: packed by the binding inside [0, 1], by the host's packer outside it."""
+"""A draw list colour is floats, packed by the binding: sRGB bytes inside [0, 1], the HDR layout outside it."""
 import ctypes
 
 import pytest
@@ -51,12 +51,17 @@ def test_floats_and_a_packed_colour_are_both_taken(draw_list):
         draw_list.add_text(0, 0, value, 'text')
 
 
-def test_a_colour_outside_the_range_goes_to_the_registered_packer(draw_list):
-    with pytest.raises(ValueError):
-        draw_list.add_rect_filled(0, 0, 10, 10, (2.0, 0.5, 0.2))
+def test_a_colour_outside_the_range_is_packed_by_the_binding(draw_list):
+    for value in ((2.0, 0.5, 0.25), (0.5, -0.5, 0.25, 0.5), (0.0, -0.005, -0.009), (0.5, 0.5, 0.25, float('nan'))):
+        assert colour(draw_list, value) == imgui.pack_color(*value)
+    assert not colour(draw_list, (2.0, 0.5, 0.25)) & SDR
+    assert colour(draw_list, (0.0, -0.005, -0.009)) == SDR | 0x7F000000     # a little under zero is sRGB
+
+
+def test_a_registered_packer_is_asked_for_the_colours_outside_the_range(draw_list):
     seen = []
     imgui.set_wide_color(lambda r, g, b, a: seen.append((r, g, b, a)) or 0x7F102030)
-    draw_list.add_rect_filled(0, 0, 10, 10, (2.0, 0.5, 0.25))
+    assert colour(draw_list, (2.0, 0.5, 0.25)) == 0x7F102030
     draw_list.add_rect_filled(0, 0, 10, 10, (0.5, -0.5, 0.25, 0.5))
     draw_list.add_rect_filled(0, 0, 10, 10, (0.5, 0.5, 0.25))          # inside the range: not asked
     assert seen == [(2.0, 0.5, 0.25, 1.0), (0.5, -0.5, 0.25, 0.5)]
