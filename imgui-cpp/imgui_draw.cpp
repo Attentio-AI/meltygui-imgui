@@ -3686,6 +3686,9 @@ ImVec2 ImFont::CalcTextSizeA(float size, float max_width, float wrap_width, cons
 
 // Melty text pixel alignment: quantize only the glyph origin, in framebuffer
 // pixels. Layout, scroll offsets and hit testing keep their fractional values.
+// The grid is the draw list's own: a captured view (retained_capture.h) draws
+// from its corner, which every host places on a whole pixel. Not the main
+// viewport's: a capture shifts that by the view's fractional offset.
 static ImVec2 ImFontSnapToPixelGrid(const ImVec2& pos)
 {
 #ifdef IMGUI_ENABLE_FRACTIONAL_TEXT
@@ -3693,11 +3696,9 @@ static ImVec2 ImFontSnapToPixelGrid(const ImVec2& pos)
     return pos;
 #else
     const ImVec2 scale = GImGui ? GImGui->IO.DisplayFramebufferScale : ImVec2(1.0f, 1.0f);
-    const ImVec2 origin = GImGui ? ImGui::GetMainViewport()->Pos : ImVec2(0.0f, 0.0f);
     const float sx = scale.x > 0.0f ? scale.x : 1.0f;
     const float sy = scale.y > 0.0f ? scale.y : 1.0f;
-    return ImVec2(origin.x + ImFloorStd((pos.x - origin.x) * sx) / sx,
-                  origin.y + ImFloorStd((pos.y - origin.y) * sy) / sy);
+    return ImVec2(ImFloorStd(pos.x * sx) / sx, ImFloorStd(pos.y * sy) / sy);
 #endif
 }
 
