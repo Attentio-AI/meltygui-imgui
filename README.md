@@ -34,8 +34,9 @@ The bundled Dear ImGui and font-helper license notices are included in the artif
 The maintained binding retains fractional mouse, window, scroll and cursor
 positions. Text origins align to physical framebuffer pixels only when drawing,
 restoring crisp 1x text and allowing pixel-sized steps on Retina displays without
-rounding scroll offsets or interaction coordinates. Applications and font sizes
-still use logical coordinates. Rebuild the native extension on
+rounding scroll offsets or interaction coordinates. A `DrawCapture` view's text
+aligns to the view's own pixels, as a host draws it at a whole pixel. Applications
+and font sizes still use logical coordinates. Rebuild the native extension on
 each target platform when upgrading; copying Python modules is insufficient.
 Hosts that interpolate a dense font atlas can define
 `IMGUI_ENABLE_FRACTIONAL_TEXT`; Hub's iOS Retina runtime does this to retain

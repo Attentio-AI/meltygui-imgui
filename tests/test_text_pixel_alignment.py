@@ -49,6 +49,36 @@ class TextPixelAlignmentTests(unittest.TestCase):
                     self.assertTrue(actual)
                     self.assertEqual(actual, self.draw(aligned))
 
+    def test_text_in_a_view_between_pixels_matches_one_on_whole_pixels(self):
+        # Every host draws a view at its origin rounded to a whole pixel, so a view's glyphs
+        # snap to its own grid, nested or not: a view's fractional origin must not move them.
+        outer, inner = imgui.DrawCapture('outer'), imgui.DrawCapture('inner')
+
+        def frame(at, nested_at):
+            imgui.new_frame()
+            with imgui.begin('Host'):
+                outer.begin(300, 200, *at)
+                imgui.text('Outer view')
+                inner.begin(200, 100, *nested_at)
+                imgui.text('Nested view')
+                inner.end()
+                outer.end()
+                result = vertices(outer.draw_lists[0]), vertices(inner.draw_lists[0])
+            imgui.render()
+            return result
+        try:
+            for scale in ((1, 1), (2, 2)):
+                self.io.display_fb_scale = scale
+                with self.subTest(scale=scale):
+                    whole = frame((30, 41), (52, 62))
+                    between = frame((30.4, 40.7), (52.3, 61.6))
+                    self.assertTrue(whole[0] and whole[1])
+                    self.assertEqual(between[0], whole[0], 'top-level view')
+                    self.assertEqual(between[1], whole[1], 'nested view')
+        finally:
+            outer.close()
+            inner.close()
+
     def test_shapes_and_pointer_coordinates_remain_fractional(self):
         self.io.mouse_pos = (51.25, 62.125)
         before = self.draw((50, 60), text=False)
