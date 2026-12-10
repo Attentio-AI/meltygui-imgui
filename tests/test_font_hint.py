@@ -43,7 +43,7 @@ def icons(px):
 
 
 # A spread of what MeltyGUI hints: its UI font with icons, the code face with its TUI ranges, a
-# fractional size, a bold face, and small sizes where hinting grows glyphs a row (`kept`).
+# fractional size, a bold face, and small sizes where hinting grows glyphs a row.
 FONTS = [(DEJAVU, 18.0, UI), (MONO, 21.0, TUI), (DEJAVU, 27.75, UI), (BOLD, 13.5, UI), (MONO, 9.0, UI),
          (DEJAVU, 10.0, UI)]
 
@@ -109,12 +109,17 @@ def probe_glyph_rects(handle, cps, tex_w, tex_h):
     return out
 
 
+ROOM = 4       # font_bake.h GLYPH_ROOM: the room stb leaves left of and above a glyph, in texels
+
+
 def hint_atlas(width, height, pixels, fonts):
-    """`fonts`: (handle, path, size, ranges) per font to hint. Returns the A8 bytes and the stats."""
+    """`fonts`: (handle, path, size, ranges) per font to hint. Returns the A8 bytes, the stats and
+    each glyph's place as the probe reads it, (x0, y0, x1, y1, tx0, ty0, tx1, ty1) by codepoint."""
     load_flags = (freetype.FT_LOAD_TARGET_LIGHT | freetype.FT_LOAD_FORCE_AUTOHINT
                   | freetype.FT_LOAD_NO_BITMAP)
+    subpixel = freetype.FT_LOAD_TARGET_MONO | freetype.FT_LOAD_FORCE_AUTOHINT | freetype.FT_LOAD_NO_BITMAP
     alpha = np.frombuffer(pixels, np.uint8).reshape(height, width).copy()
-    stats, faces = [], {}
+    stats, faces, places = [], {}, []
     for handle, path, size, ranges in fonts:
         cps = expand_ranges(ranges)
         rects = probe_glyph_rects(handle, cps, width, height)
@@ -124,8 +129,9 @@ def hint_atlas(width, height, pixels, fonts):
         box = face.ascender - face.descender
         scale = size / box
         baseline = math.floor(face.ascender * scale + 1)
-        face.set_char_size(0, int(round(size * face.units_per_EM / box * 64)), 72, 72)
-        seen = set()
+        em = int(round(size * face.units_per_EM / box * 64))
+        face.set_char_size(0, em, 72, 72)
+        seen, moved = set(), {}
         hinted = fallback = 0
         for cp, (qx0, qy0, qx1, qy1, tx0, ty0, tx1, ty1) in rects.items():
             if (tx0, ty0) in seen:
@@ -133,30 +139,70 @@ def hint_atlas(width, height, pixels, fonts):
             seen.add((tx0, ty0))
             if face.get_char_index(cp) == 0:
                 continue
+            # x from the mono fit on a grid of subpixels, y from the light one
+            face.set_char_size(0, em, 216, 72)
+            face.load_char(chr(cp), subpixel)
+            fit = face.glyph._FT_GlyphSlot.contents.outline
+            xs = [fit.points[i].x for i in range(fit.n_points)]
+            face.set_char_size(0, em, 72, 72)
             face.load_char(chr(cp), load_flags)
+            outline = face.glyph._FT_GlyphSlot.contents.outline
+            if len(xs) == outline.n_points:
+                for i, x in enumerate(xs):
+                    outline.points[i].x = math.floor(x / 3 + 0.5)
             g = face.glyph
             g.render(freetype.FT_RENDER_MODE_LCD)
             bm = g.bitmap
             rows, bw, pitch = bm.rows, bm.width, abs(bm.pitch)
             if rows == 0 or bw == 0:
                 continue
-            rect_w, rect_h = tx1 - tx0, ty1 - ty0
-            r0 = baseline - g.bitmap_top - int(round(qy0))
-            if r0 < 0 or r0 + rows > rect_h:
-                fallback += 1
-                continue
-            c0 = int(round(3 * (g.bitmap_left - qx0)))
-            j0, j1 = max(0, -c0), min(bw, rect_w - c0)
-            if j1 <= j0:
-                fallback += 1
-                continue
             raw = ctypes.string_at(bm._FT_Bitmap.buffer, rows * pitch)
             src = np.frombuffer(raw, np.uint8).reshape(rows, pitch)[:, :bw]
+            ink_rows, ink_cols = np.flatnonzero(src.any(1)), np.flatnonzero(src.any(0))
+            if not ink_rows.size:
+                continue
+            i0, i1, j0, j1 = int(ink_rows[0]), int(ink_rows[-1]) + 1, int(ink_cols[0]), int(ink_cols[-1]) + 1
+            # a texel more on a side whose outermost ink is a pixel's far subpixel (a blue first, a red last)
+            left, right = int(j0 % 3 == 2), int((j1 - 1) % 3 == 0)
+            quad = j1 - j0 + left + right
+            px0, py0 = tx0 - ROOM, ty0 - ROOM          # the glyph's place, after an empty first column and row
+            if 1 + quad + (tx1 == width) > tx1 - px0 or 1 + i1 - i0 > ty1 - py0:
+                fallback += 1
+                continue
             alpha[ty0:ty1, tx0:tx1] = 0
-            alpha[ty0 + r0:ty0 + r0 + rows, tx0 + c0 + j0:tx0 + c0 + j1] = src[:, j0:j1]
+            alpha[py0 + 1:py0 + 1 + i1 - i0, px0 + 1 + left:px0 + 1 + left + j1 - j0] = src[i0:i1, j0:j1]
+            x0, y0 = g.bitmap_left + (j0 - left) / 3, baseline - g.bitmap_top + i0
+            moved[(tx0, ty0)] = (x0, y0, x0 + quad / 3, y0 + i1 - i0, px0 + 1, py0 + 1, px0 + 1 + quad, py0 + 1 + i1 - i0)
             hinted += 1
         stats.append((hinted, fallback))
-    return alpha.tobytes(), stats
+        places.append({cp: moved.get(rect[4:6], rect) for cp, rect in rects.items()})
+    return alpha.tobytes(), stats, places
+
+
+def placed(atlas, handles):
+    """Each hinted font's glyphs as the probe reads them from `atlas`, by codepoint."""
+    before = imgui.get_current_context()
+    context = imgui.create_context(atlas)
+    imgui.set_current_context(context)
+    try:
+        return [probe_glyph_rects(handles[2 * n], expand_ranges(ranges), atlas.texture_width, atlas.texture_height)
+                for n, (path, px, ranges) in enumerate(FONTS)]
+    finally:
+        imgui.destroy_context(context)
+        if before is not None:
+            imgui.set_current_context(before)
+
+
+def test_a_hinted_glyph_keeps_its_quad_on_the_subpixel_grid():
+    # The LCD shader reads a glyph right when its quad starts on a third of a pixel and a whole row,
+    # with three texels a pixel across and one a row: hinting moves quads by whole texels and rows.
+    atlas = imgui.FontAtlas()
+    rung, handles, stats, ms = atlas.bake(entries(), FIT, 16384)
+    off = [(px, chr(cp), rect) for (path, px, ranges), glyphs in zip(FONTS, placed(atlas, handles))
+           for cp, rect in glyphs.items()
+           if abs(3 * rect[0] - round(3 * rect[0])) > 1e-3 or abs(rect[1] - round(rect[1])) > 1e-3
+           or abs(rect[6] - rect[4] - 3 * (rect[2] - rect[0])) > 1e-3 or abs(rect[7] - rect[5] - (rect[3] - rect[1])) > 1e-3]
+    assert not off, f'{len(off)} glyph quads off the grid, e.g. {off[:3]}'
 
 
 def oracle(atlas, handles):
@@ -173,12 +219,36 @@ def oracle(atlas, handles):
             imgui.set_current_context(before)
 
 
+def test_every_pixel_a_glyph_inks_is_drawn():
+    # Found in a real render on 12-10: a quad trimmed to its ink left out the pixel of an outermost
+    # subpixel (a blue first, a red last), so no fragment ran there and that colour was lost. Each
+    # inked texel's pixel centre is in the quad, and the texels the shader taps past it are empty.
+    atlas = imgui.FontAtlas()
+    rung, handles, stats, ms = atlas.bake(entries(), FIT, 16384)
+    alpha = np.frombuffer(bytes(atlas.alpha()), np.uint8).reshape(atlas.texture_height, atlas.texture_width)
+    centre = lambda third: third // 3 * 3 + 1.5             # the centre of the pixel a third is in, in thirds
+    lost = []
+    for (path, px, ranges), glyphs in zip(FONTS, placed(atlas, handles)):
+        for cp, (x0, y0, x1, y1, tx0, ty0, tx1, ty1) in glyphs.items():
+            ink = np.flatnonzero(alpha[ty0:ty1, tx0:tx1].any(0))
+            if not ink.size:
+                continue
+            start, end = round(3 * x0), round(3 * x1)
+            past = [column for column in (tx0 - 1, tx1) if 0 <= column < atlas.texture_width]
+            if centre(start + ink[0]) < start or centre(start + ink[-1]) >= end or alpha[ty0:ty1, past].any():
+                lost.append((px, chr(cp)))
+    assert not lost, f'{len(lost)} glyphs with inked pixels left undrawn, e.g. {lost[:6]}'
+
+
 def test_the_hint_is_the_python_pass_byte_for_byte():
+    # stb's bitmaps in the layout of a bake with entries to hint: those entries, with no FreeType
+    assert not imgui.set_freetype(ctypes.util.find_library('c'))
     stb = imgui.FontAtlas()
-    rung, handles, stats, ms = stb.bake(entries(hint=False), FIT, 16384)
+    rung, handles, stats, ms = stb.bake(entries(), FIT, 16384)
     assert stats == [(0, 0)] * len(stats)
+    assert imgui.set_freetype(LIBRARY)
     start = time.perf_counter()
-    expected, expected_stats = oracle(stb, handles)
+    expected, expected_stats, expected_places = oracle(stb, handles)
     python_ms = (time.perf_counter() - start) * 1e3
 
     hinted = imgui.FontAtlas()
@@ -186,10 +256,41 @@ def test_the_hint_is_the_python_pass_byte_for_byte():
     assert (hinted.texture_width, hinted.texture_height) == (stb.texture_width, stb.texture_height)
     print(f'hint: C++ {ms["hint"]:.1f} ms, Python {python_ms:.1f} ms, {len(FONTS)} fonts, stats {stats[::2]}')
     assert stats[::2] == expected_stats and stats[1::2] == [(0, 0)] * len(FONTS)    # merges are not hinted
-    assert sum(kept for hinted_count, kept in expected_stats) > 0 and all(count > 200 for count, _ in expected_stats)
+    # every hinted glyph has room, the ones hinting grows a row included
+    assert all(kept == 0 and count > 200 for count, kept in expected_stats)
     got = bytes(hinted.alpha())
     assert got != bytes(stb.alpha())
     assert got == expected
+    got_places = placed(hinted, handles)
+    assert [sorted(font) for font in got_places] == [sorted(font) for font in expected_places]
+    assert [rect for font in got_places for cp in sorted(font) for rect in font[cp]] == pytest.approx(
+        [rect for font in expected_places for cp in sorted(font) for rect in font[cp]], abs=1e-4)
+
+
+def test_a_stem_covers_whole_subpixels_at_every_size():
+    # Lukas: the text "needs to always align with the sub pixels", at any size. A stem on whole
+    # subpixels (texels) comes out of FreeType's LCD filter, which is symmetric, the same both ways;
+    # one with an edge texel partly covered does not. 4 levels of 255: the snapped x is kept in 26.6,
+    # so an edge may be a 64th of a pixel off.
+    sizes = [12 + step / 2 for step in range(13)]
+    atlas = imgui.FontAtlas()
+    rung, handles, stats, ms = atlas.bake([entry(DEJAVU, px, (0x20, 0x7F, 0)) for px in sizes], FIT, 16384)
+    context = imgui.create_context(atlas)
+    imgui.set_current_context(context)
+    try:
+        width, height = atlas.texture_width, atlas.texture_height
+        alpha = np.frombuffer(bytes(atlas.alpha()), np.uint8).reshape(height, width)
+        off = []
+        for px, handle in zip(sizes, handles):
+            for ch in 'lI|':
+                qx0, qy0, qx1, qy1, tx0, ty0, tx1, ty1 = probe_glyph_rects(handle, [ord(ch)], width, height)[ord(ch)]
+                row = alpha[(ty0 + ty1) // 2, tx0:tx1].astype(int)
+                row = row[np.flatnonzero(row)[0]:np.flatnonzero(row)[-1] + 1]
+                if np.abs(row - row[::-1]).max() > 4:
+                    off.append((px, ch, row.tolist()))
+    finally:
+        imgui.destroy_context(context)
+    assert not off, f'{len(off)} of {3 * len(sizes)} stems between subpixels, e.g. {off[:3]}'
 
 
 def test_only_a_font_at_three_texels_a_pixel_is_hinted():
@@ -202,10 +303,16 @@ def test_only_a_font_at_three_texels_a_pixel_is_hinted():
 
 def test_a_library_without_freetype_hints_nothing():
     stb, plain = imgui.FontAtlas(), imgui.FontAtlas()
-    stb.bake(entries(hint=False), FIT, 16384)
+    stb_handles = stb.bake(entries(hint=False), FIT, 16384)[1]
     assert not imgui.set_freetype(ctypes.util.find_library('c'))
     rung, handles, stats, ms = plain.bake(entries(), FIT, 16384)
-    assert stats == [(0, 0)] * len(stats) and bytes(plain.alpha()) == bytes(stb.alpha())
+    assert stats == [(0, 0)] * len(stats)
+    # Each glyph as stb drew it, the same quad and texels, in the roomier layout of a bake to hint.
+    def drawn(atlas, handles):
+        alpha = np.frombuffer(bytes(atlas.alpha()), np.uint8).reshape(atlas.texture_height, atlas.texture_width)
+        return [{cp: (rect[:4], alpha[rect[5]:rect[7], rect[4]:rect[6]].tobytes()) for cp, rect in font.items()}
+                for font in placed(atlas, handles)]
+    assert drawn(plain, handles) == drawn(stb, stb_handles)
 
 
 def test_a_library_that_does_not_open_raises_and_changes_nothing():

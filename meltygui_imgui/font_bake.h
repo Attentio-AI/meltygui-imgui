@@ -186,26 +186,42 @@ inline bool freetype_load(const char* path, const char** error) {
 #endif
 }
 
+// Lever: the texels of empty room stb leaves left of and above each glyph in the atlas of a bake
+// with an entry to hint (ImFontAtlas::TexGlyphPadding, ImGui's 1 otherwise): what its hinted bitmap
+// may grow into. 4 holds every glyph of the UI ranges of DejaVu Sans (regular, bold, extralight) and
+// JetBrains Mono from 6 to 32 px.
+const int GLYPH_ROOM = 4;
+
 #ifdef MELTY_HINTS
 // stb_truetype has no hinter: a 1.3 px stem or an x-height at 8.25 px lands where the outline puts
 // it and smears over two rows. FreeType's light autohinter grid-fits the outline vertically, and its
 // LCD render gives 3 subpixel coverages a pixel: the layout the LCD text shader reads from the 3x
-// atlas. So the glyph geometry stays ImGui's and only the texels of each glyph whose hinted bitmap
-// fits its stb rect are written; one that hinting grows a row keeps stb's (`kept`).
-// It is the Python pass MeltyGUI hinted with before, byte for byte (tests/test_font_hint.py keeps it
-// as the oracle): each codepoint of the font's ranges as its probe drew it (FindGlyph with the
-// fallback, one rect once), the baseline and the 26.6 size in double precision. Lever: the load flags.
+// atlas. Horizontally the outline takes the x of the autohinter's mono fit on a grid three times as
+// fine, one step a subpixel: every stem edge is on a subpixel at every size (light and LCD fits leave
+// x as the outline has it, so a stem's subpixels changed with the size). The hinted bitmap goes in
+// the glyph's place, its stb rect with the room stb left of and above it, after an empty first
+// column and row, and the glyph's quad and UVs move to it: thirds of a pixel across and whole rows,
+// so it stays on the grid. The quad holds the ink and a texel more on a side whose outermost ink is
+// a pixel's far subpixel (a blue first, a red last): every pixel the glyph inks runs the shader, and
+// its taps a texel past the quad read the empty first column, or the next place's. One that does
+// not fit keeps stb's (`kept`).
+// It is the Python pass of tests/test_font_hint.py (the oracle), byte for byte: each codepoint of
+// the font's ranges as its probe drew it (FindGlyph with the fallback, one glyph once), the baseline
+// and the 26.6 size in double precision. Lever: the load flags.
 inline void hint_font(const FreeType& ft, FT_Face face, ImFontAtlas* atlas, const ImFont* font,
                       const ImWchar* ranges, double size, int* hinted, int* kept) {
     const int box = face->ascender - face->descender;
     if (box <= 0) return;
     const double scale = size / box;
     const int baseline = (int)std::floor(face->ascender * scale + 1);
-    if (ft.char_size(face, 0, (FT_F26Dot6)std::nearbyint(size * face->units_per_EM / box * 64), 72, 72)) return;
-    const int width = atlas->TexWidth, height = atlas->TexHeight;
+    const FT_F26Dot6 em = (FT_F26Dot6)std::nearbyint(size * face->units_per_EM / box * 64);
+    if (ft.char_size(face, 0, em, 72, 72)) return;
+    const int width = atlas->TexWidth, height = atlas->TexHeight, room = atlas->TexGlyphPadding;
     unsigned char* alpha = atlas->TexPixelsAlpha8;
     const FT_Int32 flags = FT_LOAD_TARGET_LIGHT | FT_LOAD_FORCE_AUTOHINT | FT_LOAD_NO_BITMAP;
-    std::unordered_set<long long> seen;
+    const FT_Int32 subpixel = FT_LOAD_TARGET_MONO | FT_LOAD_FORCE_AUTOHINT | FT_LOAD_NO_BITMAP;
+    std::vector<FT_Pos> xs;
+    std::unordered_set<const ImFontGlyph*> seen;
     for (const ImWchar* range = ranges; range[0]; range += 2)
         for (unsigned int c = range[0]; c <= range[1]; c++) {
             const ImFontGlyph* glyph = font->FindGlyph((ImWchar)c);
@@ -213,26 +229,48 @@ inline void hint_font(const FreeType& ft, FT_Face face, ImFontAtlas* atlas, cons
                 continue;
             const int tx0 = (int)std::nearbyint((double)glyph->U0 * width), ty0 = (int)std::nearbyint((double)glyph->V0 * height);
             const int tx1 = (int)std::nearbyint((double)glyph->U1 * width), ty1 = (int)std::nearbyint((double)glyph->V1 * height);
-            if (!seen.insert((long long)tx0 << 32 | (unsigned int)ty0).second)
+            if (!seen.insert(glyph).second)
                 continue;                                   // the fallback glyph again
-            if (!ft.char_index(face, c) || ft.load_char(face, c, flags) || ft.render(face->glyph, FT_RENDER_MODE_LCD))
+            if (!ft.char_index(face, c))
+                continue;
+            xs.clear();
+            if (!ft.char_size(face, 0, em, 216, 72) && !ft.load_char(face, c, subpixel))
+                for (int i = 0; i < face->glyph->outline.n_points; i++) xs.push_back(face->glyph->outline.points[i].x);
+            if (ft.char_size(face, 0, em, 72, 72) || ft.load_char(face, c, flags))
+                continue;
+            FT_Outline& outline = face->glyph->outline;
+            if ((int)xs.size() == outline.n_points)
+                for (int i = 0; i < outline.n_points; i++)
+                    outline.points[i].x = (FT_Pos)std::floor(xs[i] / 3.0 + 0.5);
+            if (ft.render(face->glyph, FT_RENDER_MODE_LCD))
                 continue;
             const FT_GlyphSlot slot = face->glyph;
             const FT_Bitmap& bitmap = slot->bitmap;
             const int rows = (int)bitmap.rows, columns = (int)bitmap.width, pitch = std::abs(bitmap.pitch);
-            if (!rows || !columns)
-                continue;
-            const int rect_w = tx1 - tx0, rect_h = ty1 - ty0;
-            const int r0 = baseline - slot->bitmap_top - (int)std::nearbyint((double)glyph->Y0);
-            if (r0 < 0 || r0 + rows > rect_h) { ++*kept; continue; }      // hinting grew it a row
-            // The subpixel column of the bitmap's first: the quad's x0 is in thirds of a pixel.
-            const int c0 = (int)std::nearbyint(3.0 * (slot->bitmap_left - (double)glyph->X0));
-            const int j0 = std::max(0, -c0), j1 = std::min(columns, rect_w - c0);
-            if (j1 <= j0) { ++*kept; continue; }
-            for (int y = ty0; y < ty1; y++)
-                memset(alpha + (size_t)y * width + tx0, 0, (size_t)rect_w);
+            int i0 = rows, i1 = 0, j0 = columns, j1 = 0;     // the ink: rows [i0, i1), columns [j0, j1)
             for (int r = 0; r < rows; r++)
-                memcpy(alpha + (size_t)(ty0 + r0 + r) * width + tx0 + c0 + j0, bitmap.buffer + (size_t)r * pitch + j0, (size_t)(j1 - j0));
+                for (int j = 0; j < columns; j++)
+                    if (bitmap.buffer[(size_t)r * pitch + j]) {
+                        i0 = std::min(i0, r); i1 = std::max(i1, r + 1);
+                        j0 = std::min(j0, j); j1 = std::max(j1, j + 1);
+                    }
+            if (i1 <= i0)
+                continue;
+            // Column j of the bitmap is at x = bitmap_left + j / 3: its subpixel is j % 3.
+            const int left = j0 % 3 == 2, right = (j1 - 1) % 3 == 0, quad = j1 - j0 + left + right;
+            const int px0 = tx0 - room, py0 = ty0 - room;            // the place: [px0, tx1) x [py0, ty1)
+            const int beyond = tx1 == width;                        // nothing past the atlas to tap: keep a column
+            if (1 + quad + beyond > tx1 - px0 || 1 + i1 - i0 > ty1 - py0) { ++*kept; continue; }
+            for (int y = ty0; y < ty1; y++)
+                memset(alpha + (size_t)y * width + tx0, 0, (size_t)(tx1 - tx0));
+            for (int r = i0; r < i1; r++)
+                memcpy(alpha + (size_t)(py0 + 1 + r - i0) * width + px0 + 1 + left, bitmap.buffer + (size_t)r * pitch + j0, (size_t)(j1 - j0));
+            ImFontGlyph* placed = const_cast<ImFontGlyph*>(glyph);
+            const double x0 = slot->bitmap_left + (j0 - left) / 3.0, y0 = baseline - slot->bitmap_top + i0;
+            placed->X0 = (float)x0; placed->X1 = (float)(x0 + quad / 3.0);
+            placed->Y0 = (float)y0; placed->Y1 = (float)(y0 + (i1 - i0));
+            placed->U0 = (float)(px0 + 1) / width; placed->U1 = (float)(px0 + 1 + quad) / width;
+            placed->V0 = (float)(py0 + 1) / height; placed->V1 = (float)(py0 + 1 + i1 - i0) / height;
             ++*hinted;
         }
 }
@@ -292,6 +330,9 @@ inline void atlas_bake(ImFontAtlas* atlas, const BakeEntry* entries, int count, 
         base = entry.merge ? base : usable;
         added[i] = usable && base;
     }
+    bool hints = false;
+    for (int i = 0; i < count; i++)
+        hints |= added[i] && entries[i].hint && !entries[i].merge;
     out->fonts.assign(count, nullptr);
     out->hinted.assign(count, 0);
     out->kept.assign(count, 0);
@@ -304,6 +345,7 @@ inline void atlas_bake(ImFontAtlas* atlas, const BakeEntry* entries, int count, 
             continue;
         atlas->Clear();
         atlas->TexDesiredWidth = rung.width;
+        atlas->TexGlyphPadding = hints ? GLYPH_ROOM : 1;
         cap = rung.oversample;
         for (int i = 0; i < count; i++) {
             if (!added[i])
