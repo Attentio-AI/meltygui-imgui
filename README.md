@@ -214,8 +214,14 @@ thread local pointer.
 `FontAtlas()` is an atlas of its own. `atlas.bake(entries, rungs, max_texture)` adds each
 `(data, size_pixels, glyph_ranges, merge, oversample_h, pixel_snap_h, spacing_x, spacing_y, hint)`
 from the font file's bytes (copied), builds, tries each `(width, oversample_cap)` rung until the
-texture is at most `max_texture` high, and hints the entries marked `hint` with FreeType (light
-autohint, LCD render) once `set_freetype(path)` has opened the FreeType library. It holds no GIL:
+texture is at most `max_texture` high, and hints the entries marked `hint` with FreeType once
+`set_freetype(path)` has opened the FreeType library: the autohinter fits each glyph vertically
+(light) and puts its stems on whole subpixels across (its mono fit on a grid three times as fine),
+so text sits on the same subpixels at every size. The LCD render goes into the glyph's place, its
+stb rect with the room stb leaves left of and above it (`GLYPH_ROOM`, 4 texels in a bake with an
+entry to hint, `font_bake.h`), and the glyph's quad moves to it by whole texels, a texel wider on a
+side whose edge pixel would otherwise not be drawn: no hinted glyph is clipped, loses an edge
+subpixel or is left as stb drew it. It holds no GIL:
 call it on a thread. It returns the rung used, the font of each entry (None when stb cannot read
 it), the hinted and kept glyph counts and the build and hint times. Between frames a context's
 atlas takes the result, `io.fonts.adopt(atlas)`: its pointer, its texture id and every context on
