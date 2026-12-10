@@ -117,6 +117,13 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_child_set(bool child)
     bool style_recheck(void* rule, int shape, int frame)
 
+# A colour packed into the vertex colour (pack_color.h).
+cdef extern from "pack_color.h" namespace "meltygui":
+    cimgui.ImU32 color_pack "meltygui::pack_color"(double r, double g, double b, double a) nogil
+    void color_style "meltygui::style_color"(double r, double g, double b, double a, double* out) nogil
+    void color_curve_set(double range, double octaves)
+    void color_gamut_set(const double* rows)
+
 cdef extern from "Python.h":
     object PyMemoryView_FromMemory(char* mem, Py_ssize_t size, int flags)
     int PyBUF_READ
@@ -756,33 +763,54 @@ cdef object _wide_color = None
 
 
 def set_wide_color(packer):
-    """Register packer(r, g, b, a) -> ImU32 for the draw list colours outside [0, 1].
-
-    MeltyGUI registers its HDR encoding here (hdr_color.py); without one such a colour is an error.
-    """
+    """Register packer(r, g, b, a) -> ImU32 to pack the draw list colours outside [0, 1] in place of
+    pack_color. None, as it starts, leaves them to pack_color."""
     global _wide_color
     _wide_color = packer
 
 
-cdef cimgui.ImU32 _color(object col) except? 0:
-    """A draw list colour: (r, g, b) or (r, g, b, a) floats, or an ImU32 that is packed already.
+def pack_color(double r, double g, double b, double a=1.0):
+    """Extended sRGB floats as the ImU32 a draw list takes (pack_color.h): 8 bits a channel and 7 of
+    alpha under the SDR bit inside [0, 1], Rec. 2020 on the log curve of set_color_curve outside it."""
+    return color_pack(r, g, b, a)
 
-    Inside [0, 1] the floats are packed here: 8 bits a channel, 7 of alpha under the SDR bit.
-    """
+
+def style_color(double r, double g, double b, double a=1.0):
+    """The four floats to store in an imgui style entry for the colour: imgui's own conversion of
+    them gives the bytes of pack_color."""
+    cdef double out[4]
+    color_style(r, g, b, a, out)
+    return (out[0], out[1], out[2], out[3])
+
+
+def set_color_curve(double range, double octaves):
+    """The HDR byte curve pack_color and the relative styles pack on (MeltyGUI: Toggles.HDR.vertex_range
+    and vertex_octaves, which its shaders decode with)."""
+    color_curve_set(range, octaves)
+    style_curve_set(range, octaves)
+
+
+def set_color_gamut(rows):
+    """The 3x3 matrix, as three rows, from linear sRGB to the primaries pack_color packs HDR colours in
+    (MeltyGUI: hdr_color.SRGB_TO_BT2020, which is also what it starts as)."""
+    cdef double matrix[9]
+    cdef int at
+    for at in range(9):
+        matrix[at] = rows[at // 3][at % 3]
+    color_gamut_set(matrix)
+
+
+cdef cimgui.ImU32 _color(object col) except? 0:
+    """A draw list colour: (r, g, b) or (r, g, b, a) floats, packed here, or an ImU32 that is packed already."""
     cdef double r, g, b, a = 1.0
-    cdef int alpha
     if isinstance(col, int):
         return <cimgui.ImU32>col
     r, g, b = col[0], col[1], col[2]
     if len(col) > 3:
         a = col[3]
-    if 0.0 <= r <= 1.0 and 0.0 <= g <= 1.0 and 0.0 <= b <= 1.0:
-        alpha = 0 if not a > 0.0 else (127 if a >= 1.0 else <int>(a * 127.0 + 0.5))
-        return (0x80000000U | (<cimgui.ImU32>alpha << 24) | (<cimgui.ImU32>(b * 255.0 + 0.5) << 16)
-                | (<cimgui.ImU32>(g * 255.0 + 0.5) << 8) | <cimgui.ImU32>(r * 255.0 + 0.5))
-    if _wide_color is None:
-        raise ValueError("a colour outside [0, 1] needs set_wide_color")
-    return <cimgui.ImU32>_wide_color(r, g, b, a)
+    if _wide_color is not None and not (0.0 <= r <= 1.0 and 0.0 <= g <= 1.0 and 0.0 <= b <= 1.0):
+        return <cimgui.ImU32>_wide_color(r, g, b, a)
+    return color_pack(r, g, b, a)
 
 
 

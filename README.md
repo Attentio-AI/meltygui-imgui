@@ -82,10 +82,13 @@ list's command, vertex and index buffer, for a renderer that copies them nativel
 
 From 2.0.6 every colour of a draw list call is `(r, g, b)` or `(r, g, b, a)` floats;
 a packed `ImU32` is still taken. Inside [0, 1] the floats are packed by the binding
-(8 bits a channel, 7 of alpha under the SDR bit). A colour outside that range goes to
-the packer the host registers once with `set_wide_color(packer)`, called as
-`packer(r, g, b, a) -> ImU32`; MeltyGUI registers its HDR encoding. Without a packer
-such a colour raises `ValueError`.
+(8 bits a channel, 7 of alpha under the SDR bit). A colour outside that range is packed
+by the binding too, as MeltyGUI's HDR encoding (`pack_color.h`): Rec. 2020 on a log curve.
+`pack_color(r, g, b, a=1.0)` is that packer as a call, `style_color(r, g, b, a=1.0)` the
+four floats of it for a style entry. The host sets the curve with
+`set_color_curve(range, octaves)` and the primaries with `set_color_gamut(rows)`.
+`set_wide_color(packer)` still puts a packer of the host's, called as
+`packer(r, g, b, a) -> ImU32`, in place of the binding's for the colours outside [0, 1].
 
 ```python
 draw_list = imgui.get_window_draw_list()
