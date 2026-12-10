@@ -148,13 +148,11 @@ def test_a_stand_in_is_told_as_the_font_it_stands_in_for(atlas):
     capture = imgui.DrawCapture('told')
     try:
         # A view in the stand-in: its rule is asked with the size the stand-in was told (an untold
-        # font around a view is nothing known, and no font is asked). Its body measures the
-        # stand-in as written: the styled font is for drawing.
+        # font around a view is nothing known, and no font is asked).
         imgui.push_font(stand_in)
         capture.refont(lambda parent: parent + 1)
         capture.begin_view(200.0, 200.0, 0.0, 0.0, b'view')
         began = imgui.get_font_size()
-        imgui.get_window_draw_list().add_text(0, 0, 0xFFFFFFFF, 'A')     # drawn at the styled font: it is asked
         capture.end_view(True)
         imgui.pop_font()
     finally:
@@ -162,7 +160,7 @@ def test_a_stand_in_is_told_as_the_font_it_stands_in_for(atlas):
         imgui.end()
         imgui.render()
         imgui.set_style_fonts((), None)
-    assert asked == [(0, 20.0, 400.0)] and began == stand_in.size
+    assert asked == [(0, 20.0, 400.0)] and began == larger.size
 
 
 def test_stand_ins_are_freed_when_their_atlas_is_cleared():

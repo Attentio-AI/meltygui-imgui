@@ -1,8 +1,5 @@
 """The font of a retained view (DrawCapture.refont): what its rules make of the font around it,
-at each level whose kinds the flags step fonts at (the view, a style block: DrawCapture.push), and
-for each font its body pushes. Fonts are drawing, not layout: ImGui keeps the font as written, so
-these tests read the font text is drawn at (`size`: a probe glyph's place on the atlas)."""
-import ctypes
+as the view begins, as a style block opens (font_open) and for each font its body pushes."""
 from pathlib import Path
 
 import pytest
@@ -53,36 +50,6 @@ class Atlas:
     def __getitem__(self, size):
         return self.fonts[size, 400]
 
-    def chart(self):
-        """The size each font is baked at, by where its 'H' is on the atlas (`size` reads it):
-        drawn on the host window's list, outside any view."""
-        draw = imgui.get_window_draw_list()
-        baked = [(33 if weight == 700 else size, font) for (size, weight), font in self.fonts.items()]
-        baked += [(size + family / 4, font) for family, sizes in self.faces.items() for size, font in sizes.items()]
-        baked.append((40, self.other))
-        for at, font in baked:
-            imgui.push_font(font)
-            CHART[_uv(draw, 'H')] = at
-            imgui.pop_font()
-
-
-CHART = {}
-
-
-def _uv(draw, letter):
-    """Where the glyph of `letter` drawn now on `draw` is on the atlas."""
-    first = draw.vtx_buffer_size
-    x, y = imgui.get_cursor_screen_pos()            # inside the window's clip: text outside it is not drawn
-    draw.add_text(x, y, imgui.get_color_u32_rgba(1, 1, 1, 0.01), letter)
-    assert draw.vtx_buffer_size > first
-    data = draw.vtx_buffer_data + first * 20
-    return tuple(round(ctypes.c_float.from_address(data + 8 + 4 * i).value, 5) for i in range(2))
-
-
-def size():
-    """The size of the font text is drawn at here: one nearly transparent probe glyph."""
-    return CHART[_uv(imgui.get_window_draw_list(), 'H')]
-
 
 @pytest.fixture
 def atlas():
@@ -97,7 +64,6 @@ def atlas():
     imgui.forget_styles()
     imgui.new_frame()
     imgui.begin('host')
-    fonts.chart()
     held = []
     fonts.capture = lambda name: held.append(imgui.DrawCapture(name)) or held[-1]
     try:
@@ -114,29 +80,20 @@ def atlas():
 
 
 def view(capture, body=lambda: None, x=0.0, y=0.0):
-    """One run of a view: the size of the font its text is drawn at as it begins, and what its body returned."""
+    """One run of a view: the size of the font it began with, and what its body returned."""
     capture.begin_view(200.0, 8192.0, x, y, b'view')
-    began = size()
+    began = imgui.get_font_size()
     seen = body()
     capture.end_view(True)
     return began, seen
 
 
 def pushed(font):
-    """The size text is drawn at while `font` is pushed."""
+    """The size in force while `font` is pushed."""
     imgui.push_font(font)
-    drawn = size()
+    size = imgui.get_font_size()
     imgui.pop_font()
-    return drawn
-
-
-def block(capture, given, place=None, **rules):
-    """A style block opens in the run that is drawing (relative_style.py: Levels.push): its rules,
-    its level (of kind `style` for what it `given`s) and its place when it is a number."""
-    if rules:
-        capture.fonts(rules.get('font'), rules.get('weight'), rules.get('on', True), rules.get('face'), rules.get('level'))
-    capture.push(given)
-    capture.font_open('font' in given, 'weight' in given, 'face' in given, 'level' in given, place)
+    return size
 
 
 def test_a_view_without_a_font_pushes_fonts_as_written(atlas):
@@ -147,7 +104,7 @@ def test_a_view_without_a_font_pushes_fonts_as_written(atlas):
 def test_a_number_is_the_size_and_a_pushed_font_keeps_its_offset(atlas):
     capture = atlas.capture('number')
     capture.refont(16)
-    began, sizes = view(capture, lambda: (pushed(atlas[24]), pushed(atlas[14]), size()))
+    began, sizes = view(capture, lambda: (pushed(atlas[24]), pushed(atlas[14]), imgui.get_font_size()))
     assert began == 16
     assert sizes == (22, 12, 16)            # 6 over the 18 around as written, 4 under it, and its own again
     assert imgui.get_font_size() == 18      # the font around the view is back
@@ -208,26 +165,27 @@ def test_a_style_block_is_a_font_of_its_own(atlas):
     capture.refont(16)
 
     def body():
-        block(capture, ('font',), font=lambda parent: parent + 4)
-        inside = size(), pushed(atlas[24])                      # a font pushed in it is asked the block's rule
-        capture.pop()
+        capture.fonts(lambda parent: parent + 4)
+        capture.font_open(True, False)
+        inside = imgui.get_font_size(), pushed(atlas[24])       # a font pushed in it is asked the block's rule
+        capture.font_close()
         capture.fonts(16)
-        return inside, size(), pushed(atlas[24])
+        return inside, imgui.get_font_size(), pushed(atlas[24])
 
     assert view(capture, body) == (16, ((20, 24), 16, 22))
 
 
 def test_a_block_in_a_view_without_a_font_holds_until_it_closes(atlas):
     capture = atlas.capture('late')
-    capture.restyle(lambda parent, delta: parent + delta)      # a styled run: the levels are there to step
 
     def body():
         before = pushed(atlas[24])
-        block(capture, ('font',), font=20)
-        inside = size(), pushed(atlas[24])
-        capture.pop()
+        capture.fonts(20)
+        capture.font_open(True, False)
+        inside = imgui.get_font_size(), pushed(atlas[24])
+        capture.font_close()
         capture.fonts(on=False)
-        return before, inside, pushed(atlas[24]), size()
+        return before, inside, pushed(atlas[24]), imgui.get_font_size()
 
     assert view(capture, body) == (18, (24, (20, 26), 24, 18))
 
@@ -237,7 +195,8 @@ def test_a_block_left_open_ends_with_the_run(atlas):
     capture.refont(16)
 
     def body():
-        block(capture, ('font',), font=24)
+        capture.fonts(24)
+        capture.font_open(True, False)
         imgui.push_font(atlas[20])
 
     view(capture, body)
@@ -289,7 +248,7 @@ def test_a_font_the_host_did_not_tell_is_pushed_as_written(atlas):
 
     def body():
         imgui.push_font(atlas.other)
-        sizes = size(), pushed(atlas[24])                       # what is pushed over it sees the 16 under it
+        sizes = imgui.get_font_size(), pushed(atlas[24])        # what is pushed over it sees the 16 under it
         imgui.pop_font()
         return sizes
 
@@ -300,8 +259,7 @@ def test_a_rule_that_raises_is_raised_as_the_buffers_are_read(atlas):
     capture = atlas.capture('raises')
     capture.refont(lambda parent: parent / 0)
     capture.begin_view(200.0, 100.0, 0.0, 0.0, b'view')
-    assert imgui.get_font_size() == 18                  # what the body measures is as written
-    imgui.text('asked')                                 # text at the view's font asks the rule
+    assert imgui.get_font_size() == 18
     capture.end_view(False)
     capture.end()
     with pytest.raises(ZeroDivisionError):
@@ -316,11 +274,11 @@ def test_a_view_without_a_rule_begins_alone_with_the_font_around_its_call(atlas)
 
     def body():
         imgui.push_font(atlas[24])
-        seen['token'] = imgui.style_level()
+        seen['token'] = imgui.style_font()
         inner.around(seen['token'])
         seen['inside'] = view(inner, lambda: pushed(atlas[14]))
         imgui.pop_font()
-        seen['after'] = imgui.style_level()
+        seen['after'] = imgui.style_font()
 
     view(outer, body)
     assert seen['inside'] == (24, 14)                   # no rule: the fonts its body pushes are as written
@@ -336,12 +294,12 @@ def test_the_number_of_a_font_tells_sizes_as_written_and_as_styled_apart(atlas):
     tokens = []
     for size in (16, 20, 16):
         capture.refont(size)
-        view(capture, lambda: tokens.append(imgui.style_level()))
+        view(capture, lambda: tokens.append(imgui.style_font()))
     assert tokens[0] == tokens[2] != tokens[1]
-    plain = imgui.style_level()                          # 18 as written is another font than 18 styled to 16
+    plain = imgui.style_font()                          # 18 as written is another font than 18 styled to 16
     assert plain not in tokens
     imgui.push_font(atlas.other)                        # a font the host did not tell has a number too
-    other = imgui.style_level()
+    other = imgui.style_font()
     imgui.pop_font()
     assert other not in (0, plain)
 
@@ -349,18 +307,18 @@ def test_the_number_of_a_font_tells_sizes_as_written_and_as_styled_apart(atlas):
 def test_the_number_of_a_font_is_asked_anew_after_the_host_told_other_fonts(atlas):
     """`style_font` keeps its last answer for the calls under one font (a host asks at every view
     call); what the host tells after a bake ends it."""
-    plain = imgui.style_level()
-    assert plain == imgui.style_level() != 0
+    plain = imgui.style_font()
+    assert plain == imgui.style_font() != 0
     imgui.push_font(atlas.other)
-    other = imgui.style_level()
-    assert other == imgui.style_level() and other not in (0, plain)
+    other = imgui.style_font()
+    assert other == imgui.style_font() and other not in (0, plain)
     imgui.set_style_fonts([(atlas.other, 0, 40, 400)], atlas.resolve)      # the host tells it now, and no other
-    told = imgui.style_level()
+    told = imgui.style_font()
     imgui.pop_font()
     assert told not in (0, plain, other)
-    assert imgui.style_level() not in (0, plain, told)                       # the 18 it no longer tells
+    assert imgui.style_font() not in (0, plain, told)                       # the 18 it no longer tells
     atlas.tell()
-    assert imgui.style_level() == plain
+    assert imgui.style_font() == plain
 
 
 def test_a_style_opened_outside_a_view_is_the_font_of_the_text_there_and_of_the_views_called(atlas):
@@ -369,7 +327,7 @@ def test_a_style_opened_outside_a_view_is_the_font_of_the_text_there_and_of_the_
     imgui.open_style_font(24, None, True, False)
     assert imgui.get_font_size() == 24
     assert pushed(atlas[20]) == 26                      # a font pushed there keeps its offset: 2 over the 18 around
-    capture.around(imgui.style_level())
+    capture.around(imgui.style_font())
     assert view(capture) == (26, None)                  # a view called there begins with it
     imgui.open_style_font(lambda parent: parent - 4, 700, True, True)
     assert imgui.get_font_size() == 33                  # the one bold face the atlas has: its weight took
@@ -380,9 +338,22 @@ def test_a_style_opened_outside_a_view_is_the_font_of_the_text_there_and_of_the_
     imgui.close_style_font()                            # one too many ends nothing
 
 
+def test_the_font_of_a_view_called_here_is_asked_ahead(atlas):
+    """What lays out the views it calls: a rule that makes each view larger gives them another
+    size than its own; a number is the view's own, and the views inside keep it."""
+    capture = atlas.capture('ahead')
+    capture.refont(lambda parent: parent + 4)
+    assert view(capture, lambda: (imgui.style_font_inside(), imgui.style_font_inside(2))) == (22, (26, 30))
+    capture.refont(16)
+    assert view(capture, lambda: imgui.style_font_inside()) == (16, 16)
+    capture.refont(on=False)
+    assert view(capture, lambda: imgui.style_font_inside()) == (18, 18)
+    assert imgui.style_font_inside() == 18              # outside any view: the font here
+
+
 def faced():
-    """(family, size) of the font text is drawn at here (Atlas.faces)."""
-    pixels = size()
+    """(family, size) of the font in force (Atlas.faces)."""
+    pixels = imgui.get_font_size()
     return round(pixels % 1 * 4), int(pixels)
 
 
@@ -432,13 +403,14 @@ def test_a_block_moves_its_place_by_the_rule_or_to_a_number_and_is_held_within_t
     def body(capture):
         seen = [faced()]
         for rule, place in ((climb, None), (None, 0), (far, None), (lambda parent: parent + 9, None)):
-            block(capture, ('level',), place, font=STOPS, level=rule)
+            capture.fonts(STOPS, None, True, None, rule)
+            capture.font_open(False, False, False, rule is not None, place)
             seen.append(faced())
-            capture.pop()
-        block(capture, ('weight',), font=STOPS)          # a block that gives no place keeps it
+            capture.font_close()
+        capture.fonts(STOPS, None, True)
+        capture.font_open(False, True)                  # a block that gives no place keeps it
         seen.append(faced())
-        capture.pop()
-        capture.fonts(STOPS)
+        capture.font_close()
         return seen + [faced()]
 
     _, seen, _ = nested(atlas, 'block', 3, body, font=STOPS)
@@ -513,15 +485,23 @@ def test_a_stop_that_is_no_family_keeps_the_family_around(atlas):
 
 def test_the_number_of_a_font_tells_places_and_families_apart_and_a_view_alone_begins_as_called(atlas):
     tokens = []
-    began, _, captures = nested(atlas, 'token', 3, lambda capture: tokens.append(imgui.style_level()), font=(18, 18, 18), face=(1, 1, 0))
+    began, _, captures = nested(atlas, 'token', 3, lambda capture: tokens.append(imgui.style_font()), font=(18, 18, 18), face=(1, 1, 0))
     assert began == [(1, 18), (1, 18), (0, 18)]
     # The same size and family on another place is another font: a view under it steps from there.
-    view(captures[0], lambda: tokens.append(imgui.style_level()))
-    view(captures[0], lambda: view(captures[1], lambda: tokens.append(imgui.style_level()), x=1.0, y=1.0))
+    view(captures[0], lambda: tokens.append(imgui.style_font()))
+    view(captures[0], lambda: view(captures[1], lambda: tokens.append(imgui.style_font()), x=1.0, y=1.0))
     assert len(set(tokens)) == 3 and 0 not in tokens
     # Alone, each begins with what its last run in the view around it found there.
     assert [view(capture, faced)[1] for capture in captures] == began
     assert imgui.get_font_size() == 18
+
+
+def test_the_font_of_a_view_called_here_is_asked_ahead_on_the_stops(atlas):
+    _, seen, _ = nested(atlas, 'ahead', 1, lambda capture: (imgui.style_font_inside(), imgui.style_font_inside(2), imgui.style_font_inside(9)),
+                        font=STOPS, face=(1, 0))
+    assert seen == (22, 16, 13)
+    _, seen, _ = nested(atlas, 'half', 1, lambda capture: imgui.style_font_inside(), font=STOPS, level=lambda parent: parent + 0.5)
+    assert seen == 26
 
 
 def test_stops_written_outside_a_view_are_the_text_there_and_the_views_called_step_on(atlas):
@@ -529,7 +509,7 @@ def test_stops_written_outside_a_view_are_the_text_there_and_the_views_called_st
     capture.refont(font=STOPS, face=(1, 0))
     imgui.open_style_font(STOPS, None, True, False, (1, 0), None, True, False, 0)
     assert faced() == (1, 30) and pushed(atlas[14]) == 26.25     # the text there, and a pushed font 4 under it
-    capture.around(imgui.style_level())
+    capture.around(imgui.style_font())
     assert view(capture, faced) == (22, (0, 22))
     imgui.open_style_font(STOPS, None, False, False, (1, 0), lambda parent: parent + 2, False, True)
     assert faced() == (0, 16)                                    # a block there moves by its rule
