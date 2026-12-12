@@ -60,6 +60,25 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void fonts_answer(FontResolver resolver)
     vector[int]& font_kins()
     const vector[float]* stops_keep(const vector[float]& stops) except +
+    # Effects (relative_style.h: Look): what a capture is told, and a row of what the raster reads.
+    cdef cppclass LookValue:
+        int count
+        float fixed[4]
+        float written[4]
+        void* rule
+        int shape
+    cdef cppclass LookPart:
+        unsigned int program
+        bool under
+        float reach
+        vector[LookValue] values
+    cdef cppclass Look:
+        unsigned int id
+        vector[LookPart] parts
+    cdef cppclass LookRow:
+        pass
+    int look_row_bytes()
+    int LOOK_VALUES
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
@@ -98,6 +117,12 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void surround(const RetainedCapture& above)
         int seat(RetainedCapture& child, float x, float y)
         bool tint_styled(float* out)
+        void relook(const Look& look, bool on) except +
+        void looks(const Look& told, int how) except +
+        void looks_again(int at) except +
+        bool retone() except +
+        int row_count()
+        const LookRow* row_at(int at)
         bool moved
         bool cascaded
         float grown
@@ -748,6 +773,9 @@ cdef class _DrawCmd(object):
 
     @property
     def texture_id(self):
+        # A level under effects names its row there, an odd address (relative_style.h: look_tag): no texture.
+        if <uintptr_t>self._ptr.TextureId & 1:
+            return None
         return <object>self._ptr.TextureId
 
     @property
@@ -4541,6 +4569,41 @@ STYLE_FONT = True
 STYLE_FACE = True
 # An outline's width is styled (DrawCapture.restyle(outline=...), rules(outline=...)).
 STYLE_STROKE = True
+# A level is drawn by effects of the host's (DrawCapture.relook, looks, retone, rows).
+STYLE_EFFECT = True
+
+
+cdef int _look_told(look, Look* told) except -1:
+    """The effects of a style as a capture takes them (relative_style.h: Look), from what the host
+    tells: ``(id, parts)``, each part ``(program, under, reach, values)`` and each value
+    ``(count, fixed, written, rule)``: how many floats it is, those floats, the ones it was first
+    written with (what a rule is asked with on the outermost level), and its rule or None."""
+    cdef LookPart part
+    cdef LookValue value
+    cdef int at, held
+    told.id = look[0]
+    told.parts.clear()
+    for program, under, reach, values in look[1]:
+        part.program = program
+        part.under = under
+        part.reach = reach
+        part.values.clear()
+        held = 0
+        for count, fixed, written, rule in values:
+            if not 1 <= count <= 4 or len(fixed) != count or len(written) != count:
+                raise ValueError('a value of an effect is one to four floats')
+            held += count
+            if held > LOOK_VALUES:
+                raise ValueError(f'the values of one effect program hold {LOOK_VALUES} floats at most')
+            value.count = count
+            for at in range(4):
+                value.fixed[at] = fixed[at] if at < count else 0.0
+                value.written[at] = written[at] if at < count else 0.0
+            value.rule = <void*>rule if rule is not None else NULL
+            value.shape = _shape(rule) if rule is not None else 0
+            part.values.push_back(value)
+        told.parts.push_back(part)
+    return 0
 
 # The host's answer for a font of a family at a size and weight (set_style_fonts).
 cdef object _font_resolver = None
@@ -4784,7 +4847,77 @@ cdef class DrawCapture:
     cdef object _asked      # the margin rules told since the run began: its fills ask them as it ends (cascade)
     cdef object _font       # the rules of its size and weight (refont), and those of the run that is drawing (fonts)
     cdef object _font_now
+    cdef object _look       # the effects of relook, and those told since the run began (looks): their rules are borrowed
+    cdef object _looks_now
     cdef DrawCapture _above
+
+    def relook(self, look=None):
+        """The effects of the runs from now on, or none (None): for the view's own opaque
+        background and for every level its body draws, until ``looks`` says other ones. A level
+        under effects is written as a draw command of its own whose texture is the address of its
+        row with the low bit set; a host's raster draws it with the row's program.
+
+        ``look`` is ``(id, parts)``: ``id`` the host's number for these effects, and each part
+        ``(program, under, reach, values)``: the host's number of the program that draws it,
+        whether it is drawn under the shape (a quad ``reach`` pixels out, before the fill) or in
+        place of the fill (at most one such part, the last), and its values, each
+        ``(count, fixed, written, rule)``. A value's rule is asked with ``parent``, that value on
+        the level around it under the same effects (``written`` on the outermost). They take
+        effect in a view that has a ``rule`` (``restyle``)."""
+        cdef Look told
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        if look is not None:
+            _look_told(look, &told)
+        self._capture.relook(told, look is not None)
+        self._look = look
+
+    def looks(self, look=None, bint own=False):
+        """The effects of the levels drawn from here on in the run that is drawing: ``look`` (as
+        ``relook`` takes it), none (None), or with ``own`` the ones the run began with. A style
+        pushed or popped inside the view's body."""
+        cdef Look told
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        if own:
+            self._capture.looks(told, 0)
+        elif look is None:
+            self._capture.looks(told, 2)
+        else:
+            if self._looks_now is None:
+                self._looks_now = []
+            else:
+                # The telling of an earlier block of this run (the very object): the Look made of it then.
+                at = 0
+                for before in self._looks_now:
+                    if before is look:
+                        self._capture.looks_again(at)
+                        return
+                    at += 1
+            _look_told(look, &told)
+            self._looks_now.append(look)
+            self._capture.looks(told, 1)
+
+    def rows(self):
+        """The rows of the last run's levels under effects, as the raster reads them (relative_style.h:
+        LookRow), one after the other in the order they were written."""
+        cdef int at
+        cdef int size = look_row_bytes()
+        if self._capture == NULL:
+            return b''
+        return b''.join([(<const char*>self._capture.row_at(at))[:size] for at in range(self._capture.row_count())])
+
+    def retone(self):
+        """Ask the rules of the values of the last run's effects again: a rule may read what is
+        outside it, and no run draws for that. Returns ``rows()`` when a value moved (the host hands
+        them to its raster), else None. Not while the view draws."""
+        global _style_error
+        if self._capture == NULL or not self._capture.retone():
+            return None
+        if _style_error is not None:
+            error, _style_error = _style_error, None
+            raise error
+        return self.rows()
 
     def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None, face=None, level=None, place=None):
         """The font of the runs from now on (begin_view). ``font`` is its size in authored points,
@@ -5081,6 +5214,7 @@ cdef class DrawCapture:
         self._capture.begin_view(width, height, x, y, label)
         self._asked = None
         self._font_now = None
+        self._looks_now = None
 
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.
