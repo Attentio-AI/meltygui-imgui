@@ -59297,7 +59297,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_6retone(struct __
 
 /* Python wrapper */
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_9refont(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_8refont[] = "DrawCapture.refont(self, font=None, weight=None, bool on=True, DrawCapture above=None, face=None, level=None, place=None)\nThe font of the runs from now on (begin_view). ``font`` is its size in authored points,\n        ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the\n        font these make of the font around the view, and asks them again for every font its body\n        pushes (``push_font``), which is pushed as they answer.\n\n        ``face`` is its family, by the host's number for it (``set_style_fonts``): a rule, a\n        number, or None. A rule is asked with ``parent`` the family in force around the font and\n        ``delta`` the family the code wrote, and answers a family, or -1 for the one around. A\n        font the body pushes in the typeface around it takes the family of the font around it,\n        and one in another typeface keeps its own.\n\n        A tuple or list in place of any of the three is its stops: the value at the font's place\n        on them. Each view is one stop on from the place around its call, and holds at the last\n        of the longest list; a size and a weight blend between two stops, a family is the nearer\n        one. ``level`` is a rule of the place (``parent`` the place around it) in place of that\n        step; ``place`` is the place of this view's own text as a number (0 where the stops are\n        written). A pushed font keeps the place.\n\n        A rule is asked with ``parent``, the size (weight) in force around the font as styled, and\n        ``delta``, how much larger (heavier) the code wrote the font than the one around it: 0\n        where no code pushed one, as when the view begins. A number is the value the view begins\n        with, and a font its body pushes keeps its written offset from it. None keeps the font\n        around the view, and a pushed font its offset from that. The family stays as written.\n\n        Fonts are found with ``set_style_fonts``: one that i""s not baked is drawn as the font around\n        it until the host has baked it. ``on`` False: fonts are pushed as written again. ``above``\n        is the capture of the view this one is called in: a run of this view alone begins with the\n        font its last run inside that view found around it, and before any such run with that\n        view's own.";
+static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_8refont[] = "DrawCapture.refont(self, font=None, weight=None, bool on=True, DrawCapture above=None, face=None, level=None, place=None)\nThe font of the runs from now on (begin_view). ``font`` is its size in authored points,\n        ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the\n        font these make of the font around the view, and asks them again for every font its body\n        pushes (``push_font``), which is pushed as they answer. Opaque fills step the\n        font again for drawing, leaving the layout of the run unchanged.\n\n        ``face`` is its family, by the host's number for it (``set_style_fonts``): a rule, a\n        number, or None. A rule is asked with ``parent`` the family in force around the font and\n        ``delta`` the family the code wrote, and answers a family, or -1 for the one around. A\n        font the body pushes in the typeface around it takes the family of the font around it,\n        and one in another typeface keeps its own.\n\n        Lists or tuples define stops for size, weight and family. Each view and nested\n        fill advances one stop, holding at the last. Sizes and weights interpolate and\n        families switch at the midpoint. A ``level`` rule takes the surrounding place\n        as ``parent``. A numeric ``place`` sets this view's position, starting at zero\n        where stops are declared. A pushed font keeps the place.\n\n        Rules take the styled size or weight as ``parent`` and the written difference\n        as ``delta`` (zero without a push). A number sets the starting value. None\n        inherits it. Pushed fonts keep their written offset from that value.\n\n        ``set_style_fonts`` provides fonts, with a stand-in while a size bakes.\n        Set ``on`` to False to restore written fonts. A solo run uses the font around\n        its last call, initially the calling capture's (``above``) own font.";
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_9refont(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_font = 0;
   PyObject *__pyx_v_weight = 0;
@@ -59457,9 +59457,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("refont", 0);
 
-  /* "meltygui_imgui/core.pyx":4952
- *         font its last run inside that view found around it, and before any such run with that
- *         view's own."""
+  /* "meltygui_imgui/core.pyx":4948
+ *         Set ``on`` to False to restore written fonts. A solo run uses the font around
+ *         its last call, initially the calling capture's (``above``) own font."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
  *             raise RuntimeError('Closed DrawCapture')
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
@@ -59467,46 +59467,46 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   __pyx_t_1 = ((__pyx_v_self->_capture == NULL) != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":4953
- *         view's own."""
+    /* "meltygui_imgui/core.pyx":4949
+ *         its last call, initially the calling capture's (``above``) own font."""
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')             # <<<<<<<<<<<<<<
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
  *         self._font = font, weight, face, level
  */
-    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__79, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4953, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__79, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4949, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __Pyx_Raise(__pyx_t_2, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
-    __PYX_ERR(0, 4953, __pyx_L1_error)
+    __PYX_ERR(0, 4949, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":4952
- *         font its last run inside that view found around it, and before any such run with that
- *         view's own."""
+    /* "meltygui_imgui/core.pyx":4948
+ *         Set ``on`` to False to restore written fonts. A solo run uses the font around
+ *         its last call, initially the calling capture's (``above``) own font."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
  *             raise RuntimeError('Closed DrawCapture')
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
  */
   }
 
-  /* "meltygui_imgui/core.pyx":4954
+  /* "meltygui_imgui/core.pyx":4950
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')
  *         cdef FontRules by = _fonts_told(font, weight, face, level)             # <<<<<<<<<<<<<<
  *         self._font = font, weight, face, level
  *         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__fonts_told(__pyx_v_font, __pyx_v_weight, __pyx_v_face, __pyx_v_level); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 4954, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__fonts_told(__pyx_v_font, __pyx_v_weight, __pyx_v_face, __pyx_v_level); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 4950, __pyx_L1_error)
   __pyx_v_by = __pyx_t_3;
 
-  /* "meltygui_imgui/core.pyx":4955
+  /* "meltygui_imgui/core.pyx":4951
  *             raise RuntimeError('Closed DrawCapture')
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
  *         self._font = font, weight, face, level             # <<<<<<<<<<<<<<
  *         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
  *                              0.0 if place is None else place)
  */
-  __pyx_t_2 = PyTuple_New(4); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4955, __pyx_L1_error)
+  __pyx_t_2 = PyTuple_New(4); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4951, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __Pyx_INCREF(__pyx_v_font);
   __Pyx_GIVEREF(__pyx_v_font);
@@ -59526,7 +59526,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   __pyx_v_self->_font = __pyx_t_2;
   __pyx_t_2 = 0;
 
-  /* "meltygui_imgui/core.pyx":4956
+  /* "meltygui_imgui/core.pyx":4952
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
  *         self._font = font, weight, face, level
  *         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,             # <<<<<<<<<<<<<<
@@ -59541,7 +59541,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   }
   __pyx_t_1 = (__pyx_v_place != Py_None);
 
-  /* "meltygui_imgui/core.pyx":4957
+  /* "meltygui_imgui/core.pyx":4953
  *         self._font = font, weight, face, level
  *         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
  *                              0.0 if place is None else place)             # <<<<<<<<<<<<<<
@@ -59552,11 +59552,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   if ((__pyx_t_6 != 0)) {
     __pyx_t_5 = 0.0;
   } else {
-    __pyx_t_7 = __pyx_PyFloat_AsFloat(__pyx_v_place); if (unlikely((__pyx_t_7 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 4957, __pyx_L1_error)
+    __pyx_t_7 = __pyx_PyFloat_AsFloat(__pyx_v_place); if (unlikely((__pyx_t_7 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 4953, __pyx_L1_error)
     __pyx_t_5 = __pyx_t_7;
   }
 
-  /* "meltygui_imgui/core.pyx":4956
+  /* "meltygui_imgui/core.pyx":4952
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
  *         self._font = font, weight, face, level
  *         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,             # <<<<<<<<<<<<<<
@@ -59586,7 +59586,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8refont(struct __
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":4959
+/* "meltygui_imgui/core.pyx":4955
  *                              0.0 if place is None else place)
  * 
  *     def fonts(self, font=None, weight=None, bint on=True, face=None, level=None):             # <<<<<<<<<<<<<<
@@ -59666,7 +59666,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_11fonts(PyObject 
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "fonts") < 0)) __PYX_ERR(0, 4959, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "fonts") < 0)) __PYX_ERR(0, 4955, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -59687,7 +59687,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_11fonts(PyObject 
     __pyx_v_font = values[0];
     __pyx_v_weight = values[1];
     if (values[2]) {
-      __pyx_v_on = __Pyx_PyObject_IsTrue(values[2]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 4959, __pyx_L3_error)
+      __pyx_v_on = __Pyx_PyObject_IsTrue(values[2]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 4955, __pyx_L3_error)
     } else {
       __pyx_v_on = ((int)1);
     }
@@ -59696,7 +59696,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_11fonts(PyObject 
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("fonts", 0, 0, 5, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 4959, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("fonts", 0, 0, 5, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 4955, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.fonts", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -59716,12 +59716,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_10fonts(struct __
   int __pyx_t_1;
   PyObject *__pyx_t_2 = NULL;
   meltygui::FontRules __pyx_t_3;
+  int __pyx_t_4;
+  int __pyx_t_5;
+  int __pyx_t_6;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("fonts", 0);
 
-  /* "meltygui_imgui/core.pyx":4963
+  /* "meltygui_imgui/core.pyx":4959
  *         (as ``refont`` takes them): a style pushed or popped inside the view's body. The next run
  *         begins with the rules of ``refont`` again."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
@@ -59731,20 +59734,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_10fonts(struct __
   __pyx_t_1 = ((__pyx_v_self->_capture == NULL) != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":4964
+    /* "meltygui_imgui/core.pyx":4960
  *         begins with the rules of ``refont`` again."""
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')             # <<<<<<<<<<<<<<
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
- *         self._font_now = font, weight, face, level
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
  */
-    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__79, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4964, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__79, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4960, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __Pyx_Raise(__pyx_t_2, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
-    __PYX_ERR(0, 4964, __pyx_L1_error)
+    __PYX_ERR(0, 4960, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":4963
+    /* "meltygui_imgui/core.pyx":4959
  *         (as ``refont`` takes them): a style pushed or popped inside the view's body. The next run
  *         begins with the rules of ``refont`` again."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
@@ -59753,46 +59756,121 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_10fonts(struct __
  */
   }
 
-  /* "meltygui_imgui/core.pyx":4965
+  /* "meltygui_imgui/core.pyx":4961
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')
  *         cdef FontRules by = _fonts_told(font, weight, face, level)             # <<<<<<<<<<<<<<
- *         self._font_now = font, weight, face, level
- *         self._capture.font_rules(by, on)
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__fonts_told(__pyx_v_font, __pyx_v_weight, __pyx_v_face, __pyx_v_level); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 4965, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__fonts_told(__pyx_v_font, __pyx_v_weight, __pyx_v_face, __pyx_v_level); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 4961, __pyx_L1_error)
   __pyx_v_by = __pyx_t_3;
 
-  /* "meltygui_imgui/core.pyx":4966
- *             raise RuntimeError('Closed DrawCapture')
+  /* "meltygui_imgui/core.pyx":4963
  *         cdef FontRules by = _fonts_told(font, weight, face, level)
- *         self._font_now = font, weight, face, level             # <<<<<<<<<<<<<<
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):             # <<<<<<<<<<<<<<
+ *             if self._font_now is None:
+ *                 self._font_now = []
+ */
+  __pyx_t_4 = __Pyx_PyCallable_Check(__pyx_v_font); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 4963, __pyx_L1_error)
+  __pyx_t_5 = (__pyx_t_4 != 0);
+  if (!__pyx_t_5) {
+  } else {
+    __pyx_t_1 = __pyx_t_5;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_5 = __Pyx_PyCallable_Check(__pyx_v_weight); if (unlikely(__pyx_t_5 == ((int)-1))) __PYX_ERR(0, 4963, __pyx_L1_error)
+  __pyx_t_4 = (__pyx_t_5 != 0);
+  if (!__pyx_t_4) {
+  } else {
+    __pyx_t_1 = __pyx_t_4;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_4 = __Pyx_PyCallable_Check(__pyx_v_face); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 4963, __pyx_L1_error)
+  __pyx_t_5 = (__pyx_t_4 != 0);
+  if (!__pyx_t_5) {
+  } else {
+    __pyx_t_1 = __pyx_t_5;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_5 = __Pyx_PyCallable_Check(__pyx_v_level); if (unlikely(__pyx_t_5 == ((int)-1))) __PYX_ERR(0, 4963, __pyx_L1_error)
+  __pyx_t_4 = (__pyx_t_5 != 0);
+  __pyx_t_1 = __pyx_t_4;
+  __pyx_L5_bool_binop_done:;
+  if (__pyx_t_1) {
+
+    /* "meltygui_imgui/core.pyx":4964
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):
+ *             if self._font_now is None:             # <<<<<<<<<<<<<<
+ *                 self._font_now = []
+ *             self._font_now.append((font, weight, face, level))
+ */
+    __pyx_t_1 = (__pyx_v_self->_font_now == Py_None);
+    __pyx_t_4 = (__pyx_t_1 != 0);
+    if (__pyx_t_4) {
+
+      /* "meltygui_imgui/core.pyx":4965
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):
+ *             if self._font_now is None:
+ *                 self._font_now = []             # <<<<<<<<<<<<<<
+ *             self._font_now.append((font, weight, face, level))
+ *         self._capture.font_rules(by, on)
+ */
+      __pyx_t_2 = PyList_New(0); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4965, __pyx_L1_error)
+      __Pyx_GOTREF(__pyx_t_2);
+      __Pyx_GIVEREF(__pyx_t_2);
+      __Pyx_GOTREF(__pyx_v_self->_font_now);
+      __Pyx_DECREF(__pyx_v_self->_font_now);
+      __pyx_v_self->_font_now = __pyx_t_2;
+      __pyx_t_2 = 0;
+
+      /* "meltygui_imgui/core.pyx":4964
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):
+ *             if self._font_now is None:             # <<<<<<<<<<<<<<
+ *                 self._font_now = []
+ *             self._font_now.append((font, weight, face, level))
+ */
+    }
+
+    /* "meltygui_imgui/core.pyx":4966
+ *             if self._font_now is None:
+ *                 self._font_now = []
+ *             self._font_now.append((font, weight, face, level))             # <<<<<<<<<<<<<<
  *         self._capture.font_rules(by, on)
  * 
  */
-  __pyx_t_2 = PyTuple_New(4); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4966, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_t_2);
-  __Pyx_INCREF(__pyx_v_font);
-  __Pyx_GIVEREF(__pyx_v_font);
-  PyTuple_SET_ITEM(__pyx_t_2, 0, __pyx_v_font);
-  __Pyx_INCREF(__pyx_v_weight);
-  __Pyx_GIVEREF(__pyx_v_weight);
-  PyTuple_SET_ITEM(__pyx_t_2, 1, __pyx_v_weight);
-  __Pyx_INCREF(__pyx_v_face);
-  __Pyx_GIVEREF(__pyx_v_face);
-  PyTuple_SET_ITEM(__pyx_t_2, 2, __pyx_v_face);
-  __Pyx_INCREF(__pyx_v_level);
-  __Pyx_GIVEREF(__pyx_v_level);
-  PyTuple_SET_ITEM(__pyx_t_2, 3, __pyx_v_level);
-  __Pyx_GIVEREF(__pyx_t_2);
-  __Pyx_GOTREF(__pyx_v_self->_font_now);
-  __Pyx_DECREF(__pyx_v_self->_font_now);
-  __pyx_v_self->_font_now = __pyx_t_2;
-  __pyx_t_2 = 0;
+    __pyx_t_2 = PyTuple_New(4); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 4966, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+    __Pyx_INCREF(__pyx_v_font);
+    __Pyx_GIVEREF(__pyx_v_font);
+    PyTuple_SET_ITEM(__pyx_t_2, 0, __pyx_v_font);
+    __Pyx_INCREF(__pyx_v_weight);
+    __Pyx_GIVEREF(__pyx_v_weight);
+    PyTuple_SET_ITEM(__pyx_t_2, 1, __pyx_v_weight);
+    __Pyx_INCREF(__pyx_v_face);
+    __Pyx_GIVEREF(__pyx_v_face);
+    PyTuple_SET_ITEM(__pyx_t_2, 2, __pyx_v_face);
+    __Pyx_INCREF(__pyx_v_level);
+    __Pyx_GIVEREF(__pyx_v_level);
+    PyTuple_SET_ITEM(__pyx_t_2, 3, __pyx_v_level);
+    __pyx_t_6 = __Pyx_PyObject_Append(__pyx_v_self->_font_now, __pyx_t_2); if (unlikely(__pyx_t_6 == ((int)-1))) __PYX_ERR(0, 4966, __pyx_L1_error)
+    __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+
+    /* "meltygui_imgui/core.pyx":4963
+ *         cdef FontRules by = _fonts_told(font, weight, face, level)
+ *         # A later block can still ask an outer rule for the font of a fill beneath it.
+ *         if callable(font) or callable(weight) or callable(face) or callable(level):             # <<<<<<<<<<<<<<
+ *             if self._font_now is None:
+ *                 self._font_now = []
+ */
+  }
 
   /* "meltygui_imgui/core.pyx":4967
- *         cdef FontRules by = _fonts_told(font, weight, face, level)
- *         self._font_now = font, weight, face, level
+ *                 self._font_now = []
+ *             self._font_now.append((font, weight, face, level))
  *         self._capture.font_rules(by, on)             # <<<<<<<<<<<<<<
  * 
  *     def font_open(self, bint sizes, bint weights, bint faces=False, bint levels=False, place=None):
@@ -59804,7 +59882,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_10fonts(struct __
     __PYX_ERR(0, 4967, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":4959
+  /* "meltygui_imgui/core.pyx":4955
  *                              0.0 if place is None else place)
  * 
  *     def fonts(self, font=None, weight=None, bint on=True, face=None, level=None):             # <<<<<<<<<<<<<<

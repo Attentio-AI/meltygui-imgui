@@ -9,6 +9,8 @@
 - font plain, kept, asked: a push_font and its pop_font in a run with no font rule, with one
   whose answers are known, and with one that is asked (relative_style.h: FontRun::push).
 - font stops: the same push in a run that sits on stops (a list for `font`), which asks no rule.
+- labels: a row of sibling rectangles with one glyph each, plain, with colour and radius,
+  or with colour and relative size and weight.
 - outline written, kept, asked, number: an outline drawn on each fill, in a styled run with no
   outline rule, with one whose answers are known, with one that is asked for each (each another
   width), and with a number (relative_style.h: Style::outlined).
@@ -42,6 +44,16 @@ def run(capture, outlined=False, varied=False):
         draw().add_rect_filled(at * 10, 0, at * 10 + 9, 9, (shade, shade, shade))
         if outlined:
             draw().add_rect(at * 10, 0, at * 10 + 9, 9, (0.5, 0.5, 0.5), 2.0, 0, 1.5 + at / FILLS if varied else 1.5)
+    capture.end()
+
+
+def labels(capture):
+    capture.begin(FILLS * 10, 24)
+    draw = imgui.get_window_draw_list()
+    for i in range(FILLS):
+        x = i * 10
+        draw.add_rect_filled(x, 0, x + 9, 24, (0.2, 0.2, 0.2))
+        draw.add_text(x + 1, 1, (1., 1., 1.), 'A')
     capture.end()
 
 
@@ -110,6 +122,10 @@ def main():
     }
     for name, took in pushes.items():
         print(f'font {name:8} {took:8.1f} ns a push and pop')
+    lettered.restyle(colour)
+    lettered.refont(lambda parent: 14 if parent == 13 else 13, lambda parent: parent + 100)
+    for name, capture in (('plain', plain), ('colour', styled), ('relative', lettered)):
+        print(f'labels {name:8} {fastest(lambda: labels(capture)) / FILLS:8.1f} ns a fill with text')
     lettered.close()
     stopped.close()
     written = imgui.DrawCapture('written')

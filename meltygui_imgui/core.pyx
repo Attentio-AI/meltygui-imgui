@@ -4923,7 +4923,8 @@ cdef class DrawCapture:
         """The font of the runs from now on (begin_view). ``font`` is its size in authored points,
         ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the
         font these make of the font around the view, and asks them again for every font its body
-        pushes (``push_font``), which is pushed as they answer.
+        pushes (``push_font``), which is pushed as they answer. Opaque fills step the
+        font again for drawing, leaving the layout of the run unchanged.
 
         ``face`` is its family, by the host's number for it (``set_style_fonts``): a rule, a
         number, or None. A rule is asked with ``parent`` the family in force around the font and
@@ -4931,24 +4932,19 @@ cdef class DrawCapture:
         font the body pushes in the typeface around it takes the family of the font around it,
         and one in another typeface keeps its own.
 
-        A tuple or list in place of any of the three is its stops: the value at the font's place
-        on them. Each view is one stop on from the place around its call, and holds at the last
-        of the longest list; a size and a weight blend between two stops, a family is the nearer
-        one. ``level`` is a rule of the place (``parent`` the place around it) in place of that
-        step; ``place`` is the place of this view's own text as a number (0 where the stops are
-        written). A pushed font keeps the place.
+        Lists or tuples define stops for size, weight and family. Each view and nested
+        fill advances one stop, holding at the last. Sizes and weights interpolate and
+        families switch at the midpoint. A ``level`` rule takes the surrounding place
+        as ``parent``. A numeric ``place`` sets this view's position, starting at zero
+        where stops are declared. A pushed font keeps the place.
 
-        A rule is asked with ``parent``, the size (weight) in force around the font as styled, and
-        ``delta``, how much larger (heavier) the code wrote the font than the one around it: 0
-        where no code pushed one, as when the view begins. A number is the value the view begins
-        with, and a font its body pushes keeps its written offset from it. None keeps the font
-        around the view, and a pushed font its offset from that. The family stays as written.
+        Rules take the styled size or weight as ``parent`` and the written difference
+        as ``delta`` (zero without a push). A number sets the starting value. None
+        inherits it. Pushed fonts keep their written offset from that value.
 
-        Fonts are found with ``set_style_fonts``: one that is not baked is drawn as the font around
-        it until the host has baked it. ``on`` False: fonts are pushed as written again. ``above``
-        is the capture of the view this one is called in: a run of this view alone begins with the
-        font its last run inside that view found around it, and before any such run with that
-        view's own."""
+        ``set_style_fonts`` provides fonts, with a stand-in while a size bakes.
+        Set ``on`` to False to restore written fonts. A solo run uses the font around
+        its last call, initially the calling capture's (``above``) own font."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         cdef FontRules by = _fonts_told(font, weight, face, level)
@@ -4963,7 +4959,11 @@ cdef class DrawCapture:
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         cdef FontRules by = _fonts_told(font, weight, face, level)
-        self._font_now = font, weight, face, level
+        # A later block can still ask an outer rule for the font of a fill beneath it.
+        if callable(font) or callable(weight) or callable(face) or callable(level):
+            if self._font_now is None:
+                self._font_now = []
+            self._font_now.append((font, weight, face, level))
         self._capture.font_rules(by, on)
 
     def font_open(self, bint sizes, bint weights, bint faces=False, bint levels=False, place=None):
