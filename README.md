@@ -155,6 +155,15 @@ pixel is a fainter pixel and 0 draws none. `rules(rule, radius, outline)` takes 
 a child that styles outlines is seated again when the outline around it changes. Lines, circles
 and other strokes keep their width. `STYLE_STROKE` says the binding has it.
 
+From 2.0.21 a level can be drawn by a host's shader in place of its fill: `DrawCapture.relook(look)`
+tells a view's effects, `looks(look)` those of the levels drawn from here on in a run. A level under
+effects is written as a draw command of its own whose texture is the address of a row (its shape,
+its corners as drawn and the values of the host's program: `relative_style.h`, `LookRow`) with the
+low bit set, which the host's raster reads in place of a texture; a part with a reach is a quad
+that far out, written before the fill. A value can be a rule of that value on the level around it,
+and `retone()` asks those rules again between runs and returns the rows when one moved.
+`STYLE_EFFECT` says a binding has it.
+
 From 2.0.18 a font is relative to the font around it. The host tells the fonts of its atlas
 after each bake, `set_style_fonts([(font, family, size, weight), ...], resolver)`, with
 `resolver(family, size, weight)` giving the font of a family at a size in authored points and

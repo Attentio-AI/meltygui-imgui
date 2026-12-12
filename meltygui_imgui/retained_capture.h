@@ -134,6 +134,15 @@ struct RetainedCapture {
     bool font_saw = false, font_besides = false;
     size_t shape = 0;           // Style::shape of the last styled run
     bool moved = false;         // that run's levels were not the ones of the run before
+    // The view's effects (relative_style.h: Look), told with relook: for its own ground and for the
+    // fills of its runs. `looks_run`: those told while the run draws (looks), kept until the next.
+    Look look_own;
+    bool look_on = false;
+    std::deque<Look> looks_run;
+    // Its own ground under effects: the first of its rows (or -1), and the first vertex of each
+    // quad under it. The view draws that ground itself (margin_enter reserves it, paint places it).
+    int tint_rows = -1;
+    std::vector<int> tint_under;
 
     RetainedCapture(const char* key) : context(ImGui::GetCurrentContext()), draw(ImGui::GetDrawListSharedData()), scope_key(key) {
         if (!context) throw std::runtime_error("DrawCapture requires the host ImGui context");
@@ -267,6 +276,7 @@ struct RetainedCapture {
             style.begin(rule, rule_shape, round, round_shape, floor);
             style.outlines(outline, outline_shape, outline_width, outlining);
             style.whole = sized;
+            style.look = look_on ? &look_own : nullptr;
             // The raster paints a tint as a sharp rectangle: its corners are no rule's.
             if (tinted) {
                 void* turning = style.round;
@@ -275,7 +285,54 @@ struct RetainedCapture {
                 style.round = turning;
             }
         }
+        if (!styling && !style.rows.empty()) { style.look = nullptr; style.rows.clear(); style.row_of.clear(); }
+        if (!looks_run.empty()) looks_run.clear();
+        tint_rows = -1;
         style_top() = styling ? &style : nullptr;
+    }
+    // The effects of the runs from now on (borrowed rules), or none (`on` false).
+    void relook(const Look& look, bool on) { look_own = look; look_on = on; }
+    // The effects of the levels drawn from here on in the run that is drawing: `told` (how 1),
+    // none (2), or the ones the run began with (0). A style pushed or popped in the view's body.
+    void looks(const Look& told, int how) {
+        if (!styling) return;
+        if (how == 0) style.look = look_on ? &look_own : nullptr;
+        else if (how == 2) style.look = nullptr;
+        else { looks_run.push_back(told); style.look = &looks_run.back(); }
+    }
+    // The effects told `at`th in this run are those of the levels drawn from here on: a block that
+    // opens again in one run (one around each of many fills) is told by its place, with nothing copied.
+    void looks_again(int at) {
+        if (styling && at >= 0 && at < (int)looks_run.size()) style.look = &looks_run[at];
+    }
+    // The rules of the values of the last run's effects are asked again (Style::retone).
+    bool retone() { return styling && !active && style.retone(); }
+    int row_count() const { return (int)style.rows.size(); }
+    const LookRow* row_at(int at) const { return &style.rows[at]; }
+    // The view's own ground is a level of its effects: what is under it and the ground itself are
+    // written first, under all the view draws, and placed once the run has measured the view (paint).
+    void ground_reserve() {
+        Style* styled = style_top();
+        style_top() = nullptr;
+        const ImVec2 none(0, 0);
+        tint_under.clear();
+        tint_rows = style.look_rows(1, none, none, Radii{0, 0, 0, 0});
+        bool inside = false;
+        for (int part = 0; tint_rows >= 0 && part < (int)style.look->parts.size(); ++part) {
+            LookRow& row = style.rows[tint_rows + part];
+            draw.PushTextureID(look_tag(&row));
+            if (!(row.flags & LOOK_UNDER)) { inside = true; break; }
+            row.flags |= LOOK_GROUND;
+            tint_under.push_back(draw.VtxBuffer.Size);
+            draw.PrimReserve(6, 4);
+            draw.PrimRect(none, none, 0);
+            draw.PopTextureID();
+        }
+        paint_at = draw.VtxBuffer.Size;
+        draw.PrimReserve(6, 4);
+        draw.PrimRect(none, none, 0);
+        if (inside) draw.PopTextureID();
+        style_top() = styled;
     }
     // The view's font for this run: what its rules make of the font around it. Inside the run of
     // the view it is called in that is the font in force there; alone, the one that run found.
@@ -581,9 +638,21 @@ struct RetainedCapture {
             // with the first shape in it, and ends where the container that shape is on ends.
             ImVec4& clip = cmd.ClipRect;
             bool clipped = !(clip.x == 0.0f && clip.y == 0.0f && clip.z == given.x && clip.w == given.y);
+            // A level under effects (relative_style.h: look_tag): the fill of its own command, or the quad
+            // under it. It is that level's shape and takes its drawn rectangle, as far out as it was written;
+            // its row is given that rectangle too, since the effect draws the fill as it is drawn.
+            int level = 0;
+            if ((uintptr_t)cmd.TextureId & 1) {
+                LookRow* row = (LookRow*)((uintptr_t)cmd.TextureId & ~(uintptr_t)1);
+                level = row->index < style.row_of.size() ? style.row_of[row->index].level : 0;
+                if (level > 0 && level < (int)placed.size() && placed[level].kind) {
+                    const Placed& p = placed[level];
+                    row->rect[0] = p.near.x; row->rect[1] = p.near.y; row->rect[2] = p.far.x; row->rect[3] = p.far.y;
+                } else level = 0;
+            }
             auto shape = [&](int first, int last) {
                 int on = 0;
-                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on);
+                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on, level);
                 if (!clipped) return;
                 clipped = false;
                 const float written = clip.z;
@@ -616,8 +685,9 @@ struct RetainedCapture {
     // Move the vertices `first` to `last`, one shape: a fill's own rectangle and outline take its
     // drawn rectangle, anything else moves whole with the fill it begins on and is cut where that
     // one ends (text is not: a glyph is not narrowed). Returns how far its top left moved, and in
-    // `on` the level it is on.
-    ImVec2 place(int first, int last, bool shape, int* on) {
+    // `on` the level it is on. `level`: the fill these vertices are the shape of, when the caller knows
+    // (a level under effects), else 0: found by its bounds.
+    ImVec2 place(int first, int last, bool shape, int* on, int level = 0) {
         ImDrawVert* vertices = draw.VtxBuffer.Data;
         ImVec2 a = vertices[first].pos, c = a;
         for (int i = first + 1; i <= last; ++i) {
@@ -630,9 +700,9 @@ struct RetainedCapture {
             shape = false;
         // The container whose rectangle these bounds are, the nearest of them: within STYLE_HUG,
         // or outside it by the same on every side (an outline of any thickness up to STYLE_OUTLINE).
-        int own = 0;
+        int own = level;
         float nearest = STYLE_OUTLINE + 1.0f;
-        if (shape) for (int i = 1; i < (int)placed.size(); ++i) {
+        if (shape && !own) for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& p = placed[i];
             const float out[4] = {p.min.x - a.x, p.min.y - a.y, c.x - p.max.x, c.y - p.max.y};
             const float most = ImMax(ImMax(fabsf(out[0]), fabsf(out[1])), ImMax(fabsf(out[2]), fabsf(out[3])));
@@ -751,6 +821,7 @@ struct RetainedCapture {
         // A popup or a floating window is in no flow and has no place among the items around it:
         // its margin is the one around its own items.
         if (portal) flow = reach = Sides{0, 0, 0, 0};
+        if (styling && tinted && style.look && style.levels.size() > 1) ground_reserve();
         if (!margined && flow.none() && reach.none()) return;
         if (margined) {
             taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, margin);
@@ -765,12 +836,14 @@ struct RetainedCapture {
         Sides inset = {band.l, band.t, band.r + reach.r, band.b + reach.b};
         if (!inset.none()) {
             // Its own background, drawn by paint once the run has measured it: under all it draws.
-            Style* styled = style_top();
-            style_top() = nullptr;
-            paint_at = draw.VtxBuffer.Size;
-            draw.PrimReserve(6, 4);
-            draw.PrimRect(ImVec2(0, 0), ImVec2(0, 0), 0);
-            style_top() = styled;
+            if (paint_at < 0) {
+                Style* styled = style_top();
+                style_top() = nullptr;
+                paint_at = draw.VtxBuffer.Size;
+                draw.PrimReserve(6, 4);
+                draw.PrimRect(ImVec2(0, 0), ImVec2(0, 0), 0);
+                style_top() = styled;
+            }
             ImGuiWindowTempData& dc = window->DC;
             dc.CursorPos.x += inset.l; dc.CursorPos.y += inset.t;
             dc.Indent.x += inset.l;
@@ -826,9 +899,20 @@ struct RetainedCapture {
         ImVec2 near(band.l, band.t);
         ImVec2 far((wide ? ImMin(measured.x, given.x) : given.x - reach.r) - band.r, (tall ? measured.y : given.y - reach.b) - band.b);
         ImU32 col = pack_tone(tone_of_srgb(r, g, b), (ImU32)(ImClamp(a, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
-        ImDrawVert* corner = draw.VtxBuffer.Data + paint_at;
-        corner[0].pos = near; corner[1].pos = ImVec2(far.x, near.y); corner[2].pos = far; corner[3].pos = ImVec2(near.x, far.y);
-        for (int i = 0; i < 4; ++i) corner[i].col = col;
+        auto place = [&](int at, ImVec2 a, ImVec2 c) {
+            ImDrawVert* corner = draw.VtxBuffer.Data + at;
+            corner[0].pos = a; corner[1].pos = ImVec2(c.x, a.y); corner[2].pos = c; corner[3].pos = ImVec2(a.x, c.y);
+            for (int i = 0; i < 4; ++i) corner[i].col = col;
+        };
+        place(paint_at, near, far);
+        // Under effects: the rows of the ground take its rectangle, and each quad under it its reach.
+        size_t under = 0;
+        for (int part = 0; tint_rows >= 0 && part < (int)style.row_of[tint_rows].look->parts.size(); ++part) {
+            LookRow& row = style.rows[tint_rows + part];
+            row.rect[0] = near.x; row.rect[1] = near.y; row.rect[2] = far.x; row.rect[3] = far.y;
+            if (row.flags & LOOK_UNDER && under < tint_under.size())
+                place(tint_under[under++], ImVec2(near.x - row.reach, near.y - row.reach), ImVec2(far.x + row.reach, far.y + row.reach));
+        }
         return true;
     }
     // Close the group and ID scope and report the measured content size and

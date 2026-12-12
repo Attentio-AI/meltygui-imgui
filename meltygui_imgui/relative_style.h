@@ -22,10 +22,15 @@
 // view begins, a style block opens, the code pushes one: the hooks in ImGui::PushFont and PopFont),
 // since a body measures text before it draws any.
 //
+// An effect is a fragment shader of the host's that draws a level in place of its fill (Look, below
+// Level): the fill is written as a draw command of its own with a row of what the shader is given.
+//
 // Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
 #include "imgui.h"
 #include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <deque>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -71,7 +76,37 @@ inline void style_child_set(bool child) { style_child() = child; }
 // code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line). `holds`: an
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; };
+// `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; };
+
+// --- Effects ---------------------------------------------------------------------------------------
+// A level under effects is drawn by the host's raster with programs of the host's (MeltyGUI:
+// core/styling/effect.py assembles them, native/gui_prototype/src/texture.rs draws them). Here its
+// fill is written as it always is, in a draw command of its own whose texture is the address of a
+// LookRow with the low bit set (look_tag: no texture object has an odd address). The raster copies
+// the row with the command and draws those triangles with the row's program, so the shape, its
+// corners and the smooth edge are the fill's own. A part that is drawn under the shape (`reach`)
+// is a quad that far out, written before the fill, with a row of its own.
+// A value is told as numbers or as a rule: a rule is asked with the value on the level around it
+// that is under the same effects (`parent`; as written on the outermost).
+// Levers: LOOK_VALUES, how many floats the values of one program hold.
+const int LOOK_VALUES = 32;
+// LOOK_UNDER: drawn under the shape, out to `reach`. LOOK_GROUND: such a part of the view's own ground (its
+// tint, or a fill that covers the view: Level::kind 0), which the host's raster does not cut at the view's edge.
+enum { LOOK_UNDER = 1, LOOK_GROUND = 2 };
+// What the raster reads for one command, all 4 byte words (texture.rs: LookRow is the same).
+struct LookRow {
+    unsigned program, flags, count, index;  // the host's number of the program, LOOK_*, how many `values`, its place in Style::rows
+    float rect[4], radii[4], reach;         // the shape in the view as drawn (min, max: a margin's cascade places it), its corners, how far out the quad is
+    float values[LOOK_VALUES];              // the program's uniforms, in its order
+};
+inline int look_row_bytes() { return (int)sizeof(LookRow); }
+struct LookValue { int count; float fixed[4], written[4]; void* rule; int shape; };
+struct LookPart { unsigned program; bool under; float reach; std::vector<LookValue> values; };
+// The effects of a style, as the host told them: the parts under the shape, then the one inside it
+// (at most one). `id` is the host's number for them: two tellings of one are the same effects.
+struct Look { unsigned id = 0; std::vector<LookPart> parts; };
+inline ImTextureID look_tag(const LookRow* row) { return (ImTextureID)((uintptr_t)row | 1); }
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
 // corner) and are given where the rule is asked (Style::add), so their `value` is not read. Any
@@ -113,6 +148,7 @@ inline float style_or(float answer, float written) { return answer != answer ? w
 struct Style;
 // The arguments of `mask` that are read from the view that draws, for each of `count` values.
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]);
+inline void style_forget_rule(void* rule);
 
 // A rule for `count` values (three channels, four corners), answered by the binding (core.pyx):
 // `given` is four floats per argument, in the order of STYLE_ARGUMENTS; `shape` says which to pass.
@@ -251,6 +287,101 @@ struct Style {
     bool outlining = false;
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
+    // The effects of the levels drawn from here on (borrowed), or null. `rows`: one per level and
+    // part, where the raster reads them (their addresses stay until the next run). `row_of`: the
+    // part each is of, its level, and the row of the level around it it was asked with (or -1).
+    const Look* look = nullptr;
+    std::deque<LookRow> rows;
+    struct RowOf { const Look* look; int part, level, parent; };
+    std::vector<RowOf> row_of;
+    // The values of one row. A rule is asked with the value around it: through the kept answers as a
+    // shape is drawn (`kept`), else itself, now (retone). True when a value is another one.
+    bool look_values(const LookPart& by, const LookRow* parent, LookRow& row, bool kept) {
+        int at = 0;
+        bool changed = false;
+        for (const LookValue& value : by.values) {
+            float got[4] = {value.fixed[0], value.fixed[1], value.fixed[2], value.fixed[3]};
+            if (value.rule) {
+                const float* around = parent && at + value.count <= LOOK_VALUES ? parent->values + at : value.written;
+                const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                if (kept) {
+                    ask_kind = ask_depth = 0.0f;
+                    rule_ask(*this, value.rule, value.shape, style_mask(value.shape), value.count, value.count == 1, around, none, got);
+                } else if (style_rule()) {
+                    float given[STYLE_ARGUMENT_COUNT][4] = {};
+                    for (int i = 0; i < value.count; ++i) given[STYLE_parent][i] = got[i] = around[i];
+                    style_rule()(value.rule, value.shape, value.count, value.count == 1, &given[0][0], got);
+                }
+                for (int i = 0; i < value.count; ++i) got[i] = style_or(got[i], value.written[i]);
+            }
+            for (int i = 0; i < value.count && at + i < LOOK_VALUES; ++i)
+                if (row.values[at + i] != got[i]) { row.values[at + i] = got[i]; changed = true; }
+            at += value.count;
+        }
+        row.count = (unsigned)(at < LOOK_VALUES ? at : LOOK_VALUES);
+        return changed;
+    }
+    // The rows of the level `at`, the shape a..c, under the look in force: the first one, or -1 under none.
+    int look_rows(int at, const ImVec2& a, const ImVec2& c, const Radii& corners) {
+        if (!look || look->parts.empty()) return -1;
+        int around = -1;        // the rows of the nearest level around it that is under these effects
+        for (int on = levels[at].on; ; on = levels[on].on) {
+            const int first = levels[on].look - 1;
+            if (first >= 0 && row_of[first].look->id == look->id) { around = first; break; }
+            if (on == 0) break;
+        }
+        const int first = (int)rows.size();
+        for (int part = 0; part < (int)look->parts.size(); ++part) {
+            const LookPart& by = look->parts[part];
+            LookRow row = {};
+            row.program = by.program; row.flags = by.under ? LOOK_UNDER : 0; row.index = (unsigned)rows.size();
+            row.rect[0] = a.x; row.rect[1] = a.y; row.rect[2] = c.x; row.rect[3] = c.y;
+            row.radii[0] = corners.tl; row.radii[1] = corners.tr; row.radii[2] = corners.br; row.radii[3] = corners.bl;
+            row.reach = by.reach;
+            look_values(by, around >= 0 ? &rows[around + part] : nullptr, row, true);
+            rows.push_back(row);
+            row_of.push_back(RowOf{look, part, at, around >= 0 ? around + part : -1});
+        }
+        levels[at].look = first + 1;
+        return first;
+    }
+    // The level just added is under a look: what is under the shape is drawn here (a quad out to each
+    // part's reach), and the fill the caller draws next is the row's of the part inside the shape.
+    // True when there is such a part: the caller pops its texture after the fill.
+    bool looked(ImDrawList* draw, const ImVec2& a, const ImVec2& c, ImU32 col, const Radii& corners) {
+        const int first = look_rows((int)levels.size() - 1, a, c, corners);
+        if (first < 0) return false;
+        // A fill that covers the view is the view's own ground (kind 0), as its tint is: what goes
+        // under it is not cut at the view's edge (LOOK_GROUND: the raster draws it under the clip around the view).
+        const bool ground = levels.back().kind == 0;
+        for (int part = 0; part < (int)look->parts.size(); ++part) {
+            LookRow& row = rows[first + part];
+            draw->PushTextureID(look_tag(&row));
+            if (!(row.flags & LOOK_UNDER)) return true;
+            if (ground) row.flags |= LOOK_GROUND;
+            draw->PrimReserve(6, 4);
+            draw->PrimRect(ImVec2(a.x - row.reach, a.y - row.reach), ImVec2(c.x + row.reach, c.y + row.reach), col);
+            draw->PopTextureID();
+        }
+        return false;
+    }
+    // Ask the rules of the rows again, in the order they were written (a row comes after the one it
+    // is asked with): a rule may read what is outside it, and no run draws for that. True when a
+    // value moved: the host hands the rows to its raster again. The rule's kept answers go then.
+    bool retone() {
+        bool moved = false;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            const RowOf& of = row_of[i];
+            const LookPart& by = of.look->parts[of.part];
+            bool ruled = false;
+            for (const LookValue& value : by.values) ruled = ruled || value.rule;
+            if (ruled && look_values(by, of.parent >= 0 ? &rows[of.parent] : nullptr, rows[i], false)) {
+                moved = true;
+                for (const LookValue& value : by.values) if (value.rule) style_forget_rule(value.rule);
+            }
+        }
+        return moved;
+    }
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
     // The margin of the fills written from here on (space): a rule asked for each side, the fixed
@@ -304,7 +435,10 @@ struct Style {
         levels.clear();
         levels.push_back(ground);
         levels[0].edge = Sides{0, 0, 0, 0};
-        levels[0].on = levels[0].kind = levels[0].holds = 0;
+        levels[0].on = levels[0].kind = levels[0].holds = levels[0].look = 0;
+        look = nullptr;
+        rows.clear();
+        row_of.clear();
         gap_on = cascades = false;
         laid.clear();
         gaps.clear();
@@ -350,7 +484,7 @@ struct Style {
             rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
                        fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
-        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked};
+        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
@@ -370,7 +504,7 @@ struct Style {
         if (c.x - a.x >= STYLE_LEAST && c.y - a.y >= STYLE_LEAST) return;      // a translucent fill: a mark
         const int on = under(a, c);
         Level level = levels[on];
-        level.min = a; level.max = c; level.on = on; level.kind = 3; level.holds = 0;
+        level.min = a; level.max = c; level.on = on; level.kind = 3; level.holds = level.look = 0;
         gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
         levels.push_back(level);
         cascades = true;
