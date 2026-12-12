@@ -1445,6 +1445,52 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
             style->line(p_min, p_max);
         }
         style->busy = true;
+        if (level && style->effect)
+        {
+            const int index = (int)style->levels.size() - 1;
+            auto& passes = style->passes;
+            passes.clear();
+            const float radii[] = {corners.tl, corners.tr, corners.br, corners.bl};
+            style->emit(style->effect, index, style->levels[index].on, p_min.x, p_min.y,
+                        p_max.x - p_min.x, p_max.y - p_min.y, radii, passes);
+            bool replaced = false;
+            for (const auto& pass : passes)
+            {
+                style->effect_levels[pass.texture] = index;
+                PushTextureID(pass.texture);
+                int start = VtxBuffer.Size;
+                if (pass.reach >= 0.0f)
+                {
+                    const ImVec2 pad(pass.reach, pass.reach);
+                    PrimReserve(6, 4);
+                    PrimRect(p_min - pad, p_max + pad, col);
+                }
+                else
+                {
+                    replaced = true;
+                    if (!style->round)
+                        AddRectFilled(p_min, p_max, col, rounding, flags);
+                    else if (corners.sharp())
+                    {
+                        PrimReserve(6, 4);
+                        PrimRect(p_min, p_max, col);
+                    }
+                    else
+                    {
+                        PathRectCorners(this, p_min, p_max, corners);
+                        PathFillConvex(col);
+                    }
+                }
+                for (int i = start; i < VtxBuffer.Size; ++i)
+                    VtxBuffer[i].uv = VtxBuffer[i].pos - p_min;
+                PopTextureID();
+            }
+            if (replaced)
+            {
+                style->busy = false;
+                return;
+            }
+        }
         if (style->round)
         {
             // The corners are the style's: drawn here, each with its own radius.

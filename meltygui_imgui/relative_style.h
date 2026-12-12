@@ -238,7 +238,14 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
     for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
 }
 
+struct EffectPass { void* texture; float reach; };
+typedef void (*EffectFill)(void*, int, int, float, float, float, float, const float*, std::vector<EffectPass>&);
+
 struct Style {
+    void* effect = nullptr;
+    EffectFill emit = nullptr;
+    std::vector<EffectPass> passes;
+    std::unordered_map<void*, int> effect_levels;
     void* rule = nullptr;           // the rule of colours, borrowed from the capture that owns this Style
     void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
     int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
@@ -301,6 +308,7 @@ struct Style {
     }
     void begin(void* rule_, int rule_shape_, void* round_, int round_shape_, const Level& ground) {
         told(rule_, rule_shape_, round_, round_shape_);
+        effect_levels.clear();
         levels.clear();
         levels.push_back(ground);
         levels[0].edge = Sides{0, 0, 0, 0};
