@@ -18,9 +18,8 @@
 //
 // A font is relative to the font around it (FontRun, at the end of this file): its size and its
 // weight are what their rules make of the font in force around it, as styled, and of its own
-// offset from that font as written. Unlike a colour it is decided where it comes into force (a
-// view begins, a style block opens, the code pushes one: the hooks in ImGui::PushFont and PopFont),
-// since a body measures text before it draws any.
+// offset from that font as written. Views, blocks and pushes set the layout font. Opaque fills
+// step from the font below them at draw time, leaving the layout alone.
 //
 // An effect is a fragment shader of the host's that draws a level in place of its fill (Look, below
 // Level): the fill is written as a draw command of its own with a row of what the shader is given.
@@ -70,6 +69,14 @@ inline void style_own_set(bool own) { style_own() = own; }
 // declared (core.pyx: child_dummy): in a view that scrolls that is not where it is drawn.
 inline bool& style_child() { static thread_local bool value = false; return value; }
 inline void style_child_set(bool child) { style_child() = child; }
+// A font in force: its family, its size and weight as the code wrote them, and as styled
+// (`faced`: the family it is drawn in), and its place on the stops.
+// `family` -1: no font the host told. `size` 0: nothing is known of what is around.
+struct FontLevel {
+    int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f;
+    int faced = -1; float place = 0.0f;
+};
+struct FontRun;
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
@@ -286,6 +293,13 @@ struct Style {
     float outline_width = 0.0f;
     bool outlining = false;
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
+    // Only runs with relative fonts need these. Index by fill, including the ground at 0.
+    FontRun* letters = nullptr;
+    std::vector<FontLevel> type;
+    int last_parent = -1;         // consecutive siblings in one font scope share an answer
+    FontLevel font_at(int at) const { return at < (int)type.size() ? type[at] : FontLevel(); }
+    void step(int on);
+    void text(int at, const ImFont*& font, float& size);
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     // The effects of the levels drawn from here on (borrowed), or null. `rows`: one per level and
     // part, where the raster reads them (their addresses stay until the next run). `row_of`: the
@@ -433,6 +447,8 @@ struct Style {
     void begin(void* rule_, int rule_shape_, void* round_, int round_shape_, const Level& ground) {
         told(rule_, rule_shape_, round_, round_shape_);
         levels.clear();
+        type.clear();
+        last_parent = -1;
         levels.push_back(ground);
         levels[0].edge = Sides{0, 0, 0, 0};
         levels[0].on = levels[0].kind = levels[0].holds = levels[0].look = 0;
@@ -494,6 +510,7 @@ struct Style {
                 cascades = true;
             }
         }
+        if (letters) step(on);
         levels.push_back(level);
         return levels.back();
     }
@@ -505,6 +522,12 @@ struct Style {
         const int on = under(a, c);
         Level level = levels[on];
         level.min = a; level.max = c; level.on = on; level.kind = 3; level.holds = level.look = 0;
+        if (letters) {
+            last_parent = -1;
+            const FontLevel held = font_at(on);
+            type.resize(levels.size());
+            type.push_back(held);
+        }
         gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
         levels.push_back(level);
         cascades = true;
@@ -557,7 +580,9 @@ struct Style {
     }
     // A colour drawn at `p`: moved by what the level under it moved.
     ImU32 mark(const ImVec2& p, ImU32 col) {
-        int at = under(p);
+        return mark(under(p), col);
+    }
+    ImU32 mark(int at, ImU32 col) {
         const Level& l = levels[at];
         if (l.written == l.styled) return col;
         Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)at) & 15];
@@ -574,6 +599,11 @@ struct Style {
         for (const Level& l : levels) {
             ImU32 words[sizeof(Level) / sizeof(ImU32)];
             memcpy(words, &l, sizeof words);
+            for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        }
+        for (const FontLevel& font : type) {
+            ImU32 words[sizeof(FontLevel) / sizeof(ImU32)];
+            memcpy(words, &font, sizeof words);
             for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
         }
         return h;
@@ -702,6 +732,7 @@ struct FontRule {
 // is a rule or nothing, since a place that is a number is told where it holds (FontRun::entered).
 struct FontRules {
     FontRule sizes, weights, faces, places;
+    bool steps() const { return sizes.rule || weights.rule || sizes.stops || weights.stops || faces.stops; }
     // How many stops the longest list has: the place is held within them. 0: nothing is on stops.
     int reach() const {
         size_t most = 0;
@@ -714,13 +745,6 @@ struct FontRules {
 // weight, its family, its place by the rule; FONT_STEPS: a view begins, one stop on without a
 // rule; FONT_PLACED: its place is the number that is told with it.
 enum { FONT_SIZE = 1, FONT_WEIGHT = 2, FONT_FACE = 4, FONT_PLACE = 8, FONT_STEPS = 16, FONT_PLACED = 32, FONT_VIEW = 31 };
-// A font in force: its family, its size and weight as the code wrote them, and as styled
-// (`faced`: the family it is drawn in), and its place on the stops.
-// `family` -1: no font the host told. `size` 0: nothing is known of what is around.
-struct FontLevel {
-    int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f;
-    int faced = -1; float place = 0.0f;
-};
 inline FontLevel font_level(ImFont* font) {
     auto known = font_faces().find(font);
     if (known == font_faces().end()) return FontLevel();
@@ -746,8 +770,12 @@ struct FontRun {
     std::vector<FontLevel> levels;
     Style* context = nullptr;       // whose `kind` and `depth` a rule that names them reads
     int floor = 1;                  // the levels that are not the body's to pop
+    // A block overrides earlier fills only for properties it sets.
+    struct Block { int first, which; float place; FontRules rules; };
+    std::vector<Block> blocks;
 
     void begin(const FontRules& by_, const FontLevel& around, Style* context_) {
+        blocks.clear();
         by = by_; context = context_; floor = 1;
         levels.clear();
         levels.push_back(around);
@@ -774,8 +802,14 @@ struct FontRun {
     // code's (a view begins, a style block opens). `which` says what it is asked (FONT_SIZE and
     // the others); what is not asked stays as it is around. The place first: where it moves,
     // all that is on stops is read anew there. `placed` is the place with FONT_PLACED.
-    FontLevel entered(const FontRules& rules, const FontLevel& top, int which, float placed) {
+    FontLevel entered(const FontRules& rules, const FontLevel& top, int which, float placed, const FontLevel* written = nullptr) {
         FontLevel level = top;
+        if (written) {
+            level.family = written->family;
+            level.size = written->size;
+            level.weight = written->weight;
+            if (font_kin(level.family) != font_kin(top.family)) level.faced = written->faced;
+        }
         if (level.family < 0 || level.size <= 0.0f) return level;
         bool moved = false;
         if (const int reach = rules.reach()) {
@@ -788,20 +822,39 @@ struct FontRun {
         }
         const FontRule& sizes = rules.sizes; const FontRule& weights = rules.weights; const FontRule& faces = rules.faces;
         if (sizes.stops) {
-            if (which & FONT_SIZE || moved) level.sized = font_hold(font_stop(*sizes.stops, level.place, true), FONT_SMALLEST, FONT_LARGEST);
-        } else if (which & FONT_SIZE) level.sized = value(sizes, level.sized, 0.0f, level.size, true, FONT_SMALLEST, FONT_LARGEST);
+            if (which & FONT_SIZE || moved) {
+                const float offset = written ? level.size - levels.front().size : 0.0f;
+                level.sized = font_hold(font_stop(*sizes.stops, level.place, true) + offset, FONT_SMALLEST, FONT_LARGEST);
+            }
+        } else if (which & FONT_SIZE)
+            level.sized = value(sizes, level.sized, level.size - top.size, level.size, !written, FONT_SMALLEST, FONT_LARGEST);
         if (weights.stops) {
-            if (which & FONT_WEIGHT || moved) level.weighted = font_hold(font_stop(*weights.stops, level.place, true), FONT_LIGHTEST, FONT_HEAVIEST);
-        } else if (which & FONT_WEIGHT) level.weighted = value(weights, level.weighted, 0.0f, level.weight, true, FONT_LIGHTEST, FONT_HEAVIEST);
+            if (which & FONT_WEIGHT || moved) {
+                const float offset = written ? level.weight - levels.front().weight : 0.0f;
+                level.weighted = font_hold(font_stop(*weights.stops, level.place, true) + offset, FONT_LIGHTEST, FONT_HEAVIEST);
+            }
+        } else if (which & FONT_WEIGHT)
+            level.weighted = value(weights, level.weighted, level.weight - top.weight, level.weight, !written, FONT_LIGHTEST, FONT_HEAVIEST);
         if (faces.stops) {
             if (which & FONT_FACE || moved) level.faced = family(font_stop(*faces.stops, level.place, false), top.faced, level.family);
         } else if (which & FONT_FACE && (faces.rule || faces.given))
             level.faced = family(value(faces, (float)top.faced, (float)level.family, (float)level.family, true, -1.0f, FONT_FAMILIES), top.faced, level.family);
         return level;
     }
+    // The level at this position, with any later block applied over it.
+    FontLevel over(int at) {
+        const FontLevel below = context->font_at(at);
+        if (below.family < 0) return levels.back();
+        if (blocks.empty() || at >= blocks.back().first) return below;
+        FontLevel current = below;
+        for (const Block& block : blocks)
+            if (at < block.first) current = entered(block.rules, current, block.which, block.place);
+        return current;
+    }
     // A font comes into force without a push of the code's (`entered`). Returns the font to draw
     // with: `current` while the styled one is not baked.
     ImFont* enter(int which, ImFont* current, float placed = 0.0f) {
+        context->last_parent = -1;
         const FontLevel level = entered(by, levels.back(), which, placed);
         levels.push_back(level);
         ImFont* styled = font_for(level.faced, level.sized, level.weighted);
@@ -812,6 +865,7 @@ struct FontRun {
     // it when the code wrote the same typeface as around it, else the one it wrote (a code font
     // under a serif). A family rule is asked for each, with what was written as `delta`.
     ImFont* push(ImFont* font) {
+        context->last_parent = -1;
         const FontLevel top = levels.back();
         auto known = font_faces().find(font);
         if (known == font_faces().end()) {
@@ -833,8 +887,38 @@ struct FontRun {
         ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : font;
     }
-    void pop() { if ((int)levels.size() > floor) levels.pop_back(); }
+    void pop() {
+        context->last_parent = -1;
+        if ((int)levels.size() > floor) levels.pop_back();
+    }
 };
+// Resolve once per fill. Only text needs an atlas lookup, using the same containment
+// search as its colour. Keep the written offset of a pushed font and ImGui's UI scale.
+inline void Style::step(int on) {
+    if (last_parent == on) {
+        type.push_back(type.back());
+        return;
+    }
+    last_parent = on;
+    const FontLevel below = letters->over(on);
+    const FontLevel& here = letters->levels.back();
+    if (type.size() < levels.size()) type.resize(levels.size());
+    type.push_back(letters->entered(letters->by, below, FONT_VIEW, 0, &here));
+}
+inline void Style::text(int at, const ImFont*& font, float& size) {
+    if (at >= (int)type.size() || type[at].family < 0) return;
+    const FontLevel& here = letters->levels.back();
+    if (here.family < 0) return;
+    const FontLevel below = letters->over(at);
+    const int face = here.family == below.family || font_kin(here.family) == font_kin(below.family) ? below.faced : here.faced;
+    const float points = font_hold(below.sized + (here.size - below.size), FONT_SMALLEST, FONT_LARGEST);
+    const float weight = font_hold(below.weighted + (here.weight - below.weight), FONT_LIGHTEST, FONT_HEAVIEST);
+    if (points == here.sized && weight == here.weighted && face == here.faced) return;
+    if (ImFont* styled = font_for(face, points, weight)) {
+        size = (size / font->FontSize) * styled->FontSize;
+        font = styled;
+    }
+}
 // The FontRun of the view that is drawing, or null: fonts are pushed as written.
 inline FontRun*& font_top() {
     static thread_local FontRun* value = nullptr;

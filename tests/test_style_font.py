@@ -96,6 +96,196 @@ def pushed(font):
     return size
 
 
+def glyph(draw, x, y):
+    """The actual glyph quad, independent of ImGui's layout metrics."""
+    import ctypes
+    start = draw.vtx_buffer_size
+    draw.add_text(x, y, (1., 1., 1.), 'M')
+    assert draw.vtx_buffer_size == start + 4
+    quad = (ctypes.c_float * 20).from_address(draw.vtx_buffer_data + start * 20)
+    return tuple(quad[i] for i in (2, 3, 12, 13))
+
+
+def test_level_text_is_painted_at_the_fill_font_without_moving_layout(atlas):
+    capture = atlas.capture('paint')
+    capture.refont(lambda parent, delta: parent + delta + 1, lambda parent: parent + 50)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        before = imgui.calc_text_size('MM'), imgui.get_cursor_pos()
+        pen.add_rect_filled(0, 0, 170, 110, (0., 0., 0.))
+        first = glyph(pen, 5, 5)
+        pen.add_rect_filled(10, 30, 140, 100, (0., 0., 0.))
+        second = glyph(pen, 15, 35)
+        imgui.push_font(atlas[24])
+        pushed = glyph(pen, 15, 65)
+        imgui.pop_font()
+        assert before == (imgui.calc_text_size('MM'), imgui.get_cursor_pos())
+        assert first == glyph(pen, 145, 35)
+        return first, second, pushed, glyph(pen, 175, 5)
+
+    began, painted = view(capture, draw)
+    assert began == 19
+    assert (0, 21, 550) in atlas.asked and (0, 27, 550) in atlas.asked
+    assert painted == tuple(reference(atlas, font) for font in (atlas[20], atlas.fonts[18, 700], atlas.fonts[18, 700], atlas[19]))
+
+
+def reference(atlas, font):
+    def draw():
+        imgui.push_font(font)
+        result = glyph(imgui.get_window_draw_list(), 5, 5)
+        imgui.pop_font()
+        return result
+    return view(atlas.capture('reference'), draw)[1]
+
+
+def test_painted_stops_and_bare_block_override(atlas):
+    capture = atlas.capture('stops')
+    capture.refont(STOPS, place=0)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        result = [glyph(pen, 0, 0)]
+        for i in range(4):
+            y = 35 * (i + 1)
+            pen.add_rect_filled(0, y, 180, 250, (0., 0., 0.))
+            result.append(glyph(pen, 5, y))
+        capture.fonts(24)
+        capture.font_open(True, False)
+        result.append(glyph(pen, 5, 160))
+        capture.font_close()
+        capture.fonts(STOPS)
+        result.append(glyph(pen, 5, 190))
+        return result
+
+    assert view(capture, draw)[1] == [reference(atlas, atlas[n]) for n in (*STOPS, 13, 24, 13)]
+
+
+def test_painted_block_starts_at_the_font_of_the_box_under_the_text(atlas):
+    capture = atlas.capture('heading')
+    capture.refont(lambda parent: parent + 1)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        pen.add_rect_filled(0, 0, 100, 80, (0., 0., 0.))
+        capture.fonts(lambda parent: parent + 3)
+        capture.font_open(True, False)
+        result = glyph(pen, 5, 5), glyph(pen, 110, 5)
+        capture.font_close()
+        return result
+
+    assert view(capture, draw)[1] == (reference(atlas, atlas[23]), reference(atlas, atlas[22]))
+
+
+def test_painted_immediate_root_and_its_block_close(atlas):
+    pen = imgui.get_window_draw_list()
+    imgui.open_style_font(lambda parent: parent + 1, None, True, False)
+    try:
+        pen.push_clip_rect(0, 0, 500, 500, False)
+        pen.add_rect_filled(0, 0, 100, 80, (0., 0., 0.))
+        painted = glyph(pen, 5, 5)
+        pen.pop_clip_rect()
+    finally:
+        imgui.close_style_font()
+    assert painted == reference(atlas, atlas[20])
+    assert imgui.get_font_size() == 18
+
+
+@pytest.mark.parametrize('font', [16, (16, 16)])
+def test_painted_weight_preserves_pushed_size(atlas, font):
+    capture = atlas.capture('offset')
+    capture.refont(font, lambda parent: parent + 10)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        imgui.push_font(atlas[24])
+        outside = glyph(pen, 110, 5)
+        pen.add_rect_filled(0, 0, 100, 80, (0., 0., 0.))
+        inside = glyph(pen, 5, 5)
+        imgui.pop_font()
+        return outside, inside
+
+    assert view(capture, draw)[1] == (reference(atlas, atlas[22]),) * 2
+
+
+def test_painted_nested_blocks_compose_on_a_box(atlas):
+    capture = atlas.capture('heading')
+    capture.refont(lambda parent: parent + 1)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        pen.add_rect_filled(0, 0, 100, 80, (0., 0., 0.))
+        capture.fonts(lambda parent: parent + 3)
+        capture.font_open(True, False)
+        capture.fonts(lambda parent: parent + 4)
+        capture.font_open(True, False)
+        result = glyph(pen, 5, 5), glyph(pen, 110, 5)
+        capture.font_close()
+        capture.font_close()
+        return result
+
+    assert view(capture, draw)[1] == (reference(atlas, atlas[27]), reference(atlas, atlas[26]))
+
+
+def test_painted_siblings_follow_pushes_and_rule_changes(atlas):
+    capture = atlas.capture('siblings')
+    capture.refont(lambda parent, delta: parent + delta + 1)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        def label(y):
+            pen.add_rect_filled(0, y, 90, y + 36, (0., 0., 0.))
+            return glyph(pen, 5, y + 1)
+        pen.add_rect_filled(0, 0, 150, 200, (0., 0., 0.))
+        first = label(5)
+        imgui.push_font(atlas[24])
+        second = label(50)
+        imgui.pop_font()
+        third = label(95)
+        capture.fonts(lambda parent: parent - 3)
+        return first, second, third, label(140)
+
+    assert view(capture, draw)[1] == tuple(reference(atlas, atlas[n]) for n in (21, 27, 21, 17))
+
+
+def test_painted_child_override_uses_the_fill_as_parent(atlas):
+    parent, child = atlas.capture('outer'), atlas.capture('inner')
+    parent.refont(lambda parent: parent + 1)
+    child.refont(lambda parent: parent + 4, above=parent)
+
+    def label():
+        return glyph(imgui.get_window_draw_list(), 5, 5)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        pen.add_rect_filled(0, 0, 300, 200, (0., 0., 0.))
+        return view(child, label, 10, 20)[1]
+
+    assert view(parent, draw)[1] == reference(atlas, atlas[24])
+    assert view(child, label)[1] == reference(atlas, atlas[24])
+
+
+def test_painted_child_follows_its_fill_on_a_solo_run(atlas):
+    parent, child = atlas.capture('outer'), atlas.capture('inner')
+    rule = lambda parent: parent + 2
+    parent.refont(rule)
+    child.refont(rule, above=parent)
+
+    def draw():
+        pen = imgui.get_window_draw_list()
+        pen.add_rect_filled(0, 0, 300, 200, (0., 0., 0.))
+        pen.add_rect_filled(5, 5, 280, 180, (0., 0., 0.))
+        return view(child, label, 10, 20)[1]
+
+    def label():
+        return glyph(imgui.get_window_draw_list(), 5, 5)
+
+    assert view(parent, draw)[1] == reference(atlas, atlas[24])
+    assert view(child, label)[1] == reference(atlas, atlas[24])
+    assert parent.seat(child, 300, 200) == 2
+    assert view(child, label)[1] == reference(atlas, atlas[22])
+
+
 def test_a_view_without_a_font_pushes_fonts_as_written(atlas):
     assert view(atlas.capture('plain'), lambda: pushed(atlas[24])) == (18, 24)
     assert atlas.asked == []

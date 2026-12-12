@@ -111,6 +111,7 @@ struct RetainedCapture {
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
     Level ground = {};          // the level the view sits on, as its parent's run last found it
+    FontLevel ground_font;      // the font of the fill under the child, also for solo runs
     ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
     bool grounded = false;
     bool styling = false;       // this run is styled
@@ -121,6 +122,7 @@ struct RetainedCapture {
     FontRun fonts;
     bool font_on = false;               // the runs from now on have a font of their own
     FontRules font_by;
+    int font_overrides = 0;          // local rules over the font of a containing fill
     bool font_placed = false;           // the view's place on the stops is `font_place`, not one stop on
     float font_place = 0.0f;
     bool fonted = false;                // the run that is drawing styles its fonts: `fonts` holds them
@@ -256,14 +258,16 @@ struct RetainedCapture {
     // styled parent the window's background.
     void style_begin(ImVec2 place, float width, float height) {
         style_above = style_top();
-        styling = rule != nullptr || margined;      // under a margin alone its fills are levels too, drawn as written
+        style.letters = fonted && fonts.by.steps() ? &fonts : nullptr;
+        styling = rule != nullptr || margined || style.letters;
         if (styling) {
             sized = ImVec2(width, height >= 8192.0f ? 1.0f : height);
             RetainedCapture* above = parent && parent->styling ? parent : nullptr;
-            if (above && portal) ground = above->style.levels[0];
-            else if (above && !grounded) {
+            if (above && (portal || !grounded)) {
                 const Style& held = above->style;
-                ground = held.levels[held.under(place, ImVec2(place.x + sized.x, place.y + sized.y))];
+                const int at = portal ? 0 : held.under(place, ImVec2(place.x + sized.x, place.y + sized.y));
+                ground = held.levels[at];
+                ground_font = held.font_at(at);
             } else if (!grounded) {
                 ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
                 Tone tone = tone_of_srgb(back.x, back.y, back.z);
@@ -274,6 +278,16 @@ struct RetainedCapture {
             Level floor = ground;
             if (based) floor.styled = base;
             style.begin(rule, rule_shape, round, round_shape, floor);
+            if (style.letters && ground_font.family >= 0) {
+                // Inherited rules have already stepped on the fill. Only local rules
+                // start anew here, with the fill as their parent.
+                int which = font_overrides;
+                if (font_placed) which |= FONT_PLACED;
+                if (font_by.sizes.given || (font_placed && font_by.sizes.stops)) which |= FONT_SIZE;
+                if (font_by.weights.given || (font_placed && font_by.weights.stops)) which |= FONT_WEIGHT;
+                if (font_by.faces.given || (font_placed && font_by.faces.stops)) which |= FONT_FACE;
+                style.type.push_back(which ? fonts.entered(font_by, ground_font, which, font_place) : ground_font);
+            }
             style.outlines(outline, outline_shape, outline_width, outlining);
             style.whole = sized;
             style.look = look_on ? &look_own : nullptr;
@@ -388,6 +402,18 @@ struct RetainedCapture {
     // `placed`: the view's own text is at `place` on the stops (they are written above it, or
     // its style gives the place as a number).
     void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place) {
+        if (on && by.steps()) {
+            // On a solo run keep the rule comparison made at the call site. A block
+            // around the child may already have closed.
+            if (!font_on || !above || above->active) {
+                const FontRules& outer = above && above->fonted ? above->fonts.by : above ? above->font_by : by;
+                font_overrides = 0;
+                if (by.sizes.rule != outer.sizes.rule) font_overrides |= FONT_SIZE;
+                if (by.weights.rule != outer.weights.rule) font_overrides |= FONT_WEIGHT;
+                if (by.faces.rule != outer.faces.rule) font_overrides |= FONT_FACE;
+                if (by.places.rule != outer.places.rule) font_overrides |= FONT_PLACE;
+            }
+        }
         font_by = by; font_on = on; font_placed = placed; font_place = place;
         font_besides = above && above->font_on;
         if (font_besides) font_beside = above->font_own;
@@ -412,19 +438,31 @@ struct RetainedCapture {
             font_top() = &fonts;
             fonted = true;
         }
+        style.last_parent = -1;
+        style.letters = on && by.steps() ? &fonts : nullptr;
+        if (style.letters && !styling) {
+            Style* previous = style_above;
+            const ImVec2 outer = parent ? parent->origin : ImVec2(0, 0);
+            style_begin(ImVec2(origin.x - outer.x, origin.y - outer.y), given.x, given.y);
+            style_above = previous;
+        }
     }
     // A style block opens: a font comes into force that no code pushed. `which`: what the block
     // gives (relative_style.h: FONT_SIZE and the others), `place` its place with FONT_PLACED.
     // Pushed as the code's own are, so it ends with font_close, or with the run.
     void font_open(int which, float place) {
         if (!fonted || !active || capture_top() != this) return;
+        fonts.blocks.push_back({(int)style.levels.size(), which, place, fonts.by});
         ImFont* opened = fonts.enter(which, context->Font, place);
         font_top() = nullptr;
         ImGui::PushFont(opened);
         font_top() = &fonts;
     }
     void font_close() {
-        if (fonted && active && capture_top() == this && context->FontStack.Size > stack_sizes.SizeOfFontStack) ImGui::PopFont();
+        if (fonted && active && capture_top() == this && context->FontStack.Size > stack_sizes.SizeOfFontStack) {
+            ImGui::PopFont();
+            if (!fonts.blocks.empty()) fonts.blocks.pop_back();
+        }
     }
     void style_end() {
         style_top() = style_above;
@@ -467,10 +505,15 @@ struct RetainedCapture {
     // 0: the child was styled on that level. 1: it was not, and has not run in this frame.
     // 2: it was not, and has run in this frame.
     int seat(RetainedCapture& child, float x, float y) const {
-        if (!child.grounded || style.levels.empty()) return 0;
-        const Level& l = style.levels[child.portal ? 0 : style.under(ImVec2(x, y), ImVec2(x + child.sized.x, y + child.sized.y))];
-        // The outline in force under it counts for a child that styles outlines.
-        if (l.written == child.ground.written && l.styled == child.ground.styled
+        if (!child.grounded || !styling || style.levels.empty()) return 0;
+        const int at = child.portal ? 0 : style.under(ImVec2(x, y), ImVec2(x + child.sized.x, y + child.sized.y));
+        const Level& l = style.levels[at];
+        const FontLevel font = style.font_at(at);
+        // Keep the ground current even while a child has a fixed font.
+        const bool changed = child.font_on && child.font_by.steps() && !LevelSame()(font, child.ground_font);
+        child.ground_font = font;
+        if (!changed
+            && l.written == child.ground.written && l.styled == child.ground.styled
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked))) return 0;
         child.ground = l;
         return child.begun_frame == context->FrameCount ? 2 : 1;
@@ -1169,8 +1212,23 @@ inline float font_inside(int depth) {
 // all of them, each push a level of it; the views called there begin with its top (font_here).
 struct FontLoose {
     FontRun run;
-    Style style;        // no view's: a font rule names `parent` and `delta` alone
+    Style style;
     int depth = 0;
+    bool drawing = false;
+    void apply() {
+        if (depth && run.by.steps()) {
+            if (!drawing) {
+                style.begin(nullptr, 0, nullptr, 0, Level{});
+                style.whole = ImGui::GetIO().DisplaySize;
+                drawing = true;
+            }
+            style.letters = &run;
+            style_top() = &style;
+        } else if (drawing) {
+            style_top() = nullptr;
+            if (!depth) drawing = false;
+        }
+    }
 };
 inline FontLoose& font_loose() { static FontLoose value; return value; }
 // A style with a font is pushed outside any view: `which` says what it gives (relative_style.h:
@@ -1181,13 +1239,18 @@ inline void font_loose_open(const FontRules& by, int which, float place) {
     FontLoose& loose = font_loose();
     if (!context || !frame_active() || !context->CurrentWindow || !context->Font) return;
     if (capture_top() || (font_top() && font_top() != &loose.run)) return;
-    if (!loose.depth) loose.run.begin(by, font_level(context->Font), &loose.style);
+    if (!loose.depth) {
+        loose.run.begin(by, font_level(context->Font), &loose.style);
+        loose.style.levels.clear();
+    }
     else loose.run.by = by;
+    ++loose.depth;
+    loose.apply();
+    loose.run.blocks.push_back({(int)loose.style.levels.size(), which, place, by});
     ImFont* opened = loose.run.enter(which, context->Font, place);
     font_top() = nullptr;
     ImGui::PushFont(opened);
     font_top() = &loose.run;
-    ++loose.depth;
 }
 // The last of them ends: `by` are the rules of the one under it.
 inline void font_loose_close(const FontRules& by) {
@@ -1195,8 +1258,10 @@ inline void font_loose_close(const FontRules& by) {
     if (!loose.depth || capture_top()) return;
     font_top() = nullptr;
     ImGui::PopFont();
-    loose.run.levels.pop_back();
+    loose.run.pop();
+    loose.run.blocks.pop_back();
     loose.run.by = by;
     font_top() = --loose.depth ? &loose.run : nullptr;
+    loose.apply();
 }
 }

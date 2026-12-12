@@ -164,6 +164,12 @@ that far out, written before the fill. A value can be a rule of that value on th
 and `retone()` asks those rules again between runs and returns the rows when one moved.
 `STYLE_EFFECT` says a binding has it.
 
+Relative sizes, weights and stops also follow the opaque fills of a capture. The
+font for a fill is resolved from the one below, using the same containment as colour.
+Text keeps its written offset on that fill. A block still styles bare text directly.
+These additional steps affect glyphs only. They leave ImGui's measurements and clip
+rectangles in place. A child takes its fill's font when seated.
+
 From 2.0.18 a font is relative to the font around it. The host tells the fonts of its atlas
 after each bake, `set_style_fonts([(font, family, size, weight), ...], resolver)`, with
 `resolver(family, size, weight)` giving the font of a family at a size in authored points and

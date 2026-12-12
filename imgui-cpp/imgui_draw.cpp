@@ -1662,15 +1662,19 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
         text_end = text_begin + strlen(text_begin);
     if (text_begin == text_end)
         return;
-    if (meltygui::Style* style = meltygui::style_top())
-        if (!style->busy)
-            col = style->mark(pos, col);
-
     // Pull default font/size from the shared ImDrawListSharedData instance
     if (font == NULL)
         font = _Data->Font;
     if (font_size == 0.0f)
         font_size = _Data->FontSize;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy)
+        {
+            const int at = style->under(pos);
+            col = style->mark(at, col);
+            if (style->letters)
+                style->text(at, font, font_size);
+        }
 
     IM_ASSERT(font->ContainerAtlas->TexID == _CmdHeader.TextureId);  // Use high-level ImGui::PushFont() or low-level ImDrawList::PushTextureId() to change font.
 
