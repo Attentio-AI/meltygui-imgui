@@ -1431,13 +1431,18 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
     meltygui::Style* style = meltygui::style_top();
     if (style && style->busy)
         style = NULL;
+    bool looked = false;    // the fill is a level under an effect: a draw command of its own (relative_style.h: Look)
     if (style)
     {
         const bool opaque = (col & 0x7F000000) == 0x7F000000;
         const bool level = opaque && p_max.x - p_min.x >= meltygui::STYLE_LEAST && p_max.y - p_min.y >= meltygui::STYLE_LEAST;
         meltygui::Radii corners = WrittenCorners(rounding, flags);
         if (level)
+        {
             col = style->fill(p_min, p_max, col, corners);
+            if (style->look)
+                looked = style->looked(this, p_min, p_max, col, corners);
+        }
         else
         {
             col = style->mark(p_min, col);
@@ -1458,6 +1463,8 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
                 PathRectCorners(this, p_min, p_max, corners);
                 PathFillConvex(col);
             }
+            if (looked)
+                PopTextureID();
             style->busy = false;
             return;
         }
@@ -1472,6 +1479,8 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         PathRect(p_min, p_max, rounding, flags);
         PathFillConvex(col);
     }
+    if (looked)
+        PopTextureID();
     if (style)
         style->busy = false;
 }
