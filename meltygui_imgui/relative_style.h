@@ -925,6 +925,28 @@ inline FontRun*& font_top() {
     return value;
 }
 
+// A text grid measured in one view may be painted in several captures. Resolve its
+// face in the current atlas, and keep the same metrics over fills such as the gutter.
+inline bool push_grid_font(int family, float size, float weight) {
+    ImFont* font = font_for(family, size, weight);
+    if (!font) return false;
+    FontRun* run = font_top();
+    if (run) {
+        run->context->last_parent = -1;
+        run->levels.push_back(FontLevel{});   // as for an unregistered font, popped by PopFont
+        font_top() = nullptr;
+    }
+    try {
+        ImGui::PushFont(font);
+    } catch (...) {
+        font_top() = run;
+        if (run) run->pop();
+        throw;
+    }
+    font_top() = run;
+    return true;
+}
+
 // A font in force as one number, for a host that keeps which font was around a view's call: two
 // calls under the same number are under the same font (family, size and weight, written and
 // styled, and the place on the stops). 0 is no font. The numbers of sizes and weights outlive a bake: an atlas is baked again

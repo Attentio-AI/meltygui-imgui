@@ -14226,3 +14226,24 @@ def _py_vertex_buffer_vertex_size():
 
 def _py_index_buffer_index_size():
     return sizeof(cimgui.ImDrawIdx)
+
+
+cdef extern from "relative_style.h" namespace "meltygui":
+    cdef cppclass FontLevel:
+        int family
+        float size, weight
+    FontLevel font_level(cimgui.ImFont* font)
+    bool push_grid_font(int family, float size, float weight) except +
+
+
+def _grid_font():
+    """The current font's atlas-independent key and exact column advance."""
+    cdef cimgui.ImFont* font = cimgui.GetFont()
+    cdef FontLevel face = font_level(font)
+    key = (face.family, face.size, face.weight) if face.family >= 0 else None
+    return key, font.GetCharAdvance(48) * (cimgui.GetFontSize() / font.FontSize)
+
+
+def _push_grid_font(key):
+    """Reuse the font a grid measured. A successful push takes an ordinary pop_font."""
+    return push_grid_font(key[0], key[1], key[2])
