@@ -48,6 +48,7 @@ struct Tone {
 // The radii of a rectangle's corners: top left, top right, bottom right, bottom left.
 struct Radii {
     float tl, tr, br, bl;
+    bool operator==(const Radii& o) const { return tl == o.tl && tr == o.tr && br == o.br && bl == o.bl; }
     bool sharp() const { return tl <= 0.0f && tr <= 0.0f && br <= 0.0f && bl <= 0.0f; }
 };
 // The margins of a box, in pixels.
@@ -84,7 +85,7 @@ struct FontRun;
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; int depth; };
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; void* rounding; int depth, radius_depth; };
 
 // --- Effects ---------------------------------------------------------------------------------------
 // A level under effects is drawn by the host's raster with programs of the host's (MeltyGUI:
@@ -499,15 +500,19 @@ struct Style {
         if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f && styled.a == written.a)
             styled = written;
         Radii rounded = corners;
+        void* rounding = (round_mask & (1 << STYLE_depth)) ? round : nullptr;
+        const int radius_depth = rounding && below.rounding == rounding ? below.radius_depth + 1 : 0;
         if (round) {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
+            ask_depth = (float)radius_depth;
             rule_ask(*this, round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl);
+            ask_depth = 0.0f;
             rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
                        fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
-                       (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, depth};
+                       (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {

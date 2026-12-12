@@ -514,6 +514,8 @@ struct RetainedCapture {
         child.ground_font = font;
         if (!changed
             && l.palette == child.ground.palette && l.depth == child.ground.depth
+            && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
+            && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked))) return 0;
         child.ground = l;

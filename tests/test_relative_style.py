@@ -551,6 +551,34 @@ def test_a_colour_rule_answers_each_channel(frame):
         capture.buffers()
 
 
+def test_radius_depth_survives_reseating_without_a_colour_change(frame):
+    seen = []
+
+    def radius(parent, depth):
+        seen.append((tuple(parent), depth))
+        return 8 if depth == 0 else 4 if depth == 1 else 0
+
+    parent, child = frame('outer'), frame('inner')
+    for capture in (parent, child):
+        capture.restyle(lambda parent, delta: parent + delta, radius=radius)
+    parent.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.2,) * 3)
+    child.begin(40, 20, 10, 10)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 40, 20, (0.2,) * 3)
+    child.end()
+    draw.add_rect_filled(5, 5, 80, 50, (0.2,) * 3)
+    parent.end()
+    assert seen == [((0.0,) * 4, 0), ((8.0,) * 4, 1)]
+    assert parent.seat(child, 10, 10) == 2
+    assert parent.seat(child, 10, 10) == 0
+    child.begin(40, 20, 10, 10)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 40, 20, (0.2,) * 3)
+    child.end()
+    assert seen[-1] == ((4.0,) * 4, 2)
+    assert len(colours(child)) == 4
+
+
 def test_a_radius_rule_answers_each_corner(frame):
     asked = []
 
