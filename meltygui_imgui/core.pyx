@@ -43,6 +43,10 @@ cimport ansifeed
 cimport internal
 
 cdef extern from "relative_style.h" namespace "meltygui":
+    cdef cppclass EffectPass:
+        void* texture
+        float reach
+    ctypedef void (*EffectFill)(void*, int, int, float, float, float, float, const float*, vector[EffectPass]&)
     cdef cppclass FontRule:
         void* rule
         int shape
@@ -82,6 +86,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         bool floats_at(float x, float y)
         void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
         void rebase(bool based, float r, float g, float b)
+        void effects(void* owner, EffectFill emit)
+        bool effect_rect(int index, float* rect)
         void reround(void* rule, int shape)
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
@@ -4767,6 +4773,21 @@ def style_changed(rule):
     return style_recheck(<void*>rule, _shape(rule), cimgui.GetFrameCount())
 
 
+cdef void _effect_fill(void* callback, int index, int parent, float x, float y, float w, float h,
+                       const float* corners, vector[EffectPass]& passes) with gil:
+    global _style_error
+    cdef EffectPass item
+    try:
+        for token, reach in (<object>callback)(index, parent, (x, y, w, h), tuple(corners[i] for i in range(4))):
+            get_current_context()._keepalive_cache.append(token)
+            item.texture = <void*>token
+            item.reach = reach
+            passes.push_back(item)
+    except BaseException as error:
+        passes.clear()
+        _style_error = error
+
+
 cdef class DrawCapture:
     """An owned draw buffer scoped inside the current host ImGui context.
 
@@ -4776,6 +4797,7 @@ cdef class DrawCapture:
     """
     cdef RetainedCapture* _capture
     cdef object _rule
+    cdef object _effect
     cdef object _radius
     cdef object _outline    # the outline rule or width of restyle, kept alive as the capture borrows it
     cdef object _now
@@ -4959,6 +4981,17 @@ cdef class DrawCapture:
         if self._capture == NULL:
             return False
         return self._capture.paint(colour[0], colour[1], colour[2], colour[3], wide, tall)
+
+    def effect_rect(self, int level):
+        cdef float rect[4]
+        if self._capture != NULL and self._capture.effect_rect(level, rect):
+            return rect[0], rect[1], rect[2], rect[3]
+
+    def effects(self, callback=None):
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._effect = callback
+        self._capture.effects(NULL if callback is None else <void*>callback, _effect_fill)
 
     def restyle(self, rule, tint=None, bint portal=False, base=None, radius=None, outline=None):
         """Style the runs from now on with ``rule``, or leave them as written (None). A rule is

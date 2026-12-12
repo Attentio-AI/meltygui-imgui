@@ -75,6 +75,7 @@ struct RetainedCapture {
     // The view's relative style (relative_style.h). `rule`, `tinted`, `tint`, `portal` and `base`
     // are told before each run (restyle); a null rule leaves the view as written.
     Style style;
+    void effects(void* owner, EffectFill emit) { style.effect = owner; style.emit = emit; }
     void* rule = nullptr;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
@@ -455,6 +456,13 @@ struct RetainedCapture {
         int deep = 0;           // how many margins are around what is on it
     };
     std::vector<Placed> placed;
+    bool effect_rect(int index, float* rect) const {
+        if (!cascaded || index <= 0 || index >= (int)placed.size()) return false;
+        const Placed& p = placed[index];
+        rect[0] = p.near.x; rect[1] = p.near.y;
+        rect[2] = p.far.x - p.near.x; rect[3] = p.far.y - p.near.y;
+        return true;
+    }
     std::vector<int> rows;      // cascade's own: the fills by level, each level's from the top down
     bool cascaded = false;      // the last finished run has containers: `placed` holds its levels
     bool laid = false;          // this run's cascade is done
@@ -581,9 +589,11 @@ struct RetainedCapture {
             // with the first shape in it, and ends where the container that shape is on ends.
             ImVec4& clip = cmd.ClipRect;
             bool clipped = !(clip.x == 0.0f && clip.y == 0.0f && clip.z == given.x && clip.w == given.y);
+            auto effect = style.effect_levels.find(cmd.TextureId);
+            const int fill = effect == style.effect_levels.end() ? 0 : effect->second;
             auto shape = [&](int first, int last) {
                 int on = 0;
-                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on);
+                const ImVec2 moved = place(first, last, cmd.TextureId == font, &on, fill);
                 if (!clipped) return;
                 clipped = false;
                 const float written = clip.z;
@@ -617,7 +627,7 @@ struct RetainedCapture {
     // drawn rectangle, anything else moves whole with the fill it begins on and is cut where that
     // one ends (text is not: a glyph is not narrowed). Returns how far its top left moved, and in
     // `on` the level it is on.
-    ImVec2 place(int first, int last, bool shape, int* on) {
+    ImVec2 place(int first, int last, bool shape, int* on, int fill) {
         ImDrawVert* vertices = draw.VtxBuffer.Data;
         ImVec2 a = vertices[first].pos, c = a;
         for (int i = first + 1; i <= last; ++i) {
@@ -630,9 +640,9 @@ struct RetainedCapture {
             shape = false;
         // The container whose rectangle these bounds are, the nearest of them: within STYLE_HUG,
         // or outside it by the same on every side (an outline of any thickness up to STYLE_OUTLINE).
-        int own = 0;
+        int own = fill;
         float nearest = STYLE_OUTLINE + 1.0f;
-        if (shape) for (int i = 1; i < (int)placed.size(); ++i) {
+        if (shape && !fill) for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& p = placed[i];
             const float out[4] = {p.min.x - a.x, p.min.y - a.y, c.x - p.max.x, c.y - p.max.y};
             const float most = ImMax(ImMax(fabsf(out[0]), fabsf(out[1])), ImMax(fabsf(out[2]), fabsf(out[3])));
@@ -649,6 +659,7 @@ struct RetainedCapture {
                 ImVec2& at = vertices[v].pos;
                 at.x += at.x < middle.x ? p.near.x - p.min.x : p.far.x - p.max.x;
                 at.y += at.y < middle.y ? p.near.y - p.min.y : p.far.y - p.max.y;
+                if (fill) vertices[v].uv = ImVec2(at.x - p.near.x, at.y - p.near.y);
             }
             *on = p.on;
             return ImVec2(p.near.x - p.min.x, p.near.y - p.min.y);
