@@ -4355,7 +4355,7 @@ cdef int _STYLE_DELTA = _style_names.index('delta')
 
 @cython.freelist(16)
 cdef class StyleValue:
-    """What a `background` or `radius` rule is given as `parent` and `delta`: the three channels
+    """What a `background` or `radius` rule is given as `parent` and `delta`: the four RGBA channels
     of a colour, or the four corners of a rectangle (top left, top right, bottom right, bottom
     left). It reads like a tuple (`parent[0]`, `len`, `for`, `==`) and its arithmetic is value by
     value, with a number, a tuple of as many, or another one, on either side:
@@ -4368,6 +4368,16 @@ cdef class StyleValue:
     The operators are the methods here (`_style_each` does the work): one more is one line."""
     cdef double values[4]
     cdef int count
+    cdef bint colour
+
+    @property
+    def r(self): return self[0]
+    @property
+    def g(self): return self[1]
+    @property
+    def b(self): return self[2]
+    @property
+    def a(self): return self[3]
     __array_ufunc__ = None      # numpy leaves the arithmetic to this class, on either side
 
     def __cinit__(self, values=()):
@@ -4410,7 +4420,7 @@ cdef class StyleValue:
     def __neg__(self): return _style_each(0.0, self, 1)
     def __pos__(self): return self
     def __abs__(self):
-        cdef StyleValue out = _style_value(NULL, self.count)
+        cdef StyleValue out = _style_value(NULL, self.count, self.colour)
         for at in range(self.count):
             out.values[at] = fabs(self.values[at])
         return out
@@ -4422,25 +4432,28 @@ cdef class StyleValue:
 
     def clip(self, low=None, high=None):
         """Each value no lower than `low` and no higher than `high`: a number, one per value, or None."""
-        cdef StyleValue out = _style_value(NULL, self.count)
+        cdef StyleValue out = _style_value(NULL, self.count, self.colour)
         cdef double least[4]
         cdef double most[4]
-        cdef bint floor = low is not None and _style_read(low, self.count, least)
-        cdef bint ceiling = high is not None and _style_read(high, self.count, most)
+        cdef int lower = _channels(self, low)
+        cdef int upper = _channels(self, high)
+        cdef bint floor = low is not None and _style_read(low, lower, least)
+        cdef bint ceiling = high is not None and _style_read(high, upper, most)
         if (low is not None and not floor) or (high is not None and not ceiling):
             raise TypeError('clip takes a number, one per value, or None')
         for at in range(self.count):
             out.values[at] = self.values[at]
-            if floor and out.values[at] < least[at]: out.values[at] = least[at]
-            if ceiling and out.values[at] > most[at]: out.values[at] = most[at]
+            if floor and at < lower and out.values[at] < least[at]: out.values[at] = least[at]
+            if ceiling and at < upper and out.values[at] > most[at]: out.values[at] = most[at]
         return out
 
 
-cdef StyleValue _style_value(const float* given, int count):
+cdef StyleValue _style_value(const float* given, int count, bint colour=False):
     """A StyleValue of `count` values, read from `given` when there is one."""
     cdef StyleValue value = StyleValue.__new__(StyleValue)
     cdef int at
     value.count = count
+    value.colour = colour
     if given != NULL:
         for at in range(count):
             value.values[at] = given[at]
@@ -4476,17 +4489,27 @@ cdef int _style_read(other, int count, double* out) except -1:
     return 1
 
 
+cdef int _channels(StyleValue value, other):
+    if value.colour:
+        if not isinstance(other, (StyleValue, tuple, list)) or len(other) == 3:
+            return 3
+    return value.count
+
+
 cdef object _style_each(a, b, int op):
     """`a` and `b` combined value by value (0 + 1 - 2 * 3 /): one is a StyleValue, the other one
     too, a tuple of as many numbers, or a number."""
-    cdef int count = (<StyleValue>a).count if isinstance(a, StyleValue) else (<StyleValue>b).count
+    cdef StyleValue value = b if isinstance(b, StyleValue) and (<StyleValue>b).colour else a if isinstance(a, StyleValue) else b
+    cdef int count = _channels(value, b if value is a else a)
     cdef int at
     cdef double x[4]
     cdef double y[4]
     cdef StyleValue out
-    if not _style_read(a, count, x) or not _style_read(b, count, y):
+    if not _style_read(a, value.count if value is a else count, x) or not _style_read(b, value.count if value is b else count, y):
         return NotImplemented
-    out = _style_value(NULL, count)
+    out = _style_value(NULL, value.count, value.colour)
+    if count < value.count:
+        out.values[3] = value.values[3]
     for at in range(count):
         if op == 0: out.values[at] = x[at] + y[at]
         elif op == 1: out.values[at] = x[at] - y[at]
@@ -4509,13 +4532,16 @@ cdef float _style_number(answer) except? -1.0:
 cdef void _style_answer(void* rule, int shape, int count, int each, const float* given, float* styled) with gil:
     """The rule for `count` values, with the arguments of its `shape`: `given` holds four floats
     per argument (relative_style.h asks once per new set). `each`: asked value by value, with
-    numbers (the sides of a margin). Otherwise asked once (the three channels of a colour, four
+    numbers (the sides of a margin). Otherwise asked once (the four RGBA channels of a colour, four
     corner radii) with `parent` and `delta` a StyleValue, and it answers as many values, or a
     number for all of them. A rule that raises leaves `styled` as it was."""
     global _style_error
     cdef int at, value, places, place
     cdef float got[4]
     cdef StyleValue whole
+    cdef bint colour = each == 2
+    if colour:
+        each = 0
     try:
         for at in range(count if each else 1):
             arguments = []
@@ -4527,18 +4553,26 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                 elif each or (place != _STYLE_PARENT and place != _STYLE_DELTA):
                     arguments.append(given[place * 4 + at])
                 else:
-                    arguments.append(_style_value(given + place * 4, count))
+                    arguments.append(_style_value(given + place * 4, count, colour))
                 places >>= 4
             answer = (<object>rule)(*arguments)
             if each:
                 styled[at] = _style_number(answer)
             elif isinstance(answer, StyleValue):
                 whole = answer
+                if colour and whole.count == 3:
+                    styled[3] = 1.0
+                    count = 3
                 if whole.count != count:
                     raise TypeError(f'a style rule answers a number or {count} of them: got {whole.count}')
                 for value in range(count):
                     styled[value] = <float>whole.values[value] if -FLT_MAX <= whole.values[value] <= FLT_MAX else _STYLE_NONE
             elif isinstance(answer, (tuple, list)):
+                if colour and len(answer) == 3:
+                    styled[3] = 1.0
+                    count = 3
+                elif colour and len(answer) != 4:
+                    raise TypeError('background needs RGB or RGBA (3 or 4 channels)')
                 if len(answer) != count:
                     raise TypeError(f'a style rule answers a number or {count} of them: got {len(answer)}')
                 for value in range(count):
@@ -4547,6 +4581,9 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                     styled[value] = got[value]
             else:
                 got[0] = _style_number(answer)
+                if colour:
+                    styled[3] = 1.0
+                    count = 3
                 for value in range(count):
                     styled[value] = got[0]
     except BaseException as error:
@@ -5099,9 +5136,9 @@ cdef class DrawCapture:
 
         While the view draws, an opaque filled rectangle is a level: its colour is
         ``rule(parent, delta)``, with ``parent`` the colour of the level it is drawn on (as styled)
-        and ``delta`` its own offset from that level as written, each a ``StyleValue`` of three
-        channels; it answers three channels or a number for all. Everything else keeps its written offset from
-        the level it is drawn on. Channels are extended Display P3 (the sRGB curve, no ceiling).
+        and ``delta`` its own offset from that level as written, each an RGBA ``StyleValue``.
+        Answer RGB, RGBA or a number for RGB. A scalar or RGB operand preserves alpha.
+        Marks keep their written offset. Channels are extended Rec. 2020 (the sRGB curve, no ceiling).
         ``tint`` is the view's own opaque background as extended sRGB ``(r, g, b)``, its first
         level; ``portal`` says the view floats over the view that declares it. ``base``, extended
         sRGB ``(r, g, b)``, is drawn in place of what the view sits on: it is painted behind the
@@ -5171,11 +5208,11 @@ cdef class DrawCapture:
 
     @property
     def tint(self):
-        """The view's own background as the last run styled it, extended sRGB ``(r, g, b)``; None without one."""
-        cdef float[3] out
+        """The view's own background as the last run styled it, extended sRGB ``(r, g, b, a)``; None without one."""
+        cdef float[4] out
         if self._capture == NULL or not self._capture.tint_styled(out):
             return None
-        return out[0], out[1], out[2]
+        return out[0], out[1], out[2], out[3]
 
     @property
     def moved(self):

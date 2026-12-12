@@ -107,15 +107,15 @@ child windows:
 
 - An opaque filled rectangle is a level. Its colour is `rule(parent, delta)`: `parent`
   is the colour of the level it is drawn on, as styled, and `delta` its own offset from
-  that level as written, each a `StyleValue` of three channels (from 2.0.17). Its
+  that level as written, each an RGBA `StyleValue` before compositing. Its
   arithmetic is channel by channel, with a number, a bare tuple or another one:
-  `parent + delta + 0.03`, `(parent + delta) * (1.0, 0.9, 0.8)`. The rule answers three
-  channels or a number for all. `tint`, the view's own opaque background
+  `parent + delta + 0.03`, `(parent + delta) * (1.0, 0.9, 0.8)`. Scalar and RGB arithmetic preserve alpha. Return RGB for opaque fills or RGBA for explicit opacity.
+  A styled transparent rectangle still holds its original children. `tint`, the view's own opaque background
   as extended sRGB `(r, g, b)`, is its first level.
 - Everything else (text, lines, outlines, other shapes, see-through fills) keeps its
   written offset from the level it is drawn on.
 
-Channels are extended Display P3 (P3 primaries, the sRGB curve, no ceiling). A colour
+Channels are extended Rec. 2020 (the sRGB curve, no ceiling). A colour
 that ends outside sRGB is packed on the host's HDR curve, given once with
 `set_style_curve(range, octaves)`. A rule is asked once per pair of parent and offset;
 `forget_styles()` drops the answers when a rule is replaced. What a rule raises is

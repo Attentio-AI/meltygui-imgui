@@ -42,8 +42,8 @@ const float STYLE_HUG = 3.0f;       // pixels the bounds of a shape may be from 
 const float STYLE_OUTLINE = 16.0f;  // and how far outside it on every side alike: a thick outline
 
 struct Tone {
-    float r, g, b;
-    bool operator==(const Tone& o) const { return r == o.r && g == o.g && b == o.b; }
+    float r, g, b, a = 1.0f;
+    bool operator==(const Tone& o) const { return r == o.r && g == o.g && b == o.b && a == o.a; }
 };
 // The radii of a rectangle's corners: top left, top right, bottom right, bottom left.
 struct Radii {
@@ -84,7 +84,7 @@ struct FontRun;
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; };
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; int depth; };
 
 // --- Effects ---------------------------------------------------------------------------------------
 // A level under effects is drawn by the host's raster with programs of the host's (MeltyGUI:
@@ -252,7 +252,7 @@ inline std::unordered_map<void*, RuleAsked>& rule_asked() {
 }
 // The rule for `count` values, asked of the binding once per new set of the arguments in `mask`
 // (style_mask of its `shape`). `each`: value by value with numbers; otherwise all of them together.
-inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count, bool each, const float* parent, const float* offset, float* styled) {
+inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count, int each, const float* parent, const float* offset, float* styled) {
     RuleKey key;
     memset(&key, 0, sizeof key);    // the padding and the unused values are hashed
     key.rule = rule;
@@ -483,14 +483,20 @@ struct Style {
         const int on = under(a, c);
         const Level below = levels[on];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
+        offset.a = written.a - below.written.a;
+        const int depth = rule && (rule_mask & (1 << STYLE_depth)) && below.palette == rule ? below.depth + 1 : 0;
         Tone styled = written;      // no rule of colours (a margin alone): as written
         if (rule) {
-            rule_ask(*this, rule, rule_shape, rule_mask, 3, false, &below.styled.r, &offset.r, &styled.r);
-            styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b)};
+            // Colour mode keeps RGBA cache entries distinct from four corner radii.
+            ask_depth = (float)depth;
+            rule_ask(*this, rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r);
+            ask_depth = 0.0f;
+            styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b),
+                      fminf(1.0f, fmaxf(0.0f, style_or(styled.a, written.a)))};
         }
         // A rule that leaves the colour where it was written leaves it exactly there: what is
         // drawn on such a fill is not moved at all (mark).
-        if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f)
+        if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f && styled.a == written.a)
             styled = written;
         Radii rounded = corners;
         if (round) {
@@ -500,7 +506,8 @@ struct Style {
             rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
                        fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
-        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0};
+        Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
+                       (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, depth};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
@@ -536,7 +543,7 @@ struct Style {
     ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
         const Level& level = add(a, c, unpack_tone(col), corners);
         corners = level.rounded;
-        return rule ? pack_tone(level.styled, col) : col;
+        return rule ? pack_tone(level.styled, (ImU32)(level.styled.a * 127.0f + 0.5f) << 24) : col;
     }
     // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
     // of the level under it moved.
@@ -584,7 +591,7 @@ struct Style {
     }
     ImU32 mark(int at, ImU32 col) {
         const Level& l = levels[at];
-        if (l.written == l.styled) return col;
+        if (l.written.r == l.styled.r && l.written.g == l.styled.g && l.written.b == l.styled.b) return col;
         Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)at) & 15];
         if (s.col == col && s.under == at) return s.styled;
         Tone t = unpack_tone(col);

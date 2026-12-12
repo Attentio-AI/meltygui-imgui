@@ -139,7 +139,7 @@ def test_a_tint_is_the_first_level(frame):
     capture.begin(100, 40)
     imgui.get_window_draw_list().add_text(8, 8, (0.5, 0.5, 0.5), 'label')
     capture.end()
-    assert capture.tint == pytest.approx((0.3, 0.3, 0.3), abs=0.005)
+    assert capture.tint == pytest.approx((0.3, 0.3, 0.3, 1.0), abs=0.005)
     assert grey(colours(capture)[-1]) == pytest.approx(153, abs=1)
 
 
@@ -396,10 +396,10 @@ def test_a_rule_is_given_the_arguments_it_names(frame):
     seen = []
     held.append(lambda parent: seen.append(('parent', parent)) or 0.4)
     capture.restyle(held[-1])
-    assert fill(capture, 0.2) == 102 and seen[0] == ('parent', pytest.approx((0.06,) * 3, abs=1e-3))
+    assert fill(capture, 0.2) == 102 and seen[0] == ('parent', pytest.approx((0.06,) * 3 + (1.0,), abs=1e-3))
     held.append(lambda delta: seen.append(('delta', delta)) or 0.4)
     capture.restyle(held[-1])
-    assert fill(capture, 0.2) == 102 and seen[-1] == ('delta', pytest.approx((0.14,) * 3, abs=1e-3))
+    assert fill(capture, 0.2) == 102 and seen[-1] == ('delta', pytest.approx((0.14,) * 3 + (0.0,), abs=1e-3))
     held.append(lambda: 0.4)
     capture.restyle(held[-1])
     assert fill(capture, 0.2) == 102
@@ -490,6 +490,48 @@ def channels(capture, written, rule):
     return packed & 0xFF, packed >> 8 & 0xFF, packed >> 16 & 0xFF
 
 
+def test_rgba_parent_survives_transparent_fills(frame):
+    capture = frame('rgba')
+    seen = []
+
+    def colour(parent, delta):
+        seen.append((tuple(parent), tuple(delta)))
+        if len(seen) == 1:
+            return (0.5, 0, 0, 0.5)
+        assert (parent * 0.1).a == parent.a
+        assert (parent + (0.1, 0, 0)).a == parent.a
+        return (parent + delta * 0.1) * (1, 1, 1, 0)
+
+    capture.restyle(colour)
+    capture.begin(100, 100)
+    draw = imgui.get_window_draw_list()
+    for inset, rgb in enumerate(((0.5, 0, 0), (0, 0, 0), (0, 0, 0))):
+        draw.add_rect_filled(inset, inset, 100 - inset, 100 - inset, rgb)
+    capture.end()
+    packed = colours(capture)
+    assert (packed[0] >> 24 & 127) == 64
+    assert (packed[-1] >> 24 & 127) == 0
+    assert seen[1][0] == pytest.approx((0.5, 0, 0, 0.5))
+    assert seen[2][0][0] > 0.4 and seen[2][0][3] == 0
+    assert seen[2][1] == (0, 0, 0, 0)
+
+
+def test_rgb_style_value_as_answer_and_operand(frame):
+    rgb = imgui.StyleValue((0.5, 0.5, 0.5))
+    capture = frame('rgb-value')
+    capture.restyle(lambda: rgb)
+    assert fill(capture, 0.2) == 128
+    capture.buffers()
+
+    def multiply(parent):
+        assert tuple(rgb * parent) == tuple(parent * rgb)
+        return parent * rgb
+
+    capture.restyle(multiply)
+    assert fill(capture, 0.2) == pytest.approx(GROUND / 2, abs=1)
+    capture.buffers()
+
+
 def test_a_colour_rule_answers_each_channel(frame):
     capture = frame('channels')
     held = [lambda: (0.4, 0.2, 0.1), lambda: (0.4, 0.2, 0.2)]      # channels are extended Rec. 2020
@@ -505,7 +547,7 @@ def test_a_colour_rule_answers_each_channel(frame):
     capture.buffers()
     held.append(lambda: (0.4, 0.2))
     channels(capture, 0.2, held[-1])
-    with pytest.raises(TypeError, match='3 of them'):
+    with pytest.raises(TypeError, match='RGB or RGBA'):
         capture.buffers()
 
 
