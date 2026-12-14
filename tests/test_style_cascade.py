@@ -626,6 +626,159 @@ def test_scrolling_a_title_above_the_clip_preserves_metadata(frame):
     assert offsets(20) == offsets(-30)
 
 
+@pytest.mark.parametrize('child', [True, False])
+@pytest.mark.parametrize('part', [0, 0.08, 0.5, 0.8, 1])
+def test_composite_chart_moves_with_metadata(frame, child, part):
+    """Entry Points draws a disc and up to two wedges between the provider and time."""
+    from math import pi
+
+    capture = frame('chart')
+    texture = object()
+    rules = []
+
+    def render(left):
+        # The binding keys cached answers by rule identity. Keep each rule alive.
+        rules.append(lambda depth: (left, 0, 0, 0) if depth else 0)
+        capture.remargin(rules[-1])
+        capture.begin_view(370, 180, 0, 0, b'host')
+        if child:
+            imgui.begin_child('chats', 360, 170)
+        dl = imgui.get_window_draw_list()
+        dl.add_rect_filled(10, 10, 340, 110, GREY)
+        dl.add_text(26, 20, 0xFFFFFFFF, 'A much longer conversation title')
+        first = dl.vtx_buffer_size
+        dl.add_image(texture, (26, 62), (38, 74))
+        dl.add_circle_filled(50, 68, 5.25, 0x20FFFFFF, 24)
+        dl.push_texture_id(texture)
+        if part == 1:
+            dl.add_circle_filled(50, 68, 5.25, 0xFFFFFFFF, 24)
+        else:
+            start = -pi/2
+            remaining = part * 2*pi
+            while remaining > 0:
+                piece = min(remaining, pi)
+                dl.path_clear()
+                dl.path_arc_to(50, 68, 5.25, start-piece, start, 24)
+                dl.path_line_to(50, 68)
+                dl.path_fill_convex(0xFFFFFFFF)
+                start -= piece
+                remaining -= piece
+        dl.pop_texture_id()
+        dl.add_text(62, 61, 0xFFFFFFFF, '27 min ago')
+        end = dl.vtx_buffer_size
+        if child:
+            imgui.end_child()
+        capture.end_view(True)
+        data = capture.draw_lists[-1].vtx_buffer_data
+        return [tuple((ctypes.c_float*4).from_address(data+i*20)) for i in range(first, end)]
+
+    original = render(0)
+    for left in (12, -3, 0):
+        moved = render(left)
+        assert len(original) == len(moved)
+        dx = moved[0][0] - original[0][0]
+        assert dx == 2 * left
+        for (x, y, u, v), vertex in zip(original, moved):
+            assert vertex == pytest.approx((x+dx, y, u, v), abs=1e-4)
+
+
+@pytest.mark.parametrize('shape', [
+    lambda d: d.add_quad(40, 30, 56, 30, 56, 42, 40, 42, 0xFFFFFFFF),
+    lambda d: d.add_quad_filled(40, 30, 56, 30, 56, 42, 40, 42, 0xFFFFFFFF),
+    lambda d: d.add_triangle(40, 30, 56, 30, 48, 42, 0xFFFFFFFF),
+    lambda d: d.add_triangle_filled(40, 30, 56, 30, 48, 42, 0xFFFFFFFF),
+    lambda d: d.add_bezier_cubic(40, 30, 45, 36, 50, 33, 56, 42, 0xFFFFFFFF, 2),
+    lambda d: d.add_bezier_quadratic(40, 30, 48, 32, 56, 42, 0xFFFFFFFF, 2),
+    lambda d: d.add_ngon(48, 36, 6, 0xFFFFFFFF, 5),
+    lambda d: d.add_ngon_filled(48, 36, 6, 0xFFFFFFFF, 5),
+    lambda d: d.add_polyline([(40, 30), (48, 33), (56, 41)], 0xFFFFFFFF),
+    lambda d: d.add_rect_filled_multicolor(40, 30, 56, 42, *([0xFFFFFFFF]*4)),
+    lambda d: (d.path_arc_to(48, 36, 6, 0, 2.6, 12), d.path_stroke(0xFFFFFFFF)),
+    lambda d: (d.path_arc_to(48, 36, 6, 0, 2.6, 12), d.path_fill_convex(0xFFFFFFFF))
+])
+def test_custom_geometry_alone_is_card_content(frame, shape):
+    capture = frame('paint')
+    def render(left):
+        capture.remargin((left, 0, 0, 0))
+        capture.begin_view(240, 140, 0, 0, b'host')
+        dl = imgui.get_window_draw_list()
+        dl.add_rect_filled(20, 12, 210, 100, GREY)
+        first = dl.vtx_buffer_size
+        shape(dl)
+        end = dl.vtx_buffer_size
+        capture.end_view(True)
+        return box(capture, first, end)
+
+    x, y, r, b = render(0)
+    assert render(9) == pytest.approx((x+9, y, r+9, b))
+
+
+@pytest.mark.parametrize('disc', [False, True])
+@pytest.mark.parametrize('image', [False, True])
+def test_trailing_graphic_keeps_its_anchor_and_shape(frame, disc, image):
+    from math import pi
+    capture = frame('budget')
+    texture = object()
+
+    def render(offset):
+        capture.remargin((offset, 0, offset, 0))
+        capture.begin_view(560, 360, 0, 0, b'host')
+        dl = imgui.get_window_draw_list()
+        dl.add_rect_filled(0, 0, 420, 140, GREY)
+        dl.add_text(16, 14, 0xFFFFFFFF, 'Budget')
+        dl.add_text(16, 40, 0xFFFFFFFF, '75% allocated')
+        first = dl.vtx_buffer_size
+        if disc:
+            dl.add_circle_filled(330, 70, 52, 0xFFFFFFFF, 48)
+        start = -pi/2
+        for i in range(4):
+            sweep = 3*pi/8
+            if i == 2:
+                dl.push_texture_id(texture)
+            dl.path_clear()
+            dl.path_line_to(330, 70)
+            dl.path_arc_to(330, 70, 52, start, start+sweep, 24)
+            dl.path_fill_convex(0xFFFFFFFF)
+            if i == 2:
+                dl.pop_texture_id()
+            start += sweep
+        if image:
+            dl.add_image(texture, (320, 60), (340, 80))
+        end = dl.vtx_buffer_size
+        capture.end_view(True)
+        data = capture.draw_list.vtx_buffer_data
+        return [ctypes.c_float.from_address(data+i*20).value for i in range(first, end)]
+
+    base = render(0)
+    for offset in (16, -6):
+        assert render(offset) == pytest.approx([x-offset for x in base], abs=1e-4)
+
+
+def test_framed_symbol_stays_with_its_background_and_line(frame):
+    capture = frame('task')
+
+    def render(left):
+        capture.remargin((left, 0, 0, 0))
+        capture.begin_view(300, 150, 0, 0, b'host')
+        dl = imgui.get_window_draw_list()
+        dl.add_rect_filled(10, 10, 260, 125, GREY)
+        dl.add_text(22, 20, 0xFFFFFFFF, 'Project and tasks')
+        start = dl.vtx_buffer_size
+        dl.add_rect_filled(22, 60, 50, 80, (1, 1, 1, 0.2), 4)
+        dl.add_rect(22, 60, 50, 80, 0xFFFFFFFF, 4)
+        dl.add_triangle_filled(30, 65, 30, 75, 40, 70, 0xFFFFFFFF)
+        dl.add_line(33, 69, 35, 71, 0xFFFFFFFF)
+        end = dl.vtx_buffer_size
+        dl.add_text(56, 62, 0xFFFFFFFF, 'Run task')
+        capture.end_view(True)
+        data = capture.draw_list.vtx_buffer_data
+        return [ctypes.c_float.from_address(data+i*20).value for i in range(start, end)]
+
+    base = render(0)
+    moved = render(8)
+    assert moved == pytest.approx([x+16 for x in base], abs=1e-4)
+
+
 def test_painted_status_mark_follows_its_card(frame):
     capture = frame('dot')
     capture.remargin(lambda depth: 0 if depth == 0 else 5)

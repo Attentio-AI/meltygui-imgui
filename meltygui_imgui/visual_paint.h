@@ -26,7 +26,7 @@ struct Paint {
         float top = FLT_MAX, bottom = -FLT_MAX, dy = 0, widest = 0;
         ImVec2 offset;
     };
-    struct Decoration { Rect box; int first, end; };
+    struct Decoration { Rect box; int first, end; ImGuiID scope; };
     struct Batch {
         ImDrawList* list = nullptr;
         ImGuiID window = 0;
@@ -52,7 +52,43 @@ struct Paint {
         ImRect clip;
         std::vector<int> panels;
 
+        bool continues(int first, ImGuiID scope) const {
+            return !leaves.empty() && leaves.back().kind == Graphic && (leaves.back().id >> 32) == scope &&
+                   marks.back().end == first && marks.back().traced == tracing;
+        }
+
+        void decorate(Rect box, int first, ImGuiID scope) {
+            if (continues(first, scope) && leaves.back().box.contains(box)) {
+                marks.back().end = list->VtxBuffer.Size;
+                return;
+            }
+            decorations.push_back({box, first, list->VtxBuffer.Size, scope});
+        }
+
         void add(Rect box, int kind, int first, int level, ImGuiID scope) {
+            // A translucent face and matching border around a symbol travel
+            // with it. A lone panel outline still belongs to its painted fill.
+            if (kind == Graphic && decorations.size() >= 2) {
+                const auto& border = decorations.back();
+                const auto& face = decorations[decorations.size()-2];
+                if (face.scope == scope && border.scope == scope && face.end == border.first &&
+                    border.end == first && face.box == border.box && face.box.contains(box)) {
+                    first = face.first;
+                    box = face.box;
+                    decorations.resize(decorations.size()-2);
+                }
+            }
+            // Keep connected vector strokes/fills and an embedded image in
+            // one slot. A texture switch changes shading, not vertex order.
+            if ((kind == Graphic || kind == Image) && continues(first, scope) && marks.back().level == level) {
+                Rect& outer = leaves.back().box;
+                if (outer.contains(box) || (kind == Graphic && box.x <= outer.r && box.r >= outer.x &&
+                                             box.y <= outer.b && box.b >= outer.y)) {
+                    if (!outer.contains(box)) outer.include(box);
+                    marks.back().end = list->VtxBuffer.Size;
+                    return;
+                }
+            }
             uint64_t id = (uint64_t(scope) << 32) | sequence[scope]++;
             leaves.push_back({id, kind, box});
             marks.push_back({first, list->VtxBuffer.Size, level, tracing});
@@ -495,6 +531,30 @@ struct Paint {
                 const Leaf& leaf = leaves[i];
                 bool own = p >= 0 && tree.groups[p].fill == i;
                 Rect from = leaf.box, to = own ? layout[p].box : inside(from, p, leaf.kind == Fill);
+                if (leaf.kind == Graphic) {
+                    // Follow the line like its text, or the nearer edge of a
+                    // painted box like a status dot. Never deform the mesh.
+                    ImVec2 move(to.x-from.x+dx, to.y-from.y+dy);
+                    if (p >= 0) {
+                        const Rect& parent = bounds(p);
+                        if (tree.groups[p].fill < 0) {
+                            move.x = layout[p].box.x - parent.x + dx;
+                            move.y = layout[p].dy + dy;
+                        } else {
+                            // A trailing anchor already includes the outer edge's
+                            // displacement. Don't push it again from the opposite side.
+                            if (parent.r-from.r < from.x-parent.x) move.x = to.x-from.x;
+                            if (parent.b-from.b < from.y-parent.y) move.y = to.y-from.y;
+                        }
+                    }
+                    if (move.x != 0 || move.y != 0)
+                        for (int v = mark.first; v < mark.end; ++v) {
+                            auto& xy = list->VtxBuffer[v].pos;
+                            xy.x += move.x;
+                            xy.y += move.y;
+                        }
+                    continue;
+                }
                 if (listRows && leaf.kind == Fill && mark.level > 0)
                     from.b = style.levels[mark.level].max.y;
                 if (leaf.kind == Text) {

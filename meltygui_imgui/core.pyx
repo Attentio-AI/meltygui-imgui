@@ -1145,14 +1145,14 @@ cdef class _DrawList(object):
                 ImU32 col_bot_left
             )
         """
-        self._ptr.AddRectFilledMultiColor(
-            _cast_args_ImVec2(upper_left_x, upper_left_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),
             _cast_args_ImVec2(lower_right_x, lower_right_y),
             _color(col_upr_left),
             _color(col_upr_right),
             _color(col_bot_right),
-            _color(col_bot_left)
-        )
+            _color(col_bot_left))
+        visual_geometry(self._ptr, first)
 
     def add_quad(
             self,
@@ -1199,14 +1199,14 @@ cdef class _DrawList(object):
                     float thickness = 1.0
                 )
         """
-        self._ptr.AddQuad(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
             _cast_args_ImVec2(point4_x, point4_y),
             _color(col),
-            thickness
-        )
+            thickness)
+        visual_geometry(self._ptr, first)
 
     def add_quad_filled(
             self,
@@ -1249,13 +1249,13 @@ cdef class _DrawList(object):
                     ImU32 col
                 )
         """
-        self._ptr.AddQuadFilled(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
             _cast_args_ImVec2(point4_x, point4_y),
-            _color(col)
-        )
+            _color(col))
+        visual_geometry(self._ptr, first)
 
     def add_triangle(
             self,
@@ -1298,13 +1298,13 @@ cdef class _DrawList(object):
                     float thickness = 1.0
                 )
         """
-        self._ptr.AddTriangle(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
             _color(col),
-            thickness
-        )
+            thickness)
+        visual_geometry(self._ptr, first)
 
     def add_triangle_filled(
             self,
@@ -1343,12 +1343,12 @@ cdef class _DrawList(object):
                     ImU32 col
                 )
         """
-        self._ptr.AddTriangleFilled(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
-            _color(col)
-        )
+            _color(col))
+        visual_geometry(self._ptr, first)
 
     def add_bezier_cubic(
             self,
@@ -1397,15 +1397,15 @@ cdef class _DrawList(object):
                     int num_segments = 0
                 )
         """
-        self._ptr.AddBezierCubic(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
             _cast_args_ImVec2(point4_x, point4_y),
             _color(col),
             thickness,
-            num_segments
-        )
+            num_segments)
+        visual_geometry(self._ptr, first)
 
     def add_bezier_quadratic(
             self,
@@ -1450,14 +1450,14 @@ cdef class _DrawList(object):
                     int num_segments = 0
                 )
         """
-        self._ptr.AddBezierQuadratic(
-            _cast_args_ImVec2(point1_x, point1_y),
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),
             _cast_args_ImVec2(point2_x, point2_y),
             _cast_args_ImVec2(point3_x, point3_y),
             _color(col),
             thickness,
-            num_segments
-        )
+            num_segments)
+        visual_geometry(self._ptr, first)
 
     def add_circle(
             self,
@@ -1585,10 +1585,10 @@ cdef class _DrawList(object):
                 float thickness = 1.0f
             )
         """
-        self._ptr.AddNgon(
-            _cast_args_ImVec2(centre_x, centre_y),
-            radius, _color(col), num_segments, thickness
-        )
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),
+            radius, _color(col), num_segments, thickness)
+        visual_geometry(self._ptr, first)
     
     def add_ngon_filled(
         self,
@@ -1624,10 +1624,10 @@ cdef class _DrawList(object):
                 int num_segments
             )
         """
-        self._ptr.AddNgonFilled(
-            _cast_args_ImVec2(centre_x, centre_y),
-            radius, _color(col), num_segments
-        )
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),
+            radius, _color(col), num_segments)
+        visual_geometry(self._ptr, first)
     
     def add_text(
             self,
@@ -1814,14 +1814,14 @@ cdef class _DrawList(object):
         pts = <cimgui.ImVec2 *>malloc(num_points * cython.sizeof(cimgui.ImVec2))
         for i in range(num_points):
             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])
-        self._ptr.AddPolyline(
-            pts,
+        cdef int first = self._ptr.VtxBuffer.Size
+        self._ptr.AddPolyline(pts,
             num_points,
             _color(col),
             flags,
-            thickness
-        )
+            thickness)
         free(pts)
+        visual_geometry(self._ptr, first)
 
     # Path related functions
 
@@ -2045,7 +2045,7 @@ cdef class _DrawList(object):
                 ImU32   col
             );
         """
-        self._ptr.PathFillConvex(_color(col))
+        visual_path(self._ptr, _color(col), 0, 0, True)
 
     def path_stroke(
             self,
@@ -2082,10 +2082,10 @@ cdef class _DrawList(object):
                 float thickness = 1.0
             );
         """
-        self._ptr.PathStroke(
+        visual_path(self._ptr,
             _color(col),
             flags,
-            thickness
+            thickness, False
         )
 
     # channels
@@ -14298,6 +14298,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
     bool visual_button(const char*, cimgui.ImVec2, int) except +
     void visual_child(float, float)
     void visual_line(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float) except +
+    void visual_geometry(cimgui.ImDrawList*, int) except +
+    void visual_path(cimgui.ImDrawList*, cimgui.ImU32, int, float, bool) except +
     void visual_circle(cimgui.ImDrawList*, cimgui.ImVec2, float, cimgui.ImU32, int, float) except +
     void visual_disc(cimgui.ImDrawList*, cimgui.ImVec2, float, cimgui.ImU32, int) except +
     void visual_outline(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float, int, float) except +

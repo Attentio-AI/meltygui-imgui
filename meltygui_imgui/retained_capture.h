@@ -1419,8 +1419,9 @@ inline void visual_decoration(ImDrawList* draw, int first, ImVec2 a, ImVec2 b) {
     if (draw->VtxBuffer.Size == first) return;
     if (auto* c = visual_capture(draw)) {
         if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
-        auto& batch = c->painted_groups->open(draw, ImGui::GetCurrentWindowRead(), c->style, c->inspect);
-        batch.decorations.push_back({{a.x,a.y,b.x,b.y}, first, draw->VtxBuffer.Size});
+        auto* w = ImGui::GetCurrentWindowRead();
+        auto& batch = c->painted_groups->open(draw, w, c->style, c->inspect);
+        batch.decorate({a.x,a.y,b.x,b.y}, first, w->DC.LastItemId ? w->DC.LastItemId : w->IDStack.back());
     }
 }
 inline void visual_line(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float width) {
@@ -1428,15 +1429,50 @@ inline void visual_line(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float
     draw->AddLine(a, b, color, width);
     visual_decoration(draw, first, ImMin(a,b), ImMax(a,b));
 }
+// The finished vertex range includes the whole tessellated stroke or fill.
+// Record only explicit drawing calls, never ImGui's internal widget geometry.
+inline void visual_graphic(RetainedCapture* c, ImDrawList* draw, int first, visual::Rect bounds) {
+    if (!c || first == draw->VtxBuffer.Size) return;
+    visual_record(c, draw, first, visual::Graphic, bounds, c->style.under(
+        ImVec2((bounds.x+bounds.r)*0.5f, (bounds.y+bounds.b)*0.5f)));
+}
+
+inline void visual_geometry(ImDrawList* draw, int first) {
+    auto* capture = visual_capture(draw);
+    if (first == draw->VtxBuffer.Size || !capture) return;
+    visual::Rect box{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX};
+    for (int i = first; i < draw->VtxBuffer.Size; ++i) {
+        const auto& p = draw->VtxBuffer[i].pos;
+        box.include({p.x, p.y, p.x, p.y});
+    }
+    visual_graphic(capture, draw, first, box);
+}
+
+inline void visual_path(ImDrawList* draw, ImU32 color, ImDrawFlags flags, float width, bool fill) {
+    int first = draw->VtxBuffer.Size;
+    // Measure before tessellation. A sharp join can extend the antialiasing
+    // fringe outside the shape that owns the path.
+    visual::Rect box{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX};
+    auto* capture = visual_capture(draw);
+    if (capture) {
+        for (const auto& p : draw->_Path) box.include({p.x, p.y, p.x, p.y});
+    }
+    if (fill) draw->PathFillConvex(color);
+    else draw->PathStroke(color, flags, width);
+    if (capture) {
+        if (box.width() > 0 && box.height() > 0) visual_graphic(capture, draw, first, box);
+        else visual_geometry(draw, first);
+    }
+}
 inline void visual_circle(ImDrawList* draw, ImVec2 a, float r, ImU32 color, int count, float width) {
     int first = draw->VtxBuffer.Size;
     draw->AddCircle(a, r, color, count, width);
-    visual_decoration(draw, first, ImVec2(a.x-r, a.y-r), ImVec2(a.x+r, a.y+r));
+    visual_graphic(visual_capture(draw), draw, first, {a.x-r, a.y-r, a.x+r, a.y+r});
 }
 inline void visual_disc(ImDrawList* draw, ImVec2 a, float r, ImU32 color, int count) {
     int first = draw->VtxBuffer.Size;
     draw->AddCircleFilled(a, r, color, count);
-    visual_decoration(draw, first, ImVec2(a.x-r, a.y-r), ImVec2(a.x+r, a.y+r));
+    visual_graphic(visual_capture(draw), draw, first, {a.x-r, a.y-r, a.x+r, a.y+r});
 }
 inline void visual_outline(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float rounding, ImDrawFlags flags, float width) {
     int first = draw->VtxBuffer.Size;

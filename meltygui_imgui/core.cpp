@@ -1888,7 +1888,7 @@ struct __pyx_obj_14meltygui_imgui_4core__BeginEndGroup {
 };
 
 
-/* "meltygui_imgui/core.pyx":14316
+/* "meltygui_imgui/core.pyx":14318
  * 
  * 
  * cdef class _VisualTree:             # <<<<<<<<<<<<<<
@@ -13138,85 +13138,111 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_21add_rect_filled_mu
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_20add_rect_filled_multicolor(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_upper_left_x, float __pyx_v_upper_left_y, float __pyx_v_lower_right_x, float __pyx_v_lower_right_y, PyObject *__pyx_v_col_upr_left, PyObject *__pyx_v_col_upr_right, PyObject *__pyx_v_col_bot_right, PyObject *__pyx_v_col_bot_left) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
-  ImU32 __pyx_t_3;
+  ImVec2 __pyx_t_3;
   ImU32 __pyx_t_4;
   ImU32 __pyx_t_5;
   ImU32 __pyx_t_6;
+  ImU32 __pyx_t_7;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_rect_filled_multicolor", 0);
 
+  /* "meltygui_imgui/core.pyx":1148
+ *             )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),
+ *             _cast_args_ImVec2(lower_right_x, lower_right_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1149
  *         """
- *         self._ptr.AddRectFilledMultiColor(
- *             _cast_args_ImVec2(upper_left_x, upper_left_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(lower_right_x, lower_right_y),
  *             _color(col_upr_left),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_upper_left_x, __pyx_v_upper_left_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1149, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_upper_left_x, __pyx_v_upper_left_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1149, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1150
- *         self._ptr.AddRectFilledMultiColor(
- *             _cast_args_ImVec2(upper_left_x, upper_left_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),
  *             _cast_args_ImVec2(lower_right_x, lower_right_y),             # <<<<<<<<<<<<<<
  *             _color(col_upr_left),
  *             _color(col_upr_right),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_lower_right_x, __pyx_v_lower_right_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1150, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_lower_right_x, __pyx_v_lower_right_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1150, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1151
- *             _cast_args_ImVec2(upper_left_x, upper_left_y),
+ *         self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),
  *             _cast_args_ImVec2(lower_right_x, lower_right_y),
  *             _color(col_upr_left),             # <<<<<<<<<<<<<<
  *             _color(col_upr_right),
  *             _color(col_bot_right),
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_upr_left); if (unlikely(__pyx_t_3 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1151, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_upr_left); if (unlikely(__pyx_t_4 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1151, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1152
  *             _cast_args_ImVec2(lower_right_x, lower_right_y),
  *             _color(col_upr_left),
  *             _color(col_upr_right),             # <<<<<<<<<<<<<<
  *             _color(col_bot_right),
- *             _color(col_bot_left)
+ *             _color(col_bot_left))
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_upr_right); if (unlikely(__pyx_t_4 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1152, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_upr_right); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1152, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1153
  *             _color(col_upr_left),
  *             _color(col_upr_right),
  *             _color(col_bot_right),             # <<<<<<<<<<<<<<
- *             _color(col_bot_left)
- *         )
+ *             _color(col_bot_left))
+ *         visual_geometry(self._ptr, first)
  */
-  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_bot_right); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1153, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_bot_right); if (unlikely(__pyx_t_6 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1153, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1154
  *             _color(col_upr_right),
  *             _color(col_bot_right),
- *             _color(col_bot_left)             # <<<<<<<<<<<<<<
- *         )
+ *             _color(col_bot_left))             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
  * 
  */
-  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_bot_left); if (unlikely(__pyx_t_6 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1154, __pyx_L1_error)
+  __pyx_t_7 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col_bot_left); if (unlikely(__pyx_t_7 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1154, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1148
- *             )
+  /* "meltygui_imgui/core.pyx":1149
  *         """
- *         self._ptr.AddRectFilledMultiColor(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(upper_left_x, upper_left_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddRectFilledMultiColor(_cast_args_ImVec2(upper_left_x, upper_left_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(lower_right_x, lower_right_y),
+ *             _color(col_upr_left),
  */
   try {
-    __pyx_v_self->_ptr->AddRectFilledMultiColor(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_t_6);
+    __pyx_v_self->_ptr->AddRectFilledMultiColor(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_t_6, __pyx_t_7);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1148, __pyx_L1_error)
+    __PYX_ERR(0, 1149, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1155
+ *             _color(col_bot_right),
+ *             _color(col_bot_left))
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_quad(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1155, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1105
@@ -13240,7 +13266,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_20add_rect_filled_mu
 }
 
 /* "meltygui_imgui/core.pyx":1157
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_quad(             # <<<<<<<<<<<<<<
  *             self,
@@ -13408,79 +13434,105 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_23add_quad(PyObject 
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_22add_quad(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, float __pyx_v_point4_x, float __pyx_v_point4_y, PyObject *__pyx_v_col, float __pyx_v_thickness) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
   ImVec2 __pyx_t_4;
-  ImU32 __pyx_t_5;
+  ImVec2 __pyx_t_5;
+  ImU32 __pyx_t_6;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_quad", 0);
 
+  /* "meltygui_imgui/core.pyx":1202
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1203
  *         """
- *         self._ptr.AddQuad(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1203, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1203, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1204
- *         self._ptr.AddQuad(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1204, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1204, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1205
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point4_x, point4_y),
  *             _color(col),
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1205, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1205, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1206
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),             # <<<<<<<<<<<<<<
  *             _color(col),
- *             thickness
+ *             thickness)
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1206, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1206, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1207
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
  *             _color(col),             # <<<<<<<<<<<<<<
- *             thickness
- *         )
+ *             thickness)
+ *         visual_geometry(self._ptr, first)
  */
-  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1207, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_6 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1207, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1202
- *                 )
+  /* "meltygui_imgui/core.pyx":1203
  *         """
- *         self._ptr.AddQuad(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuad(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddQuad(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_v_thickness);
+    __pyx_v_self->_ptr->AddQuad(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_t_6, __pyx_v_thickness);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1202, __pyx_L1_error)
+    __PYX_ERR(0, 1203, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1209
+ *             _color(col),
+ *             thickness)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_quad_filled(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1209, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1157
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_quad(             # <<<<<<<<<<<<<<
  *             self,
@@ -13500,7 +13552,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_22add_quad(struct __
 }
 
 /* "meltygui_imgui/core.pyx":1211
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_quad_filled(             # <<<<<<<<<<<<<<
  *             self,
@@ -13650,79 +13702,105 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_25add_quad_filled(Py
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_24add_quad_filled(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, float __pyx_v_point4_x, float __pyx_v_point4_y, PyObject *__pyx_v_col) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
   ImVec2 __pyx_t_4;
-  ImU32 __pyx_t_5;
+  ImVec2 __pyx_t_5;
+  ImU32 __pyx_t_6;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_quad_filled", 0);
 
+  /* "meltygui_imgui/core.pyx":1252
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1253
  *         """
- *         self._ptr.AddQuadFilled(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1253, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1253, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1254
- *         self._ptr.AddQuadFilled(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1254, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1254, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1255
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point4_x, point4_y),
- *             _color(col)
+ *             _color(col))
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1255, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1255, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1256
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),             # <<<<<<<<<<<<<<
- *             _color(col)
- *         )
+ *             _color(col))
+ *         visual_geometry(self._ptr, first)
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1256, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1256, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1257
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
- *             _color(col)             # <<<<<<<<<<<<<<
- *         )
+ *             _color(col))             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
  * 
  */
-  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1257, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_6 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1257, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1252
- *                 )
+  /* "meltygui_imgui/core.pyx":1253
  *         """
- *         self._ptr.AddQuadFilled(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddQuadFilled(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddQuadFilled(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5);
+    __pyx_v_self->_ptr->AddQuadFilled(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_t_6);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1252, __pyx_L1_error)
+    __PYX_ERR(0, 1253, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1258
+ *             _cast_args_ImVec2(point4_x, point4_y),
+ *             _color(col))
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_triangle(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1258, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1211
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_quad_filled(             # <<<<<<<<<<<<<<
  *             self,
@@ -13742,7 +13820,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_24add_quad_filled(st
 }
 
 /* "meltygui_imgui/core.pyx":1260
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_triangle(             # <<<<<<<<<<<<<<
  *             self,
@@ -13888,69 +13966,95 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_27add_triangle(PyObj
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_26add_triangle(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, PyObject *__pyx_v_col, float __pyx_v_thickness) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
-  ImU32 __pyx_t_4;
+  ImVec2 __pyx_t_4;
+  ImU32 __pyx_t_5;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_triangle", 0);
 
+  /* "meltygui_imgui/core.pyx":1301
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1302
  *         """
- *         self._ptr.AddTriangle(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1302, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1302, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1303
- *         self._ptr.AddTriangle(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _color(col),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1303, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1303, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1304
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
  *             _color(col),
- *             thickness
+ *             thickness)
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1304, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1304, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1305
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _color(col),             # <<<<<<<<<<<<<<
- *             thickness
- *         )
+ *             thickness)
+ *         visual_geometry(self._ptr, first)
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_4 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1305, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1305, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1301
- *                 )
+  /* "meltygui_imgui/core.pyx":1302
  *         """
- *         self._ptr.AddTriangle(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangle(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddTriangle(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_v_thickness);
+    __pyx_v_self->_ptr->AddTriangle(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_v_thickness);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1301, __pyx_L1_error)
+    __PYX_ERR(0, 1302, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1307
+ *             _color(col),
+ *             thickness)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_triangle_filled(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1307, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1260
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_triangle(             # <<<<<<<<<<<<<<
  *             self,
@@ -13970,7 +14074,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_26add_triangle(struc
 }
 
 /* "meltygui_imgui/core.pyx":1309
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_triangle_filled(             # <<<<<<<<<<<<<<
  *             self,
@@ -14098,69 +14202,95 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_29add_triangle_fille
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_28add_triangle_filled(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, PyObject *__pyx_v_col) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
-  ImU32 __pyx_t_4;
+  ImVec2 __pyx_t_4;
+  ImU32 __pyx_t_5;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_triangle_filled", 0);
 
+  /* "meltygui_imgui/core.pyx":1346
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1347
  *         """
- *         self._ptr.AddTriangleFilled(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1347, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1347, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1348
- *         self._ptr.AddTriangleFilled(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
- *             _color(col)
+ *             _color(col))
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1348, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1348, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1349
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
- *             _color(col)
- *         )
+ *             _color(col))
+ *         visual_geometry(self._ptr, first)
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1349, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1349, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1350
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
- *             _color(col)             # <<<<<<<<<<<<<<
- *         )
+ *             _color(col))             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
  * 
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_4 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1350, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1350, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1346
- *                 )
+  /* "meltygui_imgui/core.pyx":1347
  *         """
- *         self._ptr.AddTriangleFilled(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddTriangleFilled(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddTriangleFilled(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4);
+    __pyx_v_self->_ptr->AddTriangleFilled(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1346, __pyx_L1_error)
+    __PYX_ERR(0, 1347, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1351
+ *             _cast_args_ImVec2(point3_x, point3_y),
+ *             _color(col))
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_bezier_cubic(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1351, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1309
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_triangle_filled(             # <<<<<<<<<<<<<<
  *             self,
@@ -14180,7 +14310,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_28add_triangle_fille
 }
 
 /* "meltygui_imgui/core.pyx":1353
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_bezier_cubic(             # <<<<<<<<<<<<<<
  *             self,
@@ -14359,44 +14489,56 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_31add_bezier_cubic(P
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_30add_bezier_cubic(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, float __pyx_v_point4_x, float __pyx_v_point4_y, PyObject *__pyx_v_col, float __pyx_v_thickness, int __pyx_v_num_segments) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
   ImVec2 __pyx_t_4;
-  ImU32 __pyx_t_5;
+  ImVec2 __pyx_t_5;
+  ImU32 __pyx_t_6;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_bezier_cubic", 0);
 
+  /* "meltygui_imgui/core.pyx":1400
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1401
  *         """
- *         self._ptr.AddBezierCubic(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1401, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1401, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1402
- *         self._ptr.AddBezierCubic(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1402, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1402, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1403
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point4_x, point4_y),
  *             _color(col),
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1403, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1403, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1404
  *             _cast_args_ImVec2(point2_x, point2_y),
@@ -14405,33 +14547,47 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_30add_bezier_cubic(s
  *             _color(col),
  *             thickness,
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1404, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point4_x, __pyx_v_point4_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1404, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1405
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _cast_args_ImVec2(point4_x, point4_y),
  *             _color(col),             # <<<<<<<<<<<<<<
  *             thickness,
- *             num_segments
+ *             num_segments)
  */
-  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1405, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_6 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1405, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1400
- *                 )
+  /* "meltygui_imgui/core.pyx":1401
  *         """
- *         self._ptr.AddBezierCubic(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierCubic(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddBezierCubic(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_v_thickness, __pyx_v_num_segments);
+    __pyx_v_self->_ptr->AddBezierCubic(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_t_6, __pyx_v_thickness, __pyx_v_num_segments);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1400, __pyx_L1_error)
+    __PYX_ERR(0, 1401, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1408
+ *             thickness,
+ *             num_segments)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_bezier_quadratic(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1408, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1353
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_bezier_cubic(             # <<<<<<<<<<<<<<
  *             self,
@@ -14451,7 +14607,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_30add_bezier_cubic(s
 }
 
 /* "meltygui_imgui/core.pyx":1410
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_bezier_quadratic(             # <<<<<<<<<<<<<<
  *             self,
@@ -14608,69 +14764,95 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_33add_bezier_quadrat
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_32add_bezier_quadratic(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_point1_x, float __pyx_v_point1_y, float __pyx_v_point2_x, float __pyx_v_point2_y, float __pyx_v_point3_x, float __pyx_v_point3_y, PyObject *__pyx_v_col, float __pyx_v_thickness, int __pyx_v_num_segments) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
+  int __pyx_t_1;
   ImVec2 __pyx_t_2;
   ImVec2 __pyx_t_3;
-  ImU32 __pyx_t_4;
+  ImVec2 __pyx_t_4;
+  ImU32 __pyx_t_5;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_bezier_quadratic", 0);
 
+  /* "meltygui_imgui/core.pyx":1453
+ *                 )
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),
+ *             _cast_args_ImVec2(point2_x, point2_y),
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
   /* "meltygui_imgui/core.pyx":1454
  *         """
- *         self._ptr.AddBezierQuadratic(
- *             _cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1454, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point1_x, __pyx_v_point1_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1454, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1455
- *         self._ptr.AddBezierQuadratic(
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _color(col),
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1455, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point2_x, __pyx_v_point2_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1455, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1456
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),             # <<<<<<<<<<<<<<
  *             _color(col),
  *             thickness,
  */
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1456, __pyx_L1_error)
+  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_point3_x, __pyx_v_point3_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1456, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1457
  *             _cast_args_ImVec2(point2_x, point2_y),
  *             _cast_args_ImVec2(point3_x, point3_y),
  *             _color(col),             # <<<<<<<<<<<<<<
  *             thickness,
- *             num_segments
+ *             num_segments)
  */
-  __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_4 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1457, __pyx_L1_error)
+  __pyx_t_5 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_5 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1457, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1453
- *                 )
+  /* "meltygui_imgui/core.pyx":1454
  *         """
- *         self._ptr.AddBezierQuadratic(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(point1_x, point1_y),
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddBezierQuadratic(_cast_args_ImVec2(point1_x, point1_y),             # <<<<<<<<<<<<<<
  *             _cast_args_ImVec2(point2_x, point2_y),
+ *             _cast_args_ImVec2(point3_x, point3_y),
  */
   try {
-    __pyx_v_self->_ptr->AddBezierQuadratic(__pyx_t_1, __pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_v_thickness, __pyx_v_num_segments);
+    __pyx_v_self->_ptr->AddBezierQuadratic(__pyx_t_2, __pyx_t_3, __pyx_t_4, __pyx_t_5, __pyx_v_thickness, __pyx_v_num_segments);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1453, __pyx_L1_error)
+    __PYX_ERR(0, 1454, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1460
+ *             thickness,
+ *             num_segments)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_circle(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1460, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1410
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_bezier_quadratic(             # <<<<<<<<<<<<<<
  *             self,
@@ -14690,7 +14872,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_32add_bezier_quadrat
 }
 
 /* "meltygui_imgui/core.pyx":1462
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_circle(             # <<<<<<<<<<<<<<
  *             self,
@@ -14861,7 +15043,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_34add_circle(struct 
   }
 
   /* "meltygui_imgui/core.pyx":1462
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_circle(             # <<<<<<<<<<<<<<
  *             self,
@@ -15180,45 +15362,71 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_39add_ngon(PyObject 
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_38add_ngon(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_centre_x, float __pyx_v_centre_y, float __pyx_v_radius, PyObject *__pyx_v_col, int __pyx_v_num_segments, float __pyx_v_thickness) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
-  ImU32 __pyx_t_2;
+  int __pyx_t_1;
+  ImVec2 __pyx_t_2;
+  ImU32 __pyx_t_3;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_ngon", 0);
 
-  /* "meltygui_imgui/core.pyx":1589
- *         """
- *         self._ptr.AddNgon(
- *             _cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
- *             radius, _color(col), num_segments, thickness
- *         )
- */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_centre_x, __pyx_v_centre_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1589, __pyx_L1_error)
-
-  /* "meltygui_imgui/core.pyx":1590
- *         self._ptr.AddNgon(
- *             _cast_args_ImVec2(centre_x, centre_y),
- *             radius, _color(col), num_segments, thickness             # <<<<<<<<<<<<<<
- *         )
- * 
- */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_2 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1590, __pyx_L1_error)
-
   /* "meltygui_imgui/core.pyx":1588
  *             )
  *         """
- *         self._ptr.AddNgon(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(centre_x, centre_y),
- *             radius, _color(col), num_segments, thickness
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments, thickness)
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
+  /* "meltygui_imgui/core.pyx":1589
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
+ *             radius, _color(col), num_segments, thickness)
+ *         visual_geometry(self._ptr, first)
+ */
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_centre_x, __pyx_v_centre_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1589, __pyx_L1_error)
+
+  /* "meltygui_imgui/core.pyx":1590
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments, thickness)             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
+ * 
+ */
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_3 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1590, __pyx_L1_error)
+
+  /* "meltygui_imgui/core.pyx":1589
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
+ *             radius, _color(col), num_segments, thickness)
+ *         visual_geometry(self._ptr, first)
  */
   try {
-    __pyx_v_self->_ptr->AddNgon(__pyx_t_1, __pyx_v_radius, __pyx_t_2, __pyx_v_num_segments, __pyx_v_thickness);
+    __pyx_v_self->_ptr->AddNgon(__pyx_t_2, __pyx_v_radius, __pyx_t_3, __pyx_v_num_segments, __pyx_v_thickness);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1588, __pyx_L1_error)
+    __PYX_ERR(0, 1589, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1591
+ *         self._ptr.AddNgon(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments, thickness)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_ngon_filled(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1591, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1551
@@ -15242,7 +15450,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_38add_ngon(struct __
 }
 
 /* "meltygui_imgui/core.pyx":1593
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_ngon_filled(             # <<<<<<<<<<<<<<
  *         self,
@@ -15348,49 +15556,75 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_9_DrawList_41add_ngon_filled(Py
 }
 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_40add_ngon_filled(struct __pyx_obj_14meltygui_imgui_4core__DrawList *__pyx_v_self, float __pyx_v_centre_x, float __pyx_v_centre_y, float __pyx_v_radius, PyObject *__pyx_v_col, int __pyx_v_num_segments) {
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
-  ImVec2 __pyx_t_1;
-  ImU32 __pyx_t_2;
+  int __pyx_t_1;
+  ImVec2 __pyx_t_2;
+  ImU32 __pyx_t_3;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("add_ngon_filled", 0);
 
-  /* "meltygui_imgui/core.pyx":1628
- *         """
- *         self._ptr.AddNgonFilled(
- *             _cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
- *             radius, _color(col), num_segments
- *         )
- */
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_centre_x, __pyx_v_centre_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1628, __pyx_L1_error)
-
-  /* "meltygui_imgui/core.pyx":1629
- *         self._ptr.AddNgonFilled(
- *             _cast_args_ImVec2(centre_x, centre_y),
- *             radius, _color(col), num_segments             # <<<<<<<<<<<<<<
- *         )
- * 
- */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_2 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1629, __pyx_L1_error)
-
   /* "meltygui_imgui/core.pyx":1627
  *             )
  *         """
- *         self._ptr.AddNgonFilled(             # <<<<<<<<<<<<<<
- *             _cast_args_ImVec2(centre_x, centre_y),
- *             radius, _color(col), num_segments
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments)
+ */
+  __pyx_t_1 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_1;
+
+  /* "meltygui_imgui/core.pyx":1628
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
+ *             radius, _color(col), num_segments)
+ *         visual_geometry(self._ptr, first)
+ */
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_v_centre_x, __pyx_v_centre_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 1628, __pyx_L1_error)
+
+  /* "meltygui_imgui/core.pyx":1629
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments)             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
+ * 
+ */
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_3 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1629, __pyx_L1_error)
+
+  /* "meltygui_imgui/core.pyx":1628
+ *         """
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),             # <<<<<<<<<<<<<<
+ *             radius, _color(col), num_segments)
+ *         visual_geometry(self._ptr, first)
  */
   try {
-    __pyx_v_self->_ptr->AddNgonFilled(__pyx_t_1, __pyx_v_radius, __pyx_t_2, __pyx_v_num_segments);
+    __pyx_v_self->_ptr->AddNgonFilled(__pyx_t_2, __pyx_v_radius, __pyx_t_3, __pyx_v_num_segments);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1627, __pyx_L1_error)
+    __PYX_ERR(0, 1628, __pyx_L1_error)
+  }
+
+  /* "meltygui_imgui/core.pyx":1630
+ *         self._ptr.AddNgonFilled(_cast_args_ImVec2(centre_x, centre_y),
+ *             radius, _color(col), num_segments)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
+ * 
+ *     def add_text(
+ */
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1630, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":1593
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_ngon_filled(             # <<<<<<<<<<<<<<
  *         self,
@@ -15410,7 +15644,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_40add_ngon_filled(st
 }
 
 /* "meltygui_imgui/core.pyx":1632
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_text(             # <<<<<<<<<<<<<<
  *             self,
@@ -15570,7 +15804,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_42add_text(struct __
   __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
 
   /* "meltygui_imgui/core.pyx":1632
- *         )
+ *         visual_geometry(self._ptr, first)
  * 
  *     def add_text(             # <<<<<<<<<<<<<<
  *             self,
@@ -16310,6 +16544,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_48add_polyline(struc
   PyObject *__pyx_v_num_points = NULL;
   ImVec2 *__pyx_v_pts;
   PyObject *__pyx_v_i = NULL;
+  int __pyx_v_first;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   Py_ssize_t __pyx_t_1;
@@ -16367,7 +16602,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_48add_polyline(struc
  *         pts = <cimgui.ImVec2 *>malloc(num_points * cython.sizeof(cimgui.ImVec2))
  *         for i in range(num_points):             # <<<<<<<<<<<<<<
  *             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])
- *         self._ptr.AddPolyline(
+ *         cdef int first = self._ptr.VtxBuffer.Size
  */
   __pyx_t_3 = __Pyx_PyObject_CallOneArg(__pyx_builtin_range, __pyx_v_num_points); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 1815, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
@@ -16418,8 +16653,8 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_48add_polyline(struc
  *         pts = <cimgui.ImVec2 *>malloc(num_points * cython.sizeof(cimgui.ImVec2))
  *         for i in range(num_points):
  *             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])             # <<<<<<<<<<<<<<
- *         self._ptr.AddPolyline(
- *             pts,
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddPolyline(pts,
  */
     if (unlikely(__pyx_v_points == Py_None)) {
       PyErr_SetString(PyExc_TypeError, "'NoneType' object is not subscriptable");
@@ -16452,14 +16687,24 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_48add_polyline(struc
  *         pts = <cimgui.ImVec2 *>malloc(num_points * cython.sizeof(cimgui.ImVec2))
  *         for i in range(num_points):             # <<<<<<<<<<<<<<
  *             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])
- *         self._ptr.AddPolyline(
+ *         cdef int first = self._ptr.VtxBuffer.Size
  */
   }
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
+  /* "meltygui_imgui/core.pyx":1817
+ *         for i in range(num_points):
+ *             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])
+ *         cdef int first = self._ptr.VtxBuffer.Size             # <<<<<<<<<<<<<<
+ *         self._ptr.AddPolyline(pts,
+ *             num_points,
+ */
+  __pyx_t_11 = __pyx_v_self->_ptr->VtxBuffer.Size;
+  __pyx_v_first = __pyx_t_11;
+
   /* "meltygui_imgui/core.pyx":1819
- *         self._ptr.AddPolyline(
- *             pts,
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddPolyline(pts,
  *             num_points,             # <<<<<<<<<<<<<<
  *             _color(col),
  *             flags,
@@ -16467,36 +16712,50 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_48add_polyline(struc
   __pyx_t_11 = __Pyx_PyInt_As_int(__pyx_v_num_points); if (unlikely((__pyx_t_11 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 1819, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":1820
- *             pts,
+ *         self._ptr.AddPolyline(pts,
  *             num_points,
  *             _color(col),             # <<<<<<<<<<<<<<
  *             flags,
- *             thickness
+ *             thickness)
  */
   __pyx_t_12 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_12 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 1820, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":1817
- *         for i in range(num_points):
+  /* "meltygui_imgui/core.pyx":1818
  *             pts[i] = _cast_args_ImVec2(points[i][0], points[i][1])
- *         self._ptr.AddPolyline(             # <<<<<<<<<<<<<<
- *             pts,
+ *         cdef int first = self._ptr.VtxBuffer.Size
+ *         self._ptr.AddPolyline(pts,             # <<<<<<<<<<<<<<
  *             num_points,
+ *             _color(col),
  */
   try {
     __pyx_v_self->_ptr->AddPolyline(__pyx_v_pts, __pyx_t_11, __pyx_t_12, __pyx_v_flags, __pyx_v_thickness);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 1817, __pyx_L1_error)
+    __PYX_ERR(0, 1818, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":1824
- *             thickness
- *         )
+  /* "meltygui_imgui/core.pyx":1823
+ *             flags,
+ *             thickness)
  *         free(pts)             # <<<<<<<<<<<<<<
+ *         visual_geometry(self._ptr, first)
+ * 
+ */
+  free(__pyx_v_pts);
+
+  /* "meltygui_imgui/core.pyx":1824
+ *             thickness)
+ *         free(pts)
+ *         visual_geometry(self._ptr, first)             # <<<<<<<<<<<<<<
  * 
  *     # Path related functions
  */
-  free(__pyx_v_pts);
+  try {
+    meltygui::visual_geometry(__pyx_v_self->_ptr, __pyx_v_first);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 1824, __pyx_L1_error)
+  }
 
   /* "meltygui_imgui/core.pyx":1776
  *         )
@@ -17271,13 +17530,13 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_60path_fill_convex(s
   /* "meltygui_imgui/core.pyx":2048
  *             );
  *         """
- *         self._ptr.PathFillConvex(_color(col))             # <<<<<<<<<<<<<<
+ *         visual_path(self._ptr, _color(col), 0, 0, True)             # <<<<<<<<<<<<<<
  * 
  *     def path_stroke(
  */
   __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_1 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 2048, __pyx_L1_error)
   try {
-    __pyx_v_self->_ptr->PathFillConvex(__pyx_t_1);
+    meltygui::visual_path(__pyx_v_self->_ptr, __pyx_t_1, 0, 0.0, 1);
   } catch(...) {
     __Pyx_CppExn2PyErr();
     __PYX_ERR(0, 2048, __pyx_L1_error)
@@ -17304,7 +17563,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_60path_fill_convex(s
 }
 
 /* "meltygui_imgui/core.pyx":2050
- *         self._ptr.PathFillConvex(_color(col))
+ *         visual_path(self._ptr, _color(col), 0, 0, True)
  * 
  *     def path_stroke(             # <<<<<<<<<<<<<<
  *             self,
@@ -17410,29 +17669,29 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_DrawList_62path_stroke(struct
 
   /* "meltygui_imgui/core.pyx":2086
  *         """
- *         self._ptr.PathStroke(
+ *         visual_path(self._ptr,
  *             _color(col),             # <<<<<<<<<<<<<<
  *             flags,
- *             thickness
+ *             thickness, False
  */
   __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__color(__pyx_v_col); if (unlikely(__pyx_t_1 == ((ImU32)0) && PyErr_Occurred())) __PYX_ERR(0, 2086, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":2085
  *             );
  *         """
- *         self._ptr.PathStroke(             # <<<<<<<<<<<<<<
+ *         visual_path(self._ptr,             # <<<<<<<<<<<<<<
  *             _color(col),
  *             flags,
  */
   try {
-    __pyx_v_self->_ptr->PathStroke(__pyx_t_1, __pyx_v_flags, __pyx_v_thickness);
+    meltygui::visual_path(__pyx_v_self->_ptr, __pyx_t_1, __pyx_v_flags, __pyx_v_thickness, 0);
   } catch(...) {
     __Pyx_CppExn2PyErr();
     __PYX_ERR(0, 2085, __pyx_L1_error)
   }
 
   /* "meltygui_imgui/core.pyx":2050
- *         self._ptr.PathFillConvex(_color(col))
+ *         visual_path(self._ptr, _color(col), 0, 0, True)
  * 
  *     def path_stroke(             # <<<<<<<<<<<<<<
  *             self,
@@ -127519,7 +127778,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree_2__setstate_cytho
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14320
+/* "meltygui_imgui/core.pyx":14322
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -127568,7 +127827,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14320, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14322, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -127584,13 +127843,13 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14320, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14322, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._visual_groups", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14320, __pyx_L1_error)
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14322, __pyx_L1_error)
   __pyx_r = __pyx_pf_14meltygui_imgui_4core_681_visual_groups(__pyx_self, __pyx_v_records, __pyx_v_previous);
 
   /* function exit code */
@@ -127641,19 +127900,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_visual_groups", 0);
 
-  /* "meltygui_imgui/core.pyx":14322
+  /* "meltygui_imgui/core.pyx":14324
  * def _visual_groups(records, _VisualTree previous=None):
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()             # <<<<<<<<<<<<<<
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  */
-  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14322, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14324, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_v_result = ((struct __pyx_obj_14meltygui_imgui_4core__VisualTree *)__pyx_t_1);
   __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14325
+  /* "meltygui_imgui/core.pyx":14327
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -127664,7 +127923,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_3 = (__pyx_t_2 != 0);
   if (__pyx_t_3) {
 
-    /* "meltygui_imgui/core.pyx":14326
+    /* "meltygui_imgui/core.pyx":14328
  *     cdef Leaf leaf
  *     if previous is not None:
  *         result.tree = previous.tree             # <<<<<<<<<<<<<<
@@ -127674,7 +127933,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_4 = __pyx_v_previous->tree;
     __pyx_v_result->tree = __pyx_t_4;
 
-    /* "meltygui_imgui/core.pyx":14325
+    /* "meltygui_imgui/core.pyx":14327
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -127683,7 +127942,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14327
+  /* "meltygui_imgui/core.pyx":14329
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -127694,26 +127953,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_1 = __pyx_v_records; __Pyx_INCREF(__pyx_t_1); __pyx_t_5 = 0;
     __pyx_t_6 = NULL;
   } else {
-    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14327, __pyx_L1_error)
+    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14329, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14327, __pyx_L1_error)
+    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14329, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_6)) {
       if (likely(PyList_CheckExact(__pyx_t_1))) {
         if (__pyx_t_5 >= PyList_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14327, __pyx_L1_error)
+        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14329, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14327, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14329, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       } else {
         if (__pyx_t_5 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14327, __pyx_L1_error)
+        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14329, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14327, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14329, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       }
@@ -127723,7 +127982,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14327, __pyx_L1_error)
+          else __PYX_ERR(0, 14329, __pyx_L1_error)
         }
         break;
       }
@@ -127735,7 +127994,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       if (unlikely(size != 6)) {
         if (size > 6) __Pyx_RaiseTooManyValuesError(6);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14327, __pyx_L1_error)
+        __PYX_ERR(0, 14329, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -127764,7 +128023,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         Py_ssize_t i;
         PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
         for (i=0; i < 6; i++) {
-          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14327, __pyx_L1_error)
+          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14329, __pyx_L1_error)
           __Pyx_GOTREF(item);
           *(temps[i]) = item;
         }
@@ -127774,7 +128033,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     } else {
       Py_ssize_t index = -1;
       PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
-      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14327, __pyx_L1_error)
+      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14329, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_14);
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __pyx_t_15 = Py_TYPE(__pyx_t_14)->tp_iternext;
@@ -127783,7 +128042,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         __Pyx_GOTREF(item);
         *(temps[index]) = item;
       }
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14327, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14329, __pyx_L1_error)
       __pyx_t_15 = NULL;
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       goto __pyx_L7_unpacking_done;
@@ -127791,7 +128050,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       __pyx_t_15 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14327, __pyx_L1_error)
+      __PYX_ERR(0, 14329, __pyx_L1_error)
       __pyx_L7_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_uid, __pyx_t_8);
@@ -127807,22 +128066,22 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __Pyx_XDECREF_SET(__pyx_v_b, __pyx_t_13);
     __pyx_t_13 = 0;
 
-    /* "meltygui_imgui/core.pyx":14328
+    /* "meltygui_imgui/core.pyx":14330
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)             # <<<<<<<<<<<<<<
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  */
-    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
-    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
-    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
-    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
-    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
-    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
     __pyx_v_leaf.set(__pyx_t_16, __pyx_t_17, __pyx_t_18, __pyx_t_19, __pyx_t_20, __pyx_t_21);
 
-    /* "meltygui_imgui/core.pyx":14329
+    /* "meltygui_imgui/core.pyx":14331
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -127833,10 +128092,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __pyx_v_leaves.push_back(__pyx_v_leaf);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14329, __pyx_L1_error)
+      __PYX_ERR(0, 14331, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14327
+    /* "meltygui_imgui/core.pyx":14329
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -127846,7 +128105,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14330
+  /* "meltygui_imgui/core.pyx":14332
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)             # <<<<<<<<<<<<<<
@@ -127857,10 +128116,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_v_result->tree.update(__pyx_v_leaves);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14330, __pyx_L1_error)
+    __PYX_ERR(0, 14332, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14331
+  /* "meltygui_imgui/core.pyx":14333
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  *     return result, result.tree.members()             # <<<<<<<<<<<<<<
@@ -127872,11 +128131,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_22 = __pyx_v_result->tree.members();
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14331, __pyx_L1_error)
+    __PYX_ERR(0, 14333, __pyx_L1_error)
   }
-  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14331, __pyx_L1_error)
+  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14333, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14331, __pyx_L1_error)
+  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14333, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_7);
   __Pyx_INCREF(((PyObject *)__pyx_v_result));
   __Pyx_GIVEREF(((PyObject *)__pyx_v_result));
@@ -127888,7 +128147,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_7 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14320
+  /* "meltygui_imgui/core.pyx":14322
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -127922,7 +128181,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14337
+/* "meltygui_imgui/core.pyx":14339
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -127966,11 +128225,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_show_hierarchy(PyObject *__
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_on)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14337, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14339, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14337, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14339, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -127979,17 +128238,17 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_show_hierarchy(PyObject *__
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L3_error)
+    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14339, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14337, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14339, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._show_hierarchy", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14337, __pyx_L1_error)
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14339, __pyx_L1_error)
   __pyx_r = __pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(__pyx_self, __pyx_v_capture, __pyx_v_on);
 
   /* function exit code */
@@ -128009,7 +128268,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(CYTHON_UNUSE
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_show_hierarchy", 0);
 
-  /* "meltygui_imgui/core.pyx":14339
+  /* "meltygui_imgui/core.pyx":14341
  * def _show_hierarchy(DrawCapture capture not None, bint on):
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)             # <<<<<<<<<<<<<<
@@ -128018,10 +128277,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(CYTHON_UNUSE
     meltygui::show_hierarchy(__pyx_v_capture->_capture, __pyx_v_on);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14339, __pyx_L1_error)
+    __PYX_ERR(0, 14341, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14337
+  /* "meltygui_imgui/core.pyx":14339
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -157306,29 +157565,29 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GIVEREF(__pyx_tuple__693);
   __pyx_codeobj__694 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__693, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_box_text, 14293, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__694)) __PYX_ERR(0, 14293, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14320
+  /* "meltygui_imgui/core.pyx":14322
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_tuple__695 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__695)) __PYX_ERR(0, 14320, __pyx_L1_error)
+  __pyx_tuple__695 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__695)) __PYX_ERR(0, 14322, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__695);
   __Pyx_GIVEREF(__pyx_tuple__695);
-  __pyx_codeobj__696 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__695, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14320, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__696)) __PYX_ERR(0, 14320, __pyx_L1_error)
+  __pyx_codeobj__696 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__695, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14322, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__696)) __PYX_ERR(0, 14322, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14337
+  /* "meltygui_imgui/core.pyx":14339
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_tuple__697 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__697)) __PYX_ERR(0, 14337, __pyx_L1_error)
+  __pyx_tuple__697 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__697)) __PYX_ERR(0, 14339, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__697);
   __Pyx_GIVEREF(__pyx_tuple__697);
-  __pyx_codeobj__698 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__697, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14337, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__698)) __PYX_ERR(0, 14337, __pyx_L1_error)
+  __pyx_codeobj__698 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__697, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14339, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__698)) __PYX_ERR(0, 14339, __pyx_L1_error)
 
   /* "(tree fragment)":1
  * def __pyx_unpickle__BeginEndTooltip(__pyx_type, long __pyx_checksum, __pyx_state):             # <<<<<<<<<<<<<<
@@ -158018,15 +158277,15 @@ static int __Pyx_modinit_type_init_code(void) {
   if (PyObject_SetAttr(__pyx_m, __pyx_n_s_BeginEndGroup, (PyObject *)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__BeginEndGroup = &__pyx_type_14meltygui_imgui_4core__BeginEndGroup;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core__VisualTree.tp_print = 0;
   #endif
   if ((CYTHON_USE_TYPE_SLOTS && CYTHON_USE_PYTYPE_LOOKUP) && likely(!__pyx_type_14meltygui_imgui_4core__VisualTree.tp_dictoffset && __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro == PyObject_GenericGetAttr)) {
     __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro = __Pyx_PyObject_GenericGetAttr;
   }
-  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
-  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
+  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
+  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__VisualTree = &__pyx_type_14meltygui_imgui_4core__VisualTree;
   if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct___py_font) < 0) __PYX_ERR(0, 14147, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
@@ -168723,28 +168982,28 @@ if (!__Pyx_RefNanny) {
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_box_text, __pyx_t_9) < 0) __PYX_ERR(0, 14293, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14320
+  /* "meltygui_imgui/core.pyx":14322
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14320, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14322, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14320, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14322, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14337
+  /* "meltygui_imgui/core.pyx":14339
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14337, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14339, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14337, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14339, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
   /* "(tree fragment)":1

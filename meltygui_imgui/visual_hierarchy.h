@@ -9,7 +9,7 @@
 
 namespace meltygui { namespace visual {
 
-enum Kind { Text, Image, Fill, Line };
+enum Kind { Text, Image, Fill, Line, Graphic };
 struct Rect {
     float x, y, r, b;
     float width() const { return r - x; }
