@@ -157,6 +157,27 @@ def test_a_base_moves_the_ground_and_all_that_is_drawn_follows(frame):
     assert grey(packed[-1]) == pytest.approx(153, abs=1)       # 0.6
 
 
+@pytest.mark.parametrize('tiny', [2.22044604925031e-16, 9e-7, 1e-6])
+def test_tiny_positive_radii_keep_a_valid_segment_count(frame, tiny):
+    from math import isfinite
+
+    capture = frame('small corners')
+    capture.restyle(step, radius=lambda: (tiny, 0, 8, tiny))
+    capture.begin(100, 80)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 20, 20, (1, 0, 0))
+    draw.add_rect(0, 0, 20, 20, (1, 1, 1))
+    capture.rules(step)
+    draw.add_rect_filled(30, 0, 50, 20, (1, 0, 0), tiny)
+    draw.add_rect(30, 0, 50, 20, (1, 1, 1), tiny)
+    draw.path_arc_to_fast(20, 40, tiny, 0, 3)
+    draw.path_stroke(0xFFFFFFFF)
+    draw.add_circle_filled(40, 40, tiny, 0xFFFFFFFF)
+    capture.end()
+    points = positions(capture.draw_list)
+    assert points and all(isfinite(x) and isfinite(y) for x, y in points)
+
+
 def test_corners_follow_the_radius_rule_from_level_to_level(frame):
     asked = []
 
