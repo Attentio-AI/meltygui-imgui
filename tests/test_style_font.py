@@ -139,6 +139,88 @@ def reference(atlas, font):
     return view(atlas.capture('reference'), draw)[1]
 
 
+@pytest.mark.parametrize('base,size,width', [(20, 22, 100), (16, 14, 75), (18, 24, 110)])
+def test_flow_text_measures_the_painted_lines_and_places_the_next_hit(atlas, base, size, width):
+    capture = atlas.capture('paragraph')
+    capture.refont((base, size), place=0)
+    text = 'MM MM MM MM MM MM'
+    imgui.push_font(atlas[size])
+    expected = imgui.calc_text_size(text, wrap_width=width)
+    imgui.pop_font()
+    for _ in range(3):
+        capture.begin_view(width, 8192, 0, 0, b'flow')
+        imgui.get_window_draw_list().add_rect_filled(0, 0, width, 200, (0., 0., 0.))
+        imgui.text_wrapped(text)
+        item = imgui.get_item_rect_size()
+        imgui.invisible_button('next', 40, 12)
+        top = imgui.get_item_rect_min().y
+        height = capture.end_view(True)[1]
+        assert item == expected
+        assert top == expected.y + imgui.get_style().item_spacing.y
+        assert height == top + 12
+
+
+def test_flow_text_extends_a_wrapping_views_own_background(atlas):
+    import ctypes
+    capture = atlas.capture('full width')
+    capture.refont((18, 22), place=0)
+    capture.begin_view(100, 8192, 0, 0, b'flow')
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 100, 24, (0.2,) * 3)
+    imgui.text_wrapped('MM MM MM MM MM MM')
+    bottom = imgui.get_item_rect_max().y
+    height = capture.end_view(True)[1]
+    vertices = (ctypes.c_float * 20).from_address(draw.vtx_buffer_data)
+    assert max(vertices[1::5]) == bottom == height > 24
+
+
+def test_flow_text_weight_and_same_line_use_the_drawn_metrics(atlas):
+    capture = atlas.capture('weight')
+    capture.refont(weight=(400, 700), place=0)
+    imgui.push_font(atlas.fonts[18, 700])
+    expected = imgui.calc_text_size('Wide')
+    imgui.pop_font()
+    capture.begin_view(240, 8192, 0, 0, b'weight')
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 240, 120, (0., 0., 0.))
+    imgui.text('Wide')
+    imgui.same_line()
+    beside = imgui.get_cursor_screen_pos().x
+    imgui.dummy(3, 4)
+    height = capture.end_view(True)[1]
+    assert beside == expected.x + imgui.get_style().item_spacing.x
+    assert height == expected.y
+
+
+def test_flow_wrap_fits_nested_margins_and_extends_the_box_once(atlas):
+    import ctypes
+    capture = atlas.capture('nested')
+    capture.refont((18, 20, 22), place=0)
+    capture.remargin(lambda kind: (5, 3, 7, 2) if kind == 'box' else None)
+    text = 'MM MM MM MM MM MM'
+    imgui.push_font(atlas[22])
+    # The inner box starts at 10 and ends at 110. The two side margins take 12.
+    expected = imgui.calc_text_size(text, wrap_width=110 - 10 - 12)
+    imgui.pop_font()
+    for _ in range(3):
+        capture.begin_view(180, 8192, 0, 0, b'nested')
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 130, 45, (0.1,) * 3)
+        start = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 10, 110, 40, (0.2,) * 3)
+        imgui.set_cursor_screen_pos((10, 10))
+        imgui.text_wrapped(text)
+        item = imgui.get_item_rect_size()
+        imgui.invisible_button('next', 35, 12)
+        top = imgui.get_item_rect_min().y
+        height = capture.end_view(True)[1]
+        assert item == expected
+        vertices = (ctypes.c_float * 20).from_address(draw.vtx_buffer_data + start * 20)
+        assert max(vertices[1::5]) == 10 + expected.y + 6
+        assert capture.grown == 10
+        assert height == top + 12 + 10
+        assert capture.unmap(15, top + 10 + 1) == (15, top + 1)
+
+
 def test_painted_stops_and_bare_block_override(atlas):
     capture = atlas.capture('stops')
     capture.refont(STOPS, place=0)

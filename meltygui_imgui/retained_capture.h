@@ -547,11 +547,11 @@ struct RetainedCapture {
     // unmap until the next run ends.
     // Levers: which fills are containers (Placed::kind, set in cascade); the axes (inset across, push
     // down); who shares a push (the `push` loop in cascade, and below).
-    struct Placed {
+    struct Placed : Style::Span {
         ImVec2 min, max;        // the fill as written
         ImVec2 near, far;       // and as drawn
-        float cx = 0;           // what is drawn on it is this much further right
-        float base = 0;         // and this much further down, more under the fills on it that end above (below)
+        float bottom = 0;       // end of the flow before margins, including any text past max.y
+        float base = 0;         // vertical shift of content, before earlier rows on this level
         float push = 0;         // how far down the fills that end above it on its level take it
         float grow = 0;         // how much taller the containers on it make it
         float after = 0;        // a container's margin above and below it
@@ -572,7 +572,7 @@ struct RetainedCapture {
         float most = 0.0f;
         for (int i = 1; i < (int)placed.size(); ++i) {
             const Placed& c = placed[i];
-            if (c.kind && c.on == on && i != on && c.max.y <= y + 0.5f) most = ImMax(most, c.push + c.after + c.grow);
+            if (c.kind && c.on == on && i != on && c.bottom <= y + 0.5f) most = ImMax(most, c.push + c.after + c.grow);
         }
         return placed[on].base + most;
     }
@@ -580,8 +580,8 @@ struct RetainedCapture {
     int level_at(ImVec2 a, ImVec2 c) const {
         for (int i = (int)placed.size() - 1; i > 0; --i) {
             const Placed& l = placed[i];
-            if (l.kind && a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && a.x < l.max.x && a.y < l.max.y
-                && !(c.x > l.max.x + STYLE_EDGE && c.y > l.max.y + STYLE_EDGE))
+            if (l.kind && a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && a.x < l.max.x && a.y < l.bottom
+                && !(c.x > l.max.x + STYLE_EDGE && c.y > l.bottom + STYLE_EDGE))
                 return i;
         }
         return 0;
@@ -606,27 +606,36 @@ struct RetainedCapture {
             Level& l = levels[i];
             Placed& p = placed[i];
             p.min = p.near = l.min; p.max = p.far = l.max;
-            p.deep = i ? placed[l.on].deep : deep;
-            p.kind = !i || l.kind == 0 ? 0 : 1;
-            if (p.kind) {
-                // Its margin is the rule's for its kind: one that takes none sees the margin of the level under it.
-                l.edge = levels[l.on].edge;
-                if (gap < style.gaps.size() && style.gaps[gap].level == i) {
-                    const Style::Gap& asked = style.gaps[gap++];
-                    Sides edge;
-                    // A rule may draw while it is asked: its fills are levels more, so `levels` may be
-                    // elsewhere from here on and `l` is not read again.
-                    if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, asked.stops, edge)) {
-                        levels[i].edge = edge;
-                        if (!edge.none()) p.kind = 2;
-                    }
-                }
-            }
-            int on = i ? levels[i].on : 0;
+            p.bottom = l.max.y;
+            int on = i ? l.on : 0;
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
-            if (p.kind == 2) { p.after = levels[i].edge.t + levels[i].edge.b; cascaded = true; }
+            p.deep = i ? placed[on].deep : deep;
+            if (!i || !l.kind) continue;
+            p.cx = placed[on].cx;
+            p.right = placed[on].right;
+            Sides chain = levels[on].edge;
+            const Style::Gap* asked = gap < style.gaps.size() && style.gaps[gap].level == i ? &style.gaps[gap++] : nullptr;
+            const int kind = l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT;
+            const Sides edge = style.inset(i, asked, kind, p.deep, chain, p);
+            levels[i].edge = chain;     // a rule can draw and reallocate levels
+            p.kind = edge.none() ? 1 : 2;
+            if (p.kind == 2) { p.after = edge.t + edge.b; cascaded = true; }
         }
+        // ImGui already advanced the cursor by the measured text. Stretch each
+        // enclosing box to cover it without adding that height to the flow again.
+        for (const auto& content : style.overflow) {
+            Placed& p = placed[content.level];
+            p.bottom = ImMax(p.bottom, content.bottom);
+            cascaded = true;
+        }
+        if (!style.overflow.empty())
+            for (int i = count - 1; i > 0; --i) {
+                const Placed& p = placed[i];
+                const int on = levels[i].on;
+                if (on && p.bottom > p.max.y)
+                    placed[on].bottom = ImMax(placed[on].bottom, p.bottom);
+            }
         if (!cascaded) { placed.clear(); return; }
         // A fill is pushed by the fills that end above it on its level, as far as the furthest
         // of them was pushed and reaches, and its level grows by the furthest of them all: a row
@@ -643,28 +652,21 @@ struct RetainedCapture {
             Placed& p = placed[rows[at]];
             for (size_t above = at; above-- > 0 && placed[rows[above]].on == p.on;) {
                 const Placed& c = placed[rows[above]];
-                if (c.max.y <= p.min.y + 0.5f) p.push = ImMax(p.push, c.push + c.after + c.grow);
+                if (c.bottom <= p.min.y + 0.5f) p.push = ImMax(p.push, c.push + c.after + c.grow);
             }
             placed[p.on].grow = ImMax(placed[p.on].grow, p.push + p.after + p.grow);
         }
         for (int i = 1; i < count; ++i) {
             Placed& p = placed[i];
-            if (!p.kind) continue;
+            if (!p.kind) {
+                p.far.y = p.bottom;
+                continue;
+            }
             const Placed& under = placed[p.on];
             Sides edge = p.kind == 2 ? levels[i].edge : Sides{0, 0, 0, 0};
-            // It moves with the fill under it and ends where that one ends; its own margin is
-            // inside that, and leaves it STYLE_LEAST wide at least.
-            const float right = p.on ? ImMin(p.max.x + under.cx, under.far.x) : p.max.x + under.cx;
-            const float left = ImMin(p.min.x + under.cx, right);     // written in the part the fill under it lost: nothing of it is left
-            const float room = ImMax(right - left - STYLE_LEAST, 0.0f);
-            if (edge.l + edge.r > room) {
-                const float scale = room / (edge.l + edge.r);
-                edge.l *= scale; edge.r *= scale;
-            }
-            p.cx = under.cx + edge.l;
             p.base = under.base + p.push + edge.t;
-            p.near = ImVec2(left + edge.l, p.min.y + p.base);
-            p.far = ImVec2(right - edge.r, p.max.y + p.base + p.grow);
+            p.near = ImVec2(p.left, p.min.y + p.base);
+            p.far = ImVec2(p.right, p.bottom + p.base + p.grow);
         }
         grown = placed[0].grow;
         // A margin needs room: a view that neither wraps nor scrolls keeps its fills as written
@@ -691,7 +693,7 @@ struct RetainedCapture {
             if ((uintptr_t)cmd.TextureId & 1) {
                 LookRow* row = (LookRow*)((uintptr_t)cmd.TextureId & ~(uintptr_t)1);
                 level = row->index < style.row_of.size() ? style.row_of[row->index].level : 0;
-                if (level > 0 && level < (int)placed.size() && placed[level].kind) {
+                if (level > 0 && level < (int)placed.size() && (placed[level].kind || placed[level].bottom > placed[level].max.y)) {
                     const Placed& p = placed[level];
                     row->rect[0] = p.near.x; row->rect[1] = p.near.y; row->rect[2] = p.far.x; row->rect[3] = p.far.y;
                 } else level = 0;
@@ -810,7 +812,7 @@ struct RetainedCapture {
         for (int i = 1; i < count && !found; ++i) {
             const Placed& c = placed[i];
             if (!c.kind || c.on != at || i == at) continue;
-            const float down = below(at, c.max.y);
+            const float down = below(at, c.bottom);
             y = p.y - down;
             found = below(at, y) == down;
         }
@@ -818,7 +820,7 @@ struct RetainedCapture {
         const ImVec2 written(p.x - placed[at].cx, y);
         for (int i = 1; i < count; ++i) {
             const Placed& c = placed[i];
-            if (c.kind == 2 && c.on == at && written.x >= c.min.x && written.y >= c.min.y && written.x < c.max.x && written.y < c.max.y)
+            if (c.kind == 2 && c.on == at && written.x >= c.min.x && written.y >= c.min.y && written.x < c.max.x && written.y < c.bottom)
                 return false;
         }
         p = written;
@@ -875,6 +877,7 @@ struct RetainedCapture {
         }
         if (styling) {
             for (Level& level : style.levels) level.edge = chain;       // its ground and its tint
+            style.inner = deep;
             style.space(edge, edge_shape, edges, margined, edge_stops);
         }
         if (!portal)

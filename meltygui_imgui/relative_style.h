@@ -19,13 +19,15 @@
 // A font is relative to the font around it (FontRun, at the end of this file): its size and its
 // weight are what their rules make of the font in force around it, as styled, and of its own
 // offset from that font as written. Views, blocks and pushes set the layout font. Opaque fills
-// step from the font below them at draw time, leaving the layout alone.
+// step from the font below them for both flow text (TextEx) and draw-list glyphs.
 //
 // An effect is a fragment shader of the host's that draws a level in place of its fill (Look, below
 // Level): the fill is written as a draw command of its own with a row of what the shader is given.
 //
 // Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
 #include "imgui.h"
+#include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -452,6 +454,56 @@ struct Style {
         out = {fmaxf(got[0], 0.0f), fmaxf(got[1], 0.0f), fmaxf(got[2], 0.0f), fmaxf(got[3], 0.0f)};
         return true;
     }
+    // Content width is known before the height. Use the same horizontal bounds for
+    // word wrapping during layout and for the final placement of fills and children.
+    struct Span {
+        float cx = 0, left = 0, right = FLT_MAX;
+        void inset(float from, float to, const Sides& edge) {
+            right = fminf(to + cx, right);
+            left = fminf(from + cx, right);
+            const float room = fmaxf(right - left - STYLE_LEAST, 0.0f);
+            const float sides = edge.l + edge.r;
+            const float scale = sides > room ? room / sides : 1.0f;
+            cx += edge.l * scale;
+            left += edge.l * scale;
+            right -= edge.r * scale;
+        }
+    };
+    MarginDepth inner;
+    Sides inset(int i, const Gap* gap, int kind, MarginDepth& depth, Sides& chain, Span& span) {
+        Sides edge = {};
+        if (gap && room(gap->rule, gap->shape, gap->fixed, chain, kind, depth, gap->stops, edge))
+            chain = edge;
+        span.inset(levels[i].min.x, levels[i].max.x, edge);
+        return edge;
+    }
+    // A flow item makes its enclosing fills boxes. Other fills can wait for cascade().
+    std::vector<int> ancestors;
+    float wrap(int at, float x, float width) {
+        if (!at || !levels[at].kind) return width;
+        if (gaps.empty()) return fmaxf(1.0f, fminf(width, levels[at].max.x - x));
+        ancestors.clear();
+        for (int i = at; i && levels[i].kind; i = levels[i].on) ancestors.push_back(i);
+        Span span;
+        MarginDepth depth = inner;
+        Sides chain = levels[0].edge;
+        for (int n = (int)ancestors.size() - 1; n >= 0; --n) {
+            const int i = ancestors[n];
+            auto gap = std::lower_bound(gaps.begin(), gaps.end(), i, [](const Gap& g, int index) { return g.level < index; });
+            inset(i, gap != gaps.end() && gap->level == i ? &*gap : nullptr,
+                  levels[i].kind == 3 ? STYLE_LINE : STYLE_BOX, depth, chain, span);
+        }
+        return fmaxf(1.0f, fminf(width, span.right - span.cx - x));
+    }
+    // Overflow affects the drawn box, never the bounds used to resolve its font.
+    struct Extent { int level; float bottom; };
+    std::vector<Extent> overflow;
+    void fit(int at, float bottom) {
+        if (at && bottom > levels[at].max.y) {
+            overflow.push_back({at, bottom});
+            cascades = true;
+        }
+    }
     // An item laid at `p` under a margin: the fill that holds it, drawn before or after it, is a
     // container (RetainedCapture::cascade finds it as the run ends). `scrolled` is how far the
     // view's layout is scrolled (RetainedCapture::rescroll): the room of a child is laid out that
@@ -481,6 +533,8 @@ struct Style {
         gap_on = cascades = false;
         laid.clear();
         gaps.clear();
+        overflow.clear();
+        inner = {};
         busy = false;
         for (auto& s : seen) s.under = -1;
     }

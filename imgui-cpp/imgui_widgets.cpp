@@ -39,6 +39,7 @@ Index of this file:
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "imgui_internal.h"
+#include "relative_style.h"
 
 // System includes
 #include <ctype.h>      // toupper
@@ -160,6 +161,20 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     const ImVec2 text_pos(window->DC.CursorPos.x, window->DC.CursorPos.y + window->DC.CurrLineTextBaseOffset);
     const float wrap_pos_x = window->DC.TextWrapPos;
     const bool wrap_enabled = (wrap_pos_x >= 0.0f);
+    // Resolve from this run's fill before ItemSize advances the cursor. AddText
+    // uses the same font at text_pos, including a pushed font's written offset.
+    meltygui::Style* flow = meltygui::style_top();
+    if (flow && (flow->busy || (!flow->letters && !flow->gap_on))) flow = NULL;
+    const int level = flow ? flow->under(text_pos) : 0;
+    const ImFont* font = g.Font;
+    float line_height = g.FontSize;
+    if (flow && flow->letters) flow->text(level, font, line_height);
+    auto measure = [&](const char* first, const char* last, float width) {
+        if (font == g.Font) return CalcTextSize(first, last, false, width);
+        ImVec2 size = font->CalcTextSizeA(line_height, FLT_MAX, width, first, last);
+        size.x = IM_FLOOR(size.x + 0.99999f);
+        return size;
+    };
     if (text_end - text > 2000 && !wrap_enabled)
     {
         // Long text!
@@ -168,7 +183,6 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
         // - We also don't vertically center the text within the line full height, which is unlikely to matter because we are likely the biggest and only item on the line.
         // - We use memchr(), pay attention that well optimized versions of those str/mem functions are much faster than a casually written loop.
         const char* line = text;
-        const float line_height = GetTextLineHeight();
         ImVec2 text_size(0, 0);
 
         // Lines to skip (can't skip when logging text)
@@ -185,7 +199,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
                     if (!line_end)
                         line_end = text_end;
                     if ((flags & ImGuiTextFlags_NoWidthForLargeClippedText) == 0)
-                        text_size.x = ImMax(text_size.x, CalcTextSize(line, line_end).x);
+                        text_size.x = ImMax(text_size.x, measure(line, line_end, 0.0f).x);
                     line = line_end + 1;
                     lines_skipped++;
                 }
@@ -205,7 +219,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
                 const char* line_end = (const char*)memchr(line, '\n', text_end - line);
                 if (!line_end)
                     line_end = text_end;
-                text_size.x = ImMax(text_size.x, CalcTextSize(line, line_end).x);
+                text_size.x = ImMax(text_size.x, measure(line, line_end, 0.0f).x);
                 RenderText(pos, line, line_end, false);
                 line = line_end + 1;
                 line_rect.Min.y += line_height;
@@ -221,7 +235,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
                 if (!line_end)
                     line_end = text_end;
                 if ((flags & ImGuiTextFlags_NoWidthForLargeClippedText) == 0)
-                    text_size.x = ImMax(text_size.x, CalcTextSize(line, line_end).x);
+                    text_size.x = ImMax(text_size.x, measure(line, line_end, 0.0f).x);
                 line = line_end + 1;
                 lines_skipped++;
             }
@@ -230,15 +244,18 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
         text_size.y = (pos - text_pos).y;
 
         ImRect bb(text_pos, text_pos + text_size);
+        if (flow) flow->fit(level, bb.Max.y);
         ItemSize(text_size, 0.0f);
         ItemAdd(bb, 0);
     }
     else
     {
-        const float wrap_width = wrap_enabled ? CalcWrapWidthForPos(window->DC.CursorPos, wrap_pos_x) : 0.0f;
-        const ImVec2 text_size = CalcTextSize(text_begin, text_end, false, wrap_width);
+        float wrap_width = wrap_enabled ? CalcWrapWidthForPos(window->DC.CursorPos, wrap_pos_x) : 0.0f;
+        if (flow && wrap_enabled) wrap_width = flow->wrap(level, text_pos.x, wrap_width);
+        const ImVec2 text_size = measure(text_begin, text_end, wrap_width);
 
         ImRect bb(text_pos, text_pos + text_size);
+        if (flow) flow->fit(level, bb.Max.y);
         ItemSize(text_size, 0.0f);
         if (!ItemAdd(bb, 0))
             return;
