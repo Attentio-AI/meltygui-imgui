@@ -517,8 +517,7 @@ struct RetainedCapture {
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
-                && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth
-                && l.stroke_start == child.ground.stroke_start))) return 0;
+                && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth))) return 0;
         child.ground = l;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
@@ -526,7 +525,7 @@ struct RetainedCapture {
     bool tint_styled(float* out) const {
         if (!styling || !tinted || style.levels.size() < 2) return false;
         Tone s = srgb_of_tone(style.levels[1].styled);
-        out[0] = s.r; out[1] = s.g; out[2] = s.b; out[3] = style.levels[1].styled.a;
+        out[0] = s.r; out[1] = s.g; out[2] = s.b; out[3] = ImClamp(style.levels[1].styled.a, 0.0f, 1.0f);
         return true;
     }
     // One retained view in a single call: the capture scope, the view's ID
@@ -663,7 +662,7 @@ struct RetainedCapture {
                 continue;
             }
             const Placed& under = placed[p.on];
-            Sides edge = p.kind == 2 ? levels[i].edge : Sides{0, 0, 0, 0};
+            Sides edge = p.kind == 2 ? levels[i].edge.pixels() : Sides{0, 0, 0, 0};
             p.base = under.base + p.push + edge.t;
             p.near = ImVec2(p.left, p.min.y + p.base);
             p.far = ImVec2(p.right, p.bottom + p.base + p.grow);
@@ -673,7 +672,7 @@ struct RetainedCapture {
         // when a container and the margin under it would reach past its height.
         if (given.y < 8192.0f && !scrolls)
             for (int i = 1; i < count; ++i)
-                if (placed[i].kind == 2 && placed[i].far.y + levels[i].edge.b > given.y + 0.5f) {
+                if (placed[i].kind == 2 && placed[i].far.y + levels[i].edge.pixels().b > given.y + 0.5f) {
                     cascaded = false; grown = 0.0f; placed.clear();
                     return;
                 }
@@ -874,6 +873,7 @@ struct RetainedCapture {
         if (margined) {
             const bool taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, edge_stops, margin);
             chain = taken ? margin : around;
+            margin = margin.pixels();
         }
         if (styling) {
             for (Level& level : style.levels) level.edge = chain;       // its ground and its tint
@@ -939,7 +939,7 @@ struct RetainedCapture {
         Sides pushed = {0, 0, 0, 0};
         MarginDepth inside = deep;
         if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, inside, stops, pushed);
-        lay(own ? margin : pushed);
+        lay(own ? margin : pushed.pixels());
         if (styling) style.space(rule_, shape_, fixed, on, stops);
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a

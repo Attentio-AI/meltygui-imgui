@@ -4351,7 +4351,7 @@ cdef int _shape(rule) except -1:
 
 cdef int _STYLE_PARENT = _style_names.index('parent')
 cdef int _STYLE_DELTA = _style_names.index('delta')
-
+cdef int _STYLE_WRITTEN = _style_names.index('_written')
 
 @cython.freelist(16)
 cdef class StyleValue:
@@ -4548,7 +4548,7 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                 place = (places & 15) - 1
                 if place == _STYLE_KIND:
                     arguments.append(_style_kinds[<int>given[place * 4 + at]])
-                elif each or (place != _STYLE_PARENT and place != _STYLE_DELTA):
+                elif each or (place != _STYLE_PARENT and place != _STYLE_DELTA and place != _STYLE_WRITTEN):
                     arguments.append(given[place * 4 + at])
                 else:
                     arguments.append(_style_value(given + place * 4, count, colour))
@@ -4738,9 +4738,6 @@ def set_freetype(path):
 
 
 cdef FontRule _font_told(value) except *:
-    """A size, a weight, a family or a place as a font run takes it: a rule, a number, a tuple
-    or list of numbers (the stops), or None. The range is held where the font is found
-    (relative_style.h: FontRun::entered)."""
     cdef FontRule told
     cdef vector[float] stops
     told.rule = NULL
@@ -4751,6 +4748,9 @@ cdef FontRule _font_told(value) except *:
     if callable(value):
         told.rule = <void*>value
         told.shape = _shape(value)
+        if getattr(value, '_font_stops', 0):
+            stops.resize(value._font_stops)
+            told.stops = stops_keep(stops)
     elif isinstance(value, (tuple, list)):
         if not value:
             raise ValueError('stops need at least one value')
@@ -4832,7 +4832,7 @@ def style_arguments(rule=None):
     without a default, any other callable is given ``(parent, delta)``."""
     cdef int shape
     if rule is None:
-        return _style_names
+        return _style_names[:-1]  # _written is private to numeric styles.
     shape = _shape(rule)
     names = []
     while shape:
@@ -4970,11 +4970,11 @@ cdef class DrawCapture:
         Lists or tuples define stops for size, weight and family. Each view and nested
         fill advances one stop, holding at the last. Sizes and weights interpolate and
         families switch at the midpoint. A ``level`` rule takes the surrounding place
-        as ``parent``. A numeric ``place`` sets this view's position, starting at zero
+        as ``parent``. A numeric ``place`` shifts the inherited position, starting at zero
         where stops are declared. A pushed font keeps the place.
 
         Rules take the styled size or weight as ``parent`` and the written difference
-        as ``delta`` (zero without a push). A number sets the starting value. None
+        as ``delta`` (zero without a push). A number adds an offset here. None
         inherits it. Pushed fonts keep their written offset from that value.
 
         ``set_style_fonts`` provides fonts, with a stand-in while a size bakes.
@@ -5153,7 +5153,7 @@ cdef class DrawCapture:
         ``outline`` is the width of outlines (``add_rect``), in pixels: a rule asked once per
         outline with ``parent``, the width of the outline of the fill it is drawn on as drawn (0
         where none is), and ``delta``, its own width as written less that one's as written, each a
-        number; or a starting width (zero hides all). It answers a width, or None for the one
+        number, or a signed offset from the written width. It answers a width, or None for the one
         written. An outline that hugs its fill is that fill's own, and what is drawn inside the fill
         measures from it. A wider outline keeps its outer edge and grows inward, one under a pixel
         is a fainter pixel, and 0 draws none. None draws outlines as written.

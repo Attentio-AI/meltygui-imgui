@@ -56,6 +56,7 @@ struct Radii {
 // The margins of a box, in pixels.
 struct Sides {
     float l, t, r, b;
+    Sides pixels() const { return {fmaxf(l, 0), fmaxf(t, 0), fmaxf(r, 0), fmaxf(b, 0)}; }
     bool none() const { return l == 0.0f && t == 0.0f && r == 0.0f && b == 0.0f; }
     bool operator==(const Sides& o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
 };
@@ -89,6 +90,8 @@ inline void style_child_set(bool child) { style_child() = child; }
 struct FontLevel {
     int family = -1; float size = 0.0f, weight = 0.0f, sized = 0.0f, weighted = 0.0f;
     int faced = -1; float place = 0.0f;
+    // Offsets from enclosing scopes survive a change of stop and an authored font push.
+    float size_shift = 0.0f, weight_shift = 0.0f;
 };
 struct FontRun;
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
@@ -102,7 +105,6 @@ struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Si
     // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
     void* stroke_rule;
     int stroke_depth;
-    float stroke_start;
 };
 
 // --- Effects ---------------------------------------------------------------------------------------
@@ -147,12 +149,13 @@ inline ImTextureID look_tag(const LookRow* row) { return (ImTextureID)((uintptr_
     X(parent, 0.0f) \
     X(delta, 0.0f) \
     X(kind, s.ask_kind) \
-    X(depth, s.ask_depth)
+    X(depth, s.ask_depth) \
+    X(_written, 0.0f)
 #define X(name, value) STYLE_##name,
 enum { STYLE_ARGUMENTS(X) STYLE_ARGUMENT_COUNT };
 #undef X
 static_assert(STYLE_ARGUMENT_COUNT <= 15, "a shape holds an argument's place in one hex digit");
-const int STYLE_PER_VALUE = 1 << STYLE_parent | 1 << STYLE_delta;
+const int STYLE_PER_VALUE = 1 << STYLE_parent | 1 << STYLE_delta | 1 << STYLE__written;
 // One bit per argument a shape names.
 inline int style_mask(int shape) {
     int mask = 0;
@@ -270,7 +273,7 @@ inline std::unordered_map<void*, RuleAsked>& rule_asked() {
 }
 // The rule for `count` values, asked of the binding once per new set of the arguments in `mask`
 // (style_mask of its `shape`). `each`: value by value with numbers; otherwise all of them together.
-inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count, int each, const float* parent, const float* offset, float* styled) {
+inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count, int each, const float* parent, const float* offset, float* styled, const float* written = nullptr) {
     RuleKey key;
     memset(&key, 0, sizeof key);    // the padding and the unused values are hashed
     key.rule = rule;
@@ -278,6 +281,8 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
     key.each = each;
     if (mask & 1 << STYLE_parent) for (int i = 0; i < count; ++i) key.given[STYLE_parent][i] = parent[i];
     if (mask & 1 << STYLE_delta) for (int i = 0; i < count; ++i) key.given[STYLE_delta][i] = offset[i];
+    if (written && (mask & 1 << STYLE__written))
+        for (int i = 0; i < count; ++i) key.given[STYLE__written][i] = written[i];
     if (mask & ~STYLE_PER_VALUE) style_context(s, mask, count, key.given);
     auto& answers = rule_answers();
     auto found = answers.find(key);
@@ -304,7 +309,7 @@ struct Style {
     void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
     int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
     int rule_mask = 0, round_mask = 0;      // style_mask of each
-    // The width of outlines (outlined): a rule (borrowed), the fixed `outline_width` when it is
+    // The width of outlines (outlined): a rule (borrowed), the offset `outline_width` when it is
     // null, or as written (`outlining` false).
     void* outline = nullptr;
     int outline_shape = 0, outline_mask = 0;
@@ -451,7 +456,7 @@ struct Style {
         ask_kind = ask_depth = 0.0f;
         if (got[0] != got[0] || got[1] != got[1] || got[2] != got[2] || got[3] != got[3]) return false;
         depth.take(list);
-        out = {fmaxf(got[0], 0.0f), fmaxf(got[1], 0.0f), fmaxf(got[2], 0.0f), fmaxf(got[3], 0.0f)};
+        out = {got[0], got[1], got[2], got[3]};
         return true;
     }
     // Content width is known before the height. Use the same horizontal bounds for
@@ -474,6 +479,7 @@ struct Style {
         Sides edge = {};
         if (gap && room(gap->rule, gap->shape, gap->fixed, chain, kind, depth, gap->stops, edge))
             chain = edge;
+        edge = edge.pixels();
         span.inset(levels[i].min.x, levels[i].max.x, edge);
         return edge;
     }
@@ -566,10 +572,10 @@ struct Style {
         if (rule) {
             // Colour mode keeps RGBA cache entries distinct from four corner radii.
             ask_depth = (float)depth;
-            rule_ask(*this, rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r);
+            rule_ask(*this, rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r, &written.r);
             ask_depth = 0.0f;
             styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b),
-                      fminf(1.0f, fmaxf(0.0f, style_or(styled.a, written.a)))};
+                      style_or(styled.a, written.a)};
         }
         // A rule that leaves the colour where it was written leaves it exactly there: what is
         // drawn on such a fill is not moved at all (mark).
@@ -582,14 +588,14 @@ struct Style {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
             ask_depth = (float)radius_depth;
-            rule_ask(*this, round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl);
+            rule_ask(*this, round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl, &corners.tl);
             ask_depth = 0.0f;
-            rounded = {fmaxf(style_or(rounded.tl, corners.tl), 0.0f), fmaxf(style_or(rounded.tr, corners.tr), 0.0f),
-                       fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
+            rounded = {style_or(rounded.tl, corners.tl), style_or(rounded.tr, corners.tr),
+                       style_or(rounded.br, corners.br), style_or(rounded.bl, corners.bl)};
         }
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
                        (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
-                       below.stroke_rule, below.stroke_depth, below.stroke_start};
+                       below.stroke_rule, below.stroke_depth};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
@@ -624,8 +630,11 @@ struct Style {
     // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
     ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
         const Level& level = add(a, c, unpack_tone(col), corners);
-        corners = level.rounded;
-        return rule ? pack_tone(level.styled, (ImU32)(level.styled.a * 127.0f + 0.5f) << 24) : col;
+        // Level retains signed values for descendants. Limit only the drawing inputs.
+        const Radii& r = level.rounded;
+        corners = {fmaxf(r.tl, 0), fmaxf(r.tr, 0), fmaxf(r.br, 0), fmaxf(r.bl, 0)};
+        const float alpha = fminf(1, fmaxf(0, level.styled.a));
+        return rule ? pack_tone(level.styled, (ImU32)(alpha * 127.0f + 0.5f) << 24) : col;
     }
     // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
     // of the level under it moved.
@@ -635,7 +644,7 @@ struct Style {
         return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
                 fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
     }
-    // The rule of outline widths from here on (borrowed), a fixed width when it is null, or none.
+    // The rule of outline widths from here on (borrowed), a signed offset, or none.
     void outlines(void* rule_, int shape_, float width, bool on) {
         outline = rule_; outline_shape = shape_; outline_mask = style_mask(shape_); outline_width = width; outlining = on;
     }
@@ -649,26 +658,24 @@ struct Style {
         const bool own = hugs(l, a, c);
         void* sequence = (outline_mask & (1 << STYLE_depth)) ? outline : nullptr;
         const int depth = sequence && l.stroke_rule == sequence ? l.stroke_depth + 1 : 0;
-        const float start = outlining && !outline ? outline_width : 0.0f;
         float width = written;
         if (outlining) {
             const float delta = written - l.stroke;
             if (outline) {
                 ask_depth = (float)depth;
-                rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width);
+                rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width, &written);
                 ask_depth = 0.0f;
                 width = style_or(width, written);
             } else {
-                width = start > 0 && start == l.stroke_start ? l.stroked + delta : start;
+                width += outline_width;
             }
-            width = fmaxf(width, 0.0f);
         }
         if (own) {
             Level& held = levels[on];
             held.stroke = written; held.stroked = width;
-            held.stroke_rule = sequence; held.stroke_depth = depth; held.stroke_start = start;
+            held.stroke_rule = sequence; held.stroke_depth = depth;
         }
-        return width;
+        return fmaxf(width, 0.0f);
     }
     // The bounds a..c are the rectangle of `l`, within STYLE_HUG. The ground and the view's own
     // backgrounds (kind 0: its tint, a fill that covers it) are the view's rectangle, `whole`,
@@ -696,9 +703,10 @@ struct Style {
     // What a second run would have to repeat for the views inside to sit where they sit.
     size_t shape() const {
         size_t h = 1469598103934665603ull;
-        static_assert(sizeof(Level) % sizeof(ImU32) == 0, "a level is hashed a word at a time");
+        // Exclude alignment padding after the final counter.
+        constexpr size_t bytes = offsetof(Level, stroke_depth) + sizeof(int);
         for (const Level& l : levels) {
-            ImU32 words[sizeof(Level) / sizeof(ImU32)];
+            ImU32 words[bytes / sizeof(ImU32)];
             memcpy(words, &l, sizeof words);
             for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
         }
@@ -815,6 +823,9 @@ inline void font_tell(ImFont* font, int family, float size, float weight) { font
 inline void fonts_answer(FontResolver resolver) { font_resolver() = resolver; }
 inline ImFont* font_for(int family, float size, float weight) {
     if (family < 0 || !font_resolver()) return nullptr;
+    // Keep the unbounded logical font in FontLevel, including through pushes and reseating.
+    size = fminf(FONT_LARGEST, fmaxf(FONT_SMALLEST, size));
+    weight = fminf(FONT_HEAVIEST, fmaxf(FONT_LIGHTEST, weight));
     const FaceKey key = {family, size, weight};
     auto& found = fonts_found();
     auto known = found.find(key);
@@ -854,7 +865,6 @@ inline FontLevel font_level(ImFont* font) {
 }
 // The value of `stops` at `place`: between two a size and a weight blend, and a family is the
 // nearer one (the further at the midpoint). Past either end the end holds.
-inline float font_hold(float value, float least, float most) { return value < least ? least : value > most ? most : value; }
 inline float font_stop(const std::vector<float>& stops, float place, bool blends) {
     const int last = (int)stops.size() - 1;
     if (place <= 0.0f || last <= 0) return stops[0];
@@ -883,20 +893,22 @@ struct FontRun {
     }
     // One value of a font: the rule's of the one around it (`parent`, as styled) and its own
     // offset from that as written (`delta`; of a family, the family as written). `enters`: no code pushed it (a view begins, a style
-    // block opens), which is where a number is the value. A rule's None is `written`.
-    float value(const FontRule& by, float parent, float delta, float written, bool enters, float least, float most) {
+    // block opens), where an offset applies once. A rule's None is `written`.
+    float value(const FontRule& by, float parent, float delta, float written, bool enters, float place = 0) {
         float styled = parent + delta;
         if (by.rule) {
-            context->ask_kind = context->ask_depth = 0.0f;
-            rule_ask(*context, by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled);
-            styled = style_or(styled, written);
-        } else if (by.given && enters) styled = by.fixed;
-        return styled < least ? least : styled > most ? most : styled;
+            context->ask_kind = 0.0f;
+            context->ask_depth = place;
+            rule_ask(*context, by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled, &written);
+            context->ask_depth = 0.0f;
+            return style_or(styled, written);
+        }
+        return by.given && enters ? styled + by.fixed : styled;
     }
     // The family a font is drawn in, of what a rule or a stop answered: -1 is `around`, and the
     // typeface the code wrote stays the family it wrote (its own icons and glyph ranges).
     static int family(float answer, int around, int written) {
-        const int faced = answer < 0.0f ? around : (int)answer;
+        const int faced = answer < 0 ? around : (int)fminf(answer, FONT_FAMILIES);
         return font_kin(faced) == font_kin(written) ? written : faced;
     }
     // The font that comes into force over `top` under the rules `rules` without a push of the
@@ -913,33 +925,32 @@ struct FontRun {
         }
         if (level.family < 0 || level.size <= 0.0f) return level;
         bool moved = false;
-        if (const int reach = rules.reach()) {
+        if (rules.reach()) {
             float place = top.place;
-            if (which & FONT_PLACED) place = placed;
-            else if (which & FONT_PLACE && rules.places.rule) place = value(rules.places, place, 0.0f, place, true, 0.0f, (float)(reach - 1));
+            if (which & FONT_PLACED) place += placed;
+            else if (which & FONT_PLACE && rules.places.rule) place = value(rules.places, place, 0.0f, place, true);
             else if (which & FONT_STEPS) place += 1.0f;
-            level.place = font_hold(place, 0.0f, (float)(reach - 1));
+            level.place = place;
             moved = level.place != top.place;
         }
         const FontRule& sizes = rules.sizes; const FontRule& weights = rules.weights; const FontRule& faces = rules.faces;
-        if (sizes.stops) {
-            if (which & FONT_SIZE || moved) {
-                const float offset = written ? level.size - levels.front().size : 0.0f;
-                level.sized = font_hold(font_stop(*sizes.stops, level.place, true) + offset, FONT_SMALLEST, FONT_LARGEST);
-            }
-        } else if (which & FONT_SIZE)
-            level.sized = value(sizes, level.sized, level.size - top.size, level.size, !written, FONT_SMALLEST, FONT_LARGEST);
-        if (weights.stops) {
-            if (which & FONT_WEIGHT || moved) {
-                const float offset = written ? level.weight - levels.front().weight : 0.0f;
-                level.weighted = font_hold(font_stop(*weights.stops, level.place, true) + offset, FONT_LIGHTEST, FONT_HEAVIEST);
-            }
-        } else if (which & FONT_WEIGHT)
-            level.weighted = value(weights, level.weighted, level.weight - top.weight, level.weight, !written, FONT_LIGHTEST, FONT_HEAVIEST);
+        if ((which & FONT_SIZE) || (sizes.stops && moved)) {
+            if (!written && sizes.given) level.size_shift += sizes.fixed;
+            const float base = level.size + (sizes.stops ? level.size_shift : 0.0f);
+            level.sized = sizes.stops && !sizes.rule ? base + font_stop(*sizes.stops, level.place, true)
+                : value(sizes, top.sized, level.size - top.size, base, !written, level.place);
+        }
+        if ((which & FONT_WEIGHT) || (weights.stops && moved)) {
+            if (!written && weights.given) level.weight_shift += weights.fixed;
+            const float base = level.weight + (weights.stops ? level.weight_shift : 0.0f);
+            level.weighted = weights.stops && !weights.rule ? base + font_stop(*weights.stops, level.place, true)
+                : value(weights, top.weighted, level.weight - top.weight, base, !written, level.place);
+        }
         if (faces.stops) {
             if (which & FONT_FACE || moved) level.faced = family(font_stop(*faces.stops, level.place, false), top.faced, level.family);
         } else if (which & FONT_FACE && (faces.rule || faces.given))
-            level.faced = family(value(faces, (float)top.faced, (float)level.family, (float)level.family, true, -1.0f, FONT_FAMILIES), top.faced, level.family);
+            level.faced = family(faces.given ? faces.fixed :
+                value(faces, (float)top.faced, (float)level.family, (float)level.family, true), top.faced, level.family);
         return level;
     }
     // The level at this position, with any later block applied over it.
@@ -971,17 +982,19 @@ struct FontRun {
         auto known = font_faces().find(font);
         if (known == font_faces().end()) {
             // Not a font of the host's: as written, and what is pushed over it sees the font under it.
-            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted, top.faced, top.place});
+            levels.push_back(FontLevel{-1, top.size, top.weight, top.sized, top.weighted, top.faced, top.place, top.size_shift, top.weight_shift});
             return font;
         }
         const Face& face = known->second;
         const bool around = top.size > 0.0f;
-        FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f, face.family, top.place};
-        level.sized = value(by.sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false, FONT_SMALLEST, FONT_LARGEST);
-        level.weighted = value(by.weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false, FONT_LIGHTEST, FONT_HEAVIEST);
+        FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f, face.family, top.place, top.size_shift, top.weight_shift};
+        level.sized = by.sizes.stops ? top.sized + face.size - top.size :
+            value(by.sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false);
+        level.weighted = by.weights.stops ? top.weighted + face.weight - top.weight :
+            value(by.weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false);
         const int kept = around && top.family >= 0 && top.faced >= 0 && font_kin(top.family) == font_kin(face.family) ? top.faced : face.family;
         level.faced = family(by.faces.rule && around && top.faced >= 0
-                             ? value(by.faces, (float)top.faced, (float)face.family, (float)face.family, false, -1.0f, FONT_FAMILIES) : -1.0f,
+                             ? value(by.faces, (float)top.faced, (float)face.family, (float)face.family, false) : -1.0f,
                              kept, face.family);
         levels.push_back(level);
         if (level.sized == face.size && level.weighted == face.weight && level.faced == face.family) return font;
@@ -1015,8 +1028,8 @@ inline void Style::text(int at, const ImFont*& font, float& size, int fills) {
     for (int i = 0; i < fills; ++i)
         below = letters->entered(letters->by, below, FONT_VIEW, 0, &here);
     const int face = here.family == below.family || font_kin(here.family) == font_kin(below.family) ? below.faced : here.faced;
-    const float points = font_hold(below.sized + (here.size - below.size), FONT_SMALLEST, FONT_LARGEST);
-    const float weight = font_hold(below.weighted + (here.weight - below.weight), FONT_LIGHTEST, FONT_HEAVIEST);
+    const float points = below.sized + (here.size - below.size);
+    const float weight = below.weighted + (here.weight - below.weight);
     if (points == here.sized && weight == here.weighted && face == here.faced) return;
     if (ImFont* styled = font_for(face, points, weight)) {
         size = (size / font->FontSize) * styled->FontSize;
@@ -1057,7 +1070,7 @@ inline bool push_grid_font(int family, float size, float weight) {
 // between runs, and a size stays what it was.
 struct LevelHash {
     size_t operator()(const FontLevel& k) const {
-        ImU32 words[7];
+        ImU32 words[sizeof(FontLevel) / sizeof(ImU32)];
         memcpy(words, &k, sizeof words);
         size_t h = 1469598103934665603ull;
         for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;

@@ -115,6 +115,18 @@ def test_margin_vector_is_asked_once_with_all_four_sides(frame):
         parent.remargin((1.0, 2.0))
 
 
+def test_signed_style_margin_passes_its_negative_parent_to_the_next_rule(frame):
+    parent, child = frame('parent'), frame('child')
+    parent.remargin(lambda: -4)
+    seen = []
+    def inside(parent):
+        seen.append(tuple(parent))
+        return parent + 7
+    child.remargin(inside)
+    view(parent, lambda: view(child, imgui.get_cursor_screen_pos))
+    assert seen == [(-4,)*4]
+
+
 def test_a_pushed_margin_holds_for_the_items_until_it_is_replaced(frame):
     capture = frame('pushed')
 

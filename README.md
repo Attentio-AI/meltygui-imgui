@@ -151,8 +151,8 @@ From 2.0.20 the width of an outline is relative the same way: `restyle(..., outl
 asks `rule(parent, delta)` once for each outline (`add_rect`, and ImGui's frame and window
 borders) with numbers: `parent` the width of the outline of the fill it is drawn on, as drawn (0
 where none is), and `delta` its own width as written less that one's as written. It answers a
-width, or None for the one written. A positive number sets the starting width. Nested outlines
-preserve their written differences. Zero hides all outlines. A rule can ask for `depth` to
+width, or None for the one written. A signed number shifts the original width.
+Zero leaves the outline unchanged. A rule can ask for `depth` to
 step through nested outlines.
 An outline that hugs its fill is that fill's own, and what is drawn inside the fill measures from
 it. A wider outline keeps its outer edge and grows inward, its round corners with it; one under a
@@ -186,7 +186,7 @@ rule, a number or None. A run begins with the font they make of the font around 
 alone), and every `push_font` in its body is pushed as they answer. A rule is asked
 `rule(parent, delta)` or `rule(parent)`: `parent` is the size (or weight) in force around
 it, as styled, and `delta` how much larger the code wrote this font, 0 unless it pushed
-one. A number is the value where it enters, and a pushed font keeps its written offset
+one. A number shifts the value where it enters, and a pushed font keeps its written offset
 from it; None keeps the written offset. Sizes are held to 4..96 and weights to 100..900. A
 font the host did not tell is pushed as written. `capture.fonts(font, weight, on)` replaces
 the rules for the rest of a run, and `font_open(sizes, weights)` / `font_close()` are a
@@ -209,7 +209,7 @@ bounds independent of the preceding sibling or the previous frame.
 From 2.0.19 the typeface is relative too, and a property can be stops. Each of `font`,
 `weight`, `face` and `level` of `capture.refont(font, weight, on, above, face, level, place)`
 is a rule, a number or None, and the first three may be a list: the stops, read at the place
-of the text. A run begins by moving the place: to `place` when the host gives one, else to
+of the text. Numeric stops shift the written size and weight. Each run moves by `place` when supplied, else to
 what the `level` rule makes of the place around the view, else one stop on; the place is held
 to the longest list. Between two stops a size and a weight are linear and a family is the
 nearer one. A family is the host's number (`set_style_fonts(fonts, resolver, kin)`, with `kin`

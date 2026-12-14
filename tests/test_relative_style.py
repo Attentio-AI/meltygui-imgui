@@ -667,7 +667,24 @@ def test_an_outline_is_as_wide_as_its_rule_makes_the_outline_of_the_fill_it_is_o
     assert spreads[1] - spreads[0] == pytest.approx(1.0) and spreads[1] == spreads[2] == spreads[3]
 
 
-def test_starting_outline_keeps_written_offsets(frame):
+def test_signed_style_outlines_preserve_hidden_width(frame):
+    seen = []
+    def observe(parent, delta):
+        seen.append(parent)
+        return parent + delta
+    capture = frame('signed')
+    capture.restyle(step, outline=-5)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.1,)*3)
+    draw.add_rect(0, 0, 200, 100, (0.9,)*3, 0, 0, 2)
+    capture.rules(step, None, observe)
+    draw.add_rect(10, 10, 80, 60, (0.9,)*3, 0, 0, 8)
+    capture.end()
+    assert seen == [-3]
+
+
+def test_outline_delta_keeps_written_offsets(frame):
     capture = frame('widths')
     capture.restyle(step, outline=5)
     capture.begin(200, 100)
@@ -733,7 +750,7 @@ def test_parent_plus_delta_draws_outlines_as_written(frame):
 def test_an_outline_keeps_its_outer_edge_and_other_strokes_their_width(frame):
     drawn = {}
     # Whole pixels: ImGui draws those from a texture, whose fringe is placed apart from the one it builds for a fraction.
-    for name, outline in (('written', None), ('none', lambda: None), ('wider', 6.0), ('thinner', 2.0)):
+    for name, outline in (('written', None), ('none', lambda: None), ('wider', 3.0), ('thinner', -1.0)):
         capture = frame(f'edge {name}')
         capture.restyle(step, outline=outline)
         capture.begin(200, 100)
@@ -773,11 +790,11 @@ def test_a_wide_outline_on_a_small_rectangle_fills_it_and_stays_inside(frame):
         (left, top, right, bottom), (x0, y0, x1, y1) = bounds[None], bounds[64.0]
         assert x0 >= left - 0.5 and y0 >= top - 0.5 and x1 <= right + 0.5 and y1 <= bottom + 0.5, (rounding, bounds)
 
-def test_an_outline_of_0_draws_nothing_and_one_under_a_pixel_is_fainter(frame):
+def test_an_outline_reduced_to_zero_draws_nothing_and_one_under_a_pixel_is_fainter(frame):
     alpha = {}
     for width in (0.0, 0.5, 1.0):
         capture = frame(f'faint {width}')
-        capture.restyle(step, outline=width)
+        capture.restyle(step, outline=width - 1)
         capture.begin(200, 100)
         draw = imgui.get_window_draw_list()
         draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
@@ -794,7 +811,7 @@ def test_a_pushed_outline_holds_for_the_rest_of_the_run(frame):
     draw = imgui.get_window_draw_list()
     draw.add_rect_filled(10, 10, 110, 60, (0.2, 0.2, 0.2))
     count = draw.vtx_buffer_size
-    capture.rules(step, None, 0.0)
+    capture.rules(step, None, lambda: 0.0)
     draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9))
     assert draw.vtx_buffer_size == count                    # none
     capture.rules(step)
