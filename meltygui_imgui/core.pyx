@@ -14385,17 +14385,22 @@ cdef extern from "layout.h" namespace "meltygui::layout":
     cdef cppclass Tape:
         void* owner
         vector[Sample] samples
-        vector[float] slope
+        vector[double] shift, slope
         int unsupported
         void begin(void*) except +
         void end() except +
         int seed() except +
-        int linear(int, int, float, float) except +
+        int linear(int, int, double, double) except +
+        int maximum(double, double, int, int) except +
+        int narrow(int, double) except +
+        int arithmetic(int, int, double, double, bint) except +
+        void condition(int, int, double, double) except +
         void lose(int) except +
         void check(int) except +
         void reset() except +
-        void direction(int, float) except +
-        void forward()
+        void input(int, double, bint) except +
+        vector[int] dependencies(const vector[int]&) except +
+        void forward(const vector[int]*)
         void set(Input, cimgui.ImVec2, int, int) except +
         Pair read(Output, cimgui.ImVec2, int) except +
     Tape* recording()
@@ -14429,26 +14434,49 @@ cdef class _LayoutTape:
         self.tape.check(0)
         return self.tape.seed()
 
-    def combine(self, int a, int b, float da, float db):
+    def combine(self, int a, int b, double da, double db):
         self.tape.check(a)
         self.tape.check(b)
         return self.tape.linear(a, b, da, db)
+
+    def maximum(self, int a, int b, double x, double y):
+        self.tape.check(a)
+        self.tape.check(b)
+        return self.tape.maximum(x, y, a, b)
+
+    def arithmetic(self, int a, int b, double x, double y, bint divide):
+        self.tape.check(a)
+        self.tape.check(b)
+        return self.tape.arithmetic(a, b, x, y, divide)
+
+    def condition(self, int a, int b, double x, double y):
+        self.tape.check(a)
+        self.tape.check(b)
+        if a != b and x == y:
+            self.losses.append((self.tape.samples.size(), "comparison tie"))
+        self.tape.condition(a, b, x, y)
 
     def lost(self, int node, reason):
         self.tape.check(node)
         self.losses.append((self.tape.samples.size(), reason))
         self.tape.lose(node)
 
-    def results(self, record, direction=None):
+    cdef void evaluate(self, changes, direction, const vector[int]* order) except *:
+        self.tape.reset()
+        for node, amount in changes:
+            self.tape.input(node, amount, False)
+        if direction is not None:
+            for node, amount in direction:
+                self.tape.input(node, amount, True)
+        self.tape.forward(order)
+
+    def results(self, record, direction=None, changes=()):
         cdef size_t i
         cdef int j
         cdef Sample* sample
-        cdef float value
-        if direction is not None:
-            self.tape.reset()
-            for node, amount in direction:
-                self.tape.direction(node, amount)
-            self.tape.forward()
+        cdef double value
+        if direction is not None or changes:
+            self.evaluate(changes, direction, NULL)
         rows = []
         for i in range(self.tape.samples.size()):
             sample = &self.tape.samples[i]
@@ -14456,12 +14484,47 @@ cdef class _LayoutTape:
             for j in range(sample.count):
                 if direction is None:
                     value = sample.value[j]
+                    if changes:
+                        value += self.tape.shift[sample.node[j]] + self.tape.shift[sample.guard]
                 else:
                     value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]
                 values.append(None if isnan(value) else value)
             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,
                                sample.leaf or None, tuple(values)))
         return tuple(rows)
+
+    def sweep(self, points, measures, directions):
+        """Only emit changed or unknown relative responses. Subtract away shared motion."""
+        cdef vector[int] targets, order
+        cdef size_t i, j
+        cdef int edge
+        cdef Sample* sample
+        cdef double value
+        cdef vector[double]* slope = &self.tape.slope
+        names = []
+        for name, (start, end) in measures.items():
+            names.append(name)
+            for i, edge in (start, end):
+                sample = &self.tape.samples.at(i)
+                if edge < 0 or edge >= sample.count:
+                    raise IndexError("Invalid layout component")
+                targets.push_back(sample.node[edge])
+                targets.push_back(sample.guard)
+        order = self.tape.dependencies(targets)
+        curves = {}
+        for label, direction in directions.items():
+            for j, changes in enumerate(points):
+                self.evaluate(changes, direction, &order)
+                for i in range(0, targets.size(), 4):
+                    value = (slope[0][targets[i+2]] - slope[0][targets[i]] +
+                             slope[0][targets[i+1]] + slope[0][targets[i+3]])
+                    if value == 0:
+                        continue
+                    key = names[i // 4], label
+                    if key not in curves:
+                        curves[key] = [0.] * len(points)
+                    curves[key][j] = None if isnan(value) else value
+        return {key: tuple(values) for key, values in curves.items()}
 
 
 cdef inline int _node(_LayoutTape owner, value) except -1:
@@ -14484,9 +14547,11 @@ cdef inline cimgui.ImVec2 _layout_pair(Input op, x, y) except *:
     owner = <_LayoutTape>t.owner
     a = _node(owner, x)
     b = _node(owner, y)
-    v.x = x.value if a else x
-    v.y = y.value if b else y
-    t.set(op, v, a, b)
+    cdef double left = x.value if a else x
+    cdef double top = y.value if b else y
+    v.x = left
+    v.y = top
+    t.set(op, v, t.narrow(a, left), t.narrow(b, top))
     return v
 
 

@@ -1,8 +1,10 @@
 #pragma once
 // A tape belongs to one submission. Only integer node IDs travel with layout.
-// 0 is a constant, 1 an unknown. A direction costs one float per node.
+// 0 is a constant, 1 an unknown. Replay uses displacements from the submitted
+// values, so constant offsets (padding, origins, spacing) need no nodes.
 #include "imgui_internal.h"
 #include "relative_style.h"
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <unordered_map>
@@ -14,9 +16,9 @@ enum Input { Dummy, Button, Invisible, Child, Same, Local, LocalX, LocalY, Scree
 enum Output { Cursor, Position, Available, Region, WindowPos, WindowSize, ItemMin, ItemMax, ItemSize, Measure };
 struct Pair { int x = 0, y = 0; };
 struct Node {
-    enum Op { Linear, Seed, Maximum, Lost } op;
+    enum Op { Linear, Seed, Maximum, Product, Ratio, Check, Lost, Snap, Narrow } op;
     int a, b;
-    float da, db;
+    double x, y;  // coefficients for Linear, original operands otherwise
 };
 struct Sample {
     const char* kind;
@@ -27,7 +29,7 @@ struct Sample {
     int node[4];
 };
 struct State {
-    Pair origin, size, cursor, previous, maximum, start, extent;
+    Pair origin, size, cursor, previous, maximum, start, end, extent;
     int indent = 0, line = 0, previous_line = 0;
 };
 struct Tape;
@@ -42,7 +44,7 @@ struct Tape {
     int frame = 0;
     std::vector<Node> nodes;
     std::vector<Sample> samples;
-    std::vector<float> slope;
+    std::vector<double> shift, slope;
     std::unordered_map<ImGuiWindow*, State> windows;
     std::vector<State> groups, captures;
     int guard = 0;
@@ -81,7 +83,8 @@ struct Tape {
         return int(nodes.size()) - 1;
     }
     int seed() { return add_node({Node::Seed, 0, 0, 0, 0}); }
-    int linear(int a, int b, float da=1, float db=1) {
+    int linear(int a, int b, double da=1, double db=1) {
+        if (a == b && a != 1) { da += db; b = 0; }
         if (!a || !da) {
             if (!b || !db) return 0;
             return db == 1 ? b : add_node({Node::Linear, b, 0, db, 0});
@@ -89,9 +92,21 @@ struct Tape {
         if (!b || !db) return da == 1 ? a : add_node({Node::Linear, a, 0, da, 0});
         return add_node({Node::Linear, a, b, da, db});
     }
-    int maximum(float a, float b, int x, int y) {
-        if (a == b && x != y) return add_node({Node::Maximum, x, y, 0, 0});
-        return a > b ? x : y;
+    int maximum(double a, double b, int x, int y) {
+        return x == y ? x : add_node({Node::Maximum, x, y, a, b});
+    }
+    // Match ImGui's float boundaries before comparing candidates. A few ulps
+    // left over from a fractional recording would otherwise break an exact tie.
+    int narrow(int n, double x) {
+        return n > 1 ? add_node({Node::Narrow, n, 0, x, 0}) : n;
+    }
+    int arithmetic(int a, int b, double x, double y, bool divide) {
+        return add_node({divide ? Node::Ratio : Node::Product, a, b, x, y});
+    }
+    // An ordinary Python branch may change which operations exist. Everything
+    // after a crossed comparison must wait for a fresh recording.
+    void condition(int a, int b, double x, double y) {
+        if (a != b) guard = linear(guard, add_node({Node::Check, a, b, x, y}));
     }
     int lost(int n) { return n ? add_node({Node::Lost, n, 0, 0, 0}) : 0; }
     void lose(int n) { guard = linear(guard, lost(n)); }
@@ -101,20 +116,78 @@ struct Tape {
     }
     void reset() {
         if (nodes.empty()) throw std::runtime_error("Layout recorder has not started");
+        shift.assign(nodes.size(), 0);
         slope.assign(nodes.size(), 0);
-        slope[1] = NAN;
+        shift[1] = slope[1] = NAN;
     }
-    void direction(int n, float amount) { slope.at(n) = amount; }
-    void forward() {
-        for (size_t i=2; i<nodes.size(); ++i) {
+    void input(int n, double amount, bool derivative) {
+        if (nodes.at(n).op != Node::Seed) throw std::invalid_argument("Invalid layout seed");
+        if (!std::isfinite(amount)) throw std::invalid_argument("Non-finite layout seed");
+        (derivative ? slope : shift)[n] = amount;
+    }
+
+    // Backward slice once per sweep. Both alternatives of each maximum matter.
+    std::vector<int> dependencies(const std::vector<int>& targets) const {
+        std::vector<char> used(nodes.size());
+        for (int i : targets) used.at(i) = 1;
+        std::vector<int> order;
+        for (int i = int(nodes.size())-1; i >= 2; --i) if (used[i]) {
+            used[nodes[i].a] = used[nodes[i].b] = 1;
+            order.push_back(i);
+        }
+        std::reverse(order.begin(), order.end());
+        return order;
+    }
+    void forward(const std::vector<int>* order = nullptr) {
+        size_t count = order ? order->size() : nodes.size();
+        for (size_t j = order ? 0 : 2; j < count; ++j) {
+            size_t i = order ? (*order)[j] : j;
             const Node& n = nodes[i];
-            float a = slope[n.a], b = slope[n.b];
+            if (n.op == Node::Seed) continue;
+            double u = shift[n.a], v = shift[n.b], a = slope[n.a], b = slope[n.b];
+            double x = n.x + u, y = n.y + v;
+            double& d = shift[i];
+            double& g = slope[i];
+            if (!std::isfinite(u) || !std::isfinite(v)) { d = g = NAN; continue; }
             switch (n.op) {
-                case Node::Linear: slope[i] = a*n.da + b*n.db; break;
-                case Node::Maximum: slope[i] = (std::isnan(a) || std::isnan(b)) ? NAN : ImMax(a,b); break;
-                case Node::Lost: slope[i] = a == 0 ? 0 : NAN; break;
+                case Node::Linear:
+                    d = u*n.x + v*n.y;
+                    g = a*n.x + b*n.y;
+                    break;
+                case Node::Maximum:
+                    d = ImMax(x,y) - ImMax(n.x,n.y);
+                    g = x > y ? a : x < y ? b :
+                        (std::isnan(a) || std::isnan(b)) ? NAN : ImMax(a,b);
+                    break;
+                case Node::Product:
+                    d = u*n.y + x*v;
+                    g = a*y + x*b;
+                    break;
+                case Node::Ratio:
+                    if (!y) { d = g = NAN; break; }
+                    d = (u - v*(n.x/n.y)) / y;
+                    g = (a - b*(x/y)) / y;
+                    break;
+                case Node::Check:
+                    d = ((x < y) == (n.x < n.y) && (x > y) == (n.x > n.y)) ? 0 : NAN;
+                    g = x == y && a != b ? NAN : d;
+                    break;
+                case Node::Lost:
+                    d = u == 0 ? 0 : NAN;
+                    g = a == 0 ? d : NAN;
+                    break;
+                case Node::Narrow:
+                    d = double(float(x)) - double(float(n.x));
+                    g = a;
+                    break;
+                case Node::Snap:
+                    d = std::trunc(x) - std::trunc(n.x);
+                    g = a;  // ImGui child sizes use whole-pixel steps
+                    break;
                 case Node::Seed: break;
             }
+            if (!std::isfinite(d)) d = g = NAN;
+            if (!std::isfinite(g)) g = NAN;
         }
     }
     Pair sum(Pair a, Pair b) { return {linear(a.x,b.x), linear(a.y,b.y)}; }
@@ -142,7 +215,7 @@ struct Tape {
             case Region: case WindowSize: p = s.size; break;
             case WindowPos: p = s.origin; break;
             case ItemMin: p = s.start; break;
-            case ItemMax: p = sum(s.start, s.extent); break;
+            case ItemMax: p = s.end; break;
             case ItemSize: p = s.extent; break;
             case Measure: p.x = p.y = lost(wrap); break;
         }
@@ -180,6 +253,13 @@ struct Tape {
         if (op == Button || op == Invisible || op == Child) {
             const bool child = op == Child;
             const ImVec2 size = child ? ImFloor(v) : v;
+            if (child) {
+                if (x) supplied.x = x = add_node({Node::Snap, x, 0, v.x, 0});
+                if (y) supplied.y = y = add_node({Node::Snap, y, 0, v.y, 0});
+            }
+            // Zero and negative arguments select different ImGui sizing modes.
+            condition(x, 0, size.x, 0);
+            condition(y, 0, size.y, 0);
             if (size.x <= 0 || size.y <= 0) {
                 ImVec2 room = ImGui::GetContentRegionAvail();
                 Pair delta = available(s);
@@ -201,18 +281,24 @@ struct Tape {
         s.extent = extent;
         ImVec2 at = w->DC.CursorPos;
         ImVec2 end(at.x+size.x, at.y+size.y);
-        Pair far = sum(s.cursor, extent);
+        Pair far = {narrow(linear(s.cursor.x, extent.x), double(at.x) + size.x),
+                    narrow(linear(s.cursor.y, extent.y), double(at.y) + size.y)};
+        s.end = far;
         record(pending ? pending : "item", at, s.cursor, 4, end, far);
         label = int(samples.size()) - 1;
         pending = nullptr;
         supplied = {};
         float height = size.y + offset;
-        int line = maximum(w->DC.CurrLineSize.y, height, s.line, extent.y);
-        int bottom = linear(s.cursor.y, line);
+        int itemHeight = offset ? narrow(extent.y, double(size.y) + offset) : extent.y;
+        int line = maximum(w->DC.CurrLineSize.y, height, s.line, itemHeight);
+        double y = double(at.y) + ImMax(w->DC.CurrLineSize.y, height);
+        int bottom = line == extent.y ? far.y : narrow(linear(s.cursor.y, line), y);
         s.maximum.x = maximum(w->DC.CursorMaxPos.x, end.x, s.maximum.x, far.x);
-        s.maximum.y = maximum(w->DC.CursorMaxPos.y, at.y+ImMax(w->DC.CurrLineSize.y,height), s.maximum.y, bottom);
+        s.maximum.y = maximum(w->DC.CursorMaxPos.y, float(y), s.maximum.y, bottom);
         s.previous = {far.x, s.cursor.y};
-        s.cursor = {linear(s.origin.x, s.indent), bottom};
+        float spacing = context->Style.ItemSpacing.y;
+        int next = spacing ? narrow(bottom, double(float(y)) + spacing) : bottom;
+        s.cursor = {linear(s.origin.x, s.indent), next};
         s.previous_line = line;
         s.line = 0;
     }
@@ -222,7 +308,8 @@ struct Tape {
     }
     void same(ImGuiWindow* w, float position, float spacing) {
         State& s = windows[w];
-        if (!position) lose(supplied.x);
+        condition(supplied.x, 0, position, 0);
+        condition(supplied.y, 0, spacing, 0);
         int base = position ? linear(linear(s.origin.x, s.indent), supplied.x) : s.previous.x;
         s.cursor = {linear(base, spacing < 0 ? 0 : supplied.y), s.previous.y};
         s.line = s.previous_line;

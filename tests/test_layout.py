@@ -73,6 +73,153 @@ def test_same_line_and_wrapped_group(h):
     assert [r.values[1] for r in tape.forward(height=1) if r.kind == "dummy"] == [0, 0, int(h >= 32)]
 
 
+def test_replay_switches_the_wrapping_sibling_without_resubmitting():
+    origin = ui.get_cursor_screen_pos()
+
+    def pair(a, b):
+        with ui.begin_group():
+            ui.dummy(60, a)
+            ui.same_line()
+            ui.dummy(40, b)
+        ui.dummy(120, 12)
+
+    with Recorder() as tape:
+        pair(tape.seed("a", 96), tape.seed("b", 40))
+    first = tape.records
+    for a, b in [(12, 12), (40, 40), (65, 40), (0, 40), (36, 48), (96, 40)]:
+        point = tape.at(a=a, b=b)
+        ui.set_cursor_screen_pos(origin)
+        with Recorder() as oracle:
+            pair(a, b)
+        assert point.records == oracle.records
+        for da, db in [(1, 0), (-1, 0), (0, 1), (1, 1), (-1, -1)]:
+            expected = max(a + da, b + db) - max(a, b)
+            group, next_row = point.forward(a=da, b=db)[2:]
+            assert group.values == (0, 0, 0, expected)
+            assert next_row.values == (0, expected, 0, expected)
+    assert tape.records is first
+    assert tape.forward(a=1)[-1].values[1] == 1
+    measures = {"wrap": ((2, 1), (2, 3)), "gap": ((2, 3), (3, 1))}
+    points = [{"a": a} for a in (16, 40, 64)]
+    assert tape.sweep(points, measures) == {
+        ("wrap", "a"): (0, 1, 1), ("wrap", "b"): (1, 1, 0)}
+    assert tape.sweep(points, measures, {"both": {"a": 1, "b": 1}}) == {
+        ("wrap", "both"): (1, 1, 1)}
+
+
+def test_replay_fractional_capture_does_not_break_an_exact_tie():
+    with Recorder() as tape:
+        with ui.begin_group():
+            ui.dummy(20, tape.seed("a", 99.1))
+            ui.same_line()
+            ui.dummy(20, tape.seed("b", 41.6))
+        ui.dummy(60, 12)
+    for value in (40, 47.25, 60):
+        tied = tape.at(a=value, b=value)
+        group = tied.records[2].values
+        assert group[3] - group[1] == value
+        for seed in ("a", "b"):
+            assert tied.forward(**{seed: 1})[-1].values[1] == 1
+            assert tied.forward(**{seed: -1})[-1].values[1] == 0
+
+
+def test_replay_native_fill_clamp_and_horizontal_wrap():
+    room = ui.get_content_region_available().x
+    with Recorder() as tape:
+        with ui.begin_group():
+            ui.dummy(tape.seed("width", 70), 12)
+            ui.dummy(60, 12)
+        ui.same_line()
+        ui.button("rest", -8, 20)
+    for width in (20, 60, 128, room - 12 - ui.get_style().item_spacing.x, room):
+        point = tape.at(width=width)
+        first, _, group, button = point.records
+        assert group.values[2] - first.values[0] == max(60, width)
+        available = room - (button.values[0] - first.values[0]) - 8
+        assert button.values[2] - button.values[0] == max(4, available)
+        assert point.forward(width=1)[3].values[2] == (width >= 60 and available <= 4)
+
+
+def test_replay_joint_product_clamp_and_division():
+    with Recorder() as tape:
+        h = tape.seed("height", 80)
+        part = tape.seed("part", 0)
+        ui.dummy(120 / h, tape.minimum(60, tape.maximum(1, h * part)))
+        ui.dummy(h / (part + 1), abs(h - 50))
+    for h, p in [(50, .5), (64, 0), (80, .75), (100, 1), (100, .01)]:
+        point = tape.at(height=h, part=p)
+        first, second = point.records
+        assert first.values[2] - first.values[0] == pytest.approx(120 / h, abs=1e-5)
+        assert first.values[3] - first.values[1] == pytest.approx(min(60, max(1, h*p)))
+        assert second.values[2] - second.values[0] == pytest.approx(h / (p+1), abs=1e-5)
+        assert second.values[3] - second.values[1] == abs(h - 50)
+        a, b = point.forward(height=1, part=1)
+        assert a.values[2] == pytest.approx(-120 / h**2)
+        assert a.values[3] == pytest.approx(h + p if 1 <= h*p < 60 else 0)
+        assert b.values[2] == pytest.approx((p+1-h) / (p+1)**2)
+        assert b.values[3] - b.values[1] == (1 if h >= 50 else -1)
+    assert tape.at(height=0).records[0].values[2] is None
+
+
+def test_replay_guarded_python_branch_and_loss():
+    with Recorder() as tape:
+        h = tape.seed("h", 10)
+        ui.dummy(40, h)
+        ui.dummy(20, h if h > 5 else 12)
+        ui.dummy(20, int(h))
+    assert tape.at(h=6).records[1].values[-1] is not None
+    assert tape.at(h=6).records[2].values[-1] is None
+    point = tape.at(h=3)
+    assert point.records[0].values[-1] is not None
+    assert point.records[1].values[-1] is None
+    assert point.forward(h=1)[1].values[-1] is None
+    assert tape.sweep([{"h": 6}, {"h": 3}], {"row": ((1, 1), (1, 3))}) == {
+        ("row", "h"): (1, None)}
+    assert tape.at().records == tape.records
+    with pytest.raises(KeyError):
+        tape.at(missing=1)
+    with pytest.raises(IndexError):
+        tape.sweep([{}], {"bad": ((0, 0), (0, 4))})
+
+
+def test_replay_comparison_with_another_real_type():
+    from fractions import Fraction
+
+    with Recorder() as tape:
+        h = tape.seed("h", 10)
+        ui.dummy(20, h if h > Fraction(5) else 12)
+    assert tape.at(h=6).records[0].values[3] is not None
+    assert tape.at(h=4).records[0].values[3] is None
+
+
+@pytest.mark.parametrize("label", [str, repr, lambda x: f"{x:.0f} px"])
+def test_replay_formatted_auto_width_is_unknown(label):
+    with Recorder() as tape:
+        h = tape.seed("h", 9)
+        ui.dummy(20, h)
+        ui.button(label(h))
+        ui.same_line()
+        ui.dummy(20, 10)
+    assert label(h)
+    assert tape.at(h=100).records[0].values[-1] is not None
+    assert tape.at(h=100).records[1].values[2] is None
+    assert tape.forward(h=1)[2].values[0] is None
+
+
+def test_replay_empty_and_sparse_relative_stack():
+    with Recorder() as empty:
+        pass
+    assert empty.at().records == ()
+    assert empty.sweep([{}], {}) == {}
+    with Recorder() as tape:
+        for i in range(32):
+            ui.dummy(40, tape.seed(str(i), 16))
+    outputs = {f"height{i}": ((i, 1), (i, 3)) for i in range(32)}
+    outputs.update({f"gap{i}": ((i-1, 3), (i, 1)) for i in range(1, 32)})
+    assert tape.sweep([{}, {"1": 90}], outputs) == {
+        (f"height{i}", str(i)): (1, 1) for i in range(32)}
+
+
 def test_child_fill_fixed_and_sibling():
     def scene(name, h, w):
         ui.dummy(w, h)

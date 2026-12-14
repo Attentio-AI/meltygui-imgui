@@ -25,7 +25,7 @@ def benchmark():
     ui.new_frame()
     ui.begin("bench")
     capture = ui.DrawCapture("rows")
-    times = [[] for _ in range(3)]
+    times = [[] for _ in range(5)]
     try:
         for _ in range(34):
             start = perf_counter_ns()
@@ -46,8 +46,18 @@ def benchmark():
                 assert result[-1].values == (0, 511, 0, 512)
                 times[1].append(recorded - plain)
                 times[2].append(queried - recorded)
+                if hasattr(tape, "at"):
+                    replay = tape.at(height=12).records
+                    end = perf_counter_ns()
+                    assert replay[-1].values[-1] == tape.records[-1].values[-1] - 16 * len(LABELS)
+                    times[3].append(end - queried)
+                    last = len(replay) - 1
+                    curves = tape.sweep([{"height": h} for h in (1, 8, 16, 32, 64)],
+                                        {"last": ((last, 1), (last, 3))})
+                    times[4].append(perf_counter_ns() - end)
+                    assert curves == {("last", "height"): (1,) * 5}
             times[0].append(plain - start)
-        for label, samples in zip(("plain", "record", "direction"), times, strict=True):
+        for label, samples in zip(("plain", "record", "direction", "replay", "5-point sweep"), times, strict=True):
             if samples:
                 print(f"{len(LABELS)} rows {label} {median(samples[4:]) / 1e6:.3f} ms")
     finally:
