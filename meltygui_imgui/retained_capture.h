@@ -614,7 +614,7 @@ struct RetainedCapture {
     void cascade() {
         laid = true;
         cascade_flow();
-        if (painted_groups) painted_groups->finish(style, chain, deep, placed);
+        if (painted_groups) grown += painted_groups->finish(style, chain, deep, placed);
     }
     void cascade_flow() {
         cascaded = tightened = false; grown = 0.0f;
@@ -1364,6 +1364,32 @@ inline RetainedCapture* visual_capture(ImDrawList* list) {
     return c;
 }
 
+// A child list may cull the entire paint of an offscreen row. Reserve the
+// inter-row gap at submission, so later hit targets, cursor and scrolling agree.
+inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags) {
+    ImGuiWindow* w = ImGui::GetCurrentWindowRead();
+    bool pressed = ImGui::InvisibleButton(name, size, flags);
+    auto* c = capture_top();
+    if (!c || w == c->window || w->SkipItems || !c->styling || !c->style.gap_on ||
+        !visual_capture(w->DrawList)) return pressed;
+    const ImRect& row = w->DC.LastItemRect;
+    // Only rows occupying a line of their own. Leave handles and inline buttons alone.
+    if (w->DC.LayoutType != ImGuiLayoutType_Vertical ||
+        std::abs(row.Min.x - w->DC.CursorPos.x) > STYLE_EDGE ||
+        row.GetWidth() < w->WorkRect.GetWidth()*0.75f) return pressed;
+    auto& style = c->style;
+    MarginDepth depth = c->deep;
+    Sides edge;
+    if (!style.room(style.gap, style.gap_shape, style.gap_fixed, c->chain, STYLE_BOX,
+                    depth, style.gap_stops, edge)) return pressed;
+    if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
+    auto& batch = c->painted_groups->open(w->DrawList, w, style, c->inspect);
+    float extra = ImMax(edge.t + edge.b, row.Min.y - w->DC.CursorPos.y);
+    batch.rows.push_back({row.Min.y, row.Max.y, extra, w->DrawList->VtxBuffer.Size});
+    w->DC.CursorPos.y += extra;
+    w->DC.CursorMaxPos.y = ImMax(w->DC.CursorMaxPos.y, row.Max.y + edge.b);
+    return pressed;
+}
 // Both declaration paths submit the child's texture immediately before child_dummy.
 // Its window and clip already follow the child's layout. Keep it out of painted groups.
 inline void visual_child(float right, float bottom) {

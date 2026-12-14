@@ -237,6 +237,38 @@ def test_asymmetric_margin_stays_put_when_button_becomes_opaque(mouse, pushed):
     assert not frame(panel, (197, 66))[0]
 
 
+def test_child_row_spacing_tracks_hits_and_scroll_range(mouse):
+    capture, _, frame = mouse
+    capture.remargin((0, 6, 0, 4))
+
+    def rows():
+        capture.begin_view(300, 200, 0, 0, b'panel')
+        imgui.begin_child('messages', 270, 150)
+        states = []
+        for index in range(8):
+            x, y = imgui.get_cursor_screen_pos()
+            clicked = imgui.invisible_button(str(index), 230, 30)
+            states.append((y, imgui.is_item_hovered(), clicked))
+            if imgui.is_item_visible():
+                dl = imgui.get_window_draw_list()
+                dl.add_rect_filled(x, y, x+220, y+28, (0.2,)*3)
+                dl.add_text(x+5, y+6, 0xFFFFFFFF, 'Title')
+        limit = imgui.get_scroll_max_y()
+        imgui.end_child()
+        capture.end_view(False)
+        capture.end()
+        return states, limit
+
+    frame(rows, (50, 180))
+    states, limit = frame(rows, (50, 70))
+    assert states[1][0] - states[0][0] == 40 + imgui.get_style().item_spacing.y
+    assert limit >= 8 * 30 + 7 * 10 - 150
+    point = (55, states[1][0]+24)
+    assert frame(rows, point)[0][1][1]
+    frame(rows, point, True)
+    assert frame(rows, point)[0][1][2]
+
+
 @pytest.mark.parametrize('nested', [False, True])
 @pytest.mark.parametrize('mixed', [False, True])
 def test_child_list_mouse_stays_on_drawn_row(mouse, nested, mixed):

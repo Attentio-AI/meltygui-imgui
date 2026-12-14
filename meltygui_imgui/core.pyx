@@ -8412,7 +8412,7 @@ def invisible_button(str identifier, float width, float height, cimgui.ImGuiButt
     .. wraps::
         bool InvisibleButton(const char* str_id, const ImVec2& size, ImGuiButtonFlags flags = 0)
     """
-    return cimgui.InvisibleButton(
+    return visual_button(
         _bytes(identifier),
         _cast_args_ImVec2(width, height),
         flags
@@ -14295,6 +14295,7 @@ def _box_text(str text='', int fills=1):
     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))
 
 cdef extern from "retained_capture.h" namespace "meltygui":
+    bool visual_button(const char*, cimgui.ImVec2, int) except +
     void visual_child(float, float)
     void visual_line(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float) except +
     void visual_circle(cimgui.ImDrawList*, cimgui.ImVec2, float, cimgui.ImU32, int, float) except +

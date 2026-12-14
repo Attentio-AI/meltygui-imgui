@@ -35,15 +35,20 @@ struct Leaf {
     }
     bool operator==(const Leaf& a) const { return id == a.id && kind == a.kind && box == a.box; }
 };
+enum Axis { Overlay, Across, Down };
 struct Group {
     Rect box;
     int parent, fill;
+    Axis axis = Overlay;   // how the next level is arranged
 };
 
 struct Tree {
     std::vector<Leaf> leaves;
     std::vector<int> owner;
+    std::vector<int> follows;     // preceding group of an ungrouped leaf in a sequence
     std::vector<Group> groups;    // parent before child, -1 is the canvas
+    Axis axis = Overlay;
+    Axis direction(int p) const { return p < 0 ? axis : groups[p].axis; }
 
     void update(const std::vector<Leaf>& next);
     std::vector<std::vector<int>> members() const {
@@ -246,15 +251,21 @@ struct Partition {
                    items[columns.front().items.front()].kind != Text;
         if (parent == -1 && breaks.size() <= 1 && (paragraph || row))
             parent = group(bounds(part), parent);
+        (parent < 0 ? tree.axis : tree.groups[parent].axis) = vertical ? Down : Across;
+        int previousGroup = -1;
         for (const auto& run : runs) {
+            int first = (int)tree.groups.size();
             int on = run.items.size() > 1 ? group(run.box, parent) : parent;
             divide(run.items, on, depth+1);
+            if ((int)tree.groups.size() > first) previousGroup = first;
+            else if (run.items.size() == 1) tree.follows[run.items.front()] = previousGroup;
         }
     }
 
     void build() {
         inside.resize(items.size());
         tree.owner.assign(items.size(), -1);
+        tree.follows.assign(items.size(), -1);
         for (int i = 0; i < (int)previous.leaves.size(); ++i) old.emplace(previous.leaves[i].id, i);
         Run roots, fills;
         for (int i = 0; i < (int)items.size(); ++i)
@@ -281,6 +292,7 @@ inline void Tree::update(const std::vector<Leaf>& next) {
     before.leaves.swap(leaves);
     before.owner.swap(owner);
     groups.clear();
+    axis = Overlay;
     Partition{next, before, *this, {}, {}}.build();
     leaves = next;
 }

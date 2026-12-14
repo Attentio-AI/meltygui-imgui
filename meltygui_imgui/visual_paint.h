@@ -1,6 +1,6 @@
 #pragma once
-// Painted boxes have a fixed allocation. Resolve them on the original draw-list
-// coordinates once the last sibling is known. ImGui flow items keep their own layout.
+// Resolve shared boundaries on original coordinates. The partition provides
+// sibling order. ImGui retains ownership of controls and scrolling rows.
 #include "visual_hierarchy.h"
 #include "relative_style.h"
 
@@ -13,10 +13,16 @@ struct Paint {
         int command = -1;
         ImVec4 limit;
     };
+    enum Edge { Left = 1, Top = 2, Right = 4, Bottom = 8 };
     struct Placement {
         Rect box;
-        Sides chain;
-        MarginDepth depth;
+        Sides chain, edge;
+        MarginDepth depth[4];
+        int shared = 0;
+        Axis flow = Overlay;
+        bool fixed = false, pinned = false;
+        float textRight = FLT_MAX;
+        float advance = 0, cursor = 0, extra = 0;
         float top = FLT_MAX, bottom = -FLT_MAX, dy = 0, widest = 0;
         ImVec2 offset;
     };
@@ -31,6 +37,11 @@ struct Paint {
         std::vector<Decoration> decorations;
         std::unordered_map<ImGuiID, unsigned> sequence;
         std::vector<Placement> layout;
+        struct Row { float y, b, extra; int first; };
+        std::vector<Row> rows;
+        bool listRows = false;
+        float growth = 0;
+        ImGuiWindow* child = nullptr;
         bool inspect = false, tracing = false, moving = false;
         ImRect clip;
         std::vector<int> panels;
@@ -83,6 +94,74 @@ struct Paint {
             b -= right * scale;
         }
 
+        // Each original edge consumes one stop. Matching a parent's boundary
+        // inherits its position and its stop, even if other sides are distinct.
+        void resolve(int i, Style& style, Sides chain, MarginDepth depth) {
+            const auto& group = tree.groups[i];
+            auto& at = layout[i];
+            const int p = group.parent;
+            const Rect a = group.box;
+            if (p >= 0) {
+                const Rect b = tree.groups[p].box;
+                if (std::abs(a.x-b.x) <= STYLE_EDGE) at.shared |= Left;
+                if (std::abs(a.y-b.y) <= STYLE_EDGE) at.shared |= Top;
+                if (std::abs(a.r-b.r) <= STYLE_EDGE) at.shared |= Right;
+                if (std::abs(a.b-b.b) <= STYLE_EDGE) at.shared |= Bottom;
+                chain = layout[p].chain;
+            }
+            at.chain = chain;
+            // Rules receive four sides together. Reuse the answer for every
+            // side at the same stop, including rules which skip that stop.
+            const int bits[] = {Left, Top, Right, Bottom};
+            float Sides::*const parts[] = {&Sides::l, &Sides::t, &Sides::r, &Sides::b};
+            int keys[4], n = 0;
+            Sides answers[4];
+            bool taken[4];
+            for (int side = 0; side < 4; ++side) {
+                auto& here = at.depth[side];
+                here = p < 0 ? depth : layout[p].depth[side];
+                if (at.shared & bits[side]) continue;
+                void* rule = gap.stops ? gap.rule : nullptr;
+                int key = here.at(rule), k = 0;
+                while (k < n && keys[k] != key) ++k;
+                if (k == n) {
+                    keys[n++] = key;
+                    MarginDepth ask = here;
+                    taken[k] = style.room(gap.rule, gap.shape, gap.fixed, chain, STYLE_BOX, ask, gap.stops, answers[k]);
+                }
+                if (taken[k]) {
+                    at.chain.*parts[side] = at.edge.*parts[side] = answers[k].*parts[side];
+                    here.take(rule);
+                }
+            }
+        }
+
+        // Children are emitted before the next sibling, in spatial order.
+        // Measure from the leaves up. Peers in one row contribute their tallest
+        // growth only once. A control owns its hit area and its cursor advance.
+        void measure() {
+            growth = 0;
+            for (int i = (int)layout.size()-1; i >= 0; --i) {
+                const Group& g = tree.groups[i];
+                auto& at = layout[i];
+                Axis axis = tree.direction(g.parent);
+                if (axis == Down && (listRows || at.fixed)) axis = Overlay;
+                if (axis == Across && at.fixed) axis = Overlay;
+                at.flow = axis;
+                if (axis == Down)
+                    at.advance = ImMax(1.f-g.box.height(), at.edge.t + at.extra + at.edge.b);
+                if (axis == Across)
+                    at.advance = ImMax(1.f-g.box.width(), at.edge.l + at.edge.r);
+                if (g.parent < 0) {
+                    if (axis == Down) growth += at.advance;
+                    else growth = ImMax(growth, at.extra);
+                } else {
+                    auto& parent = layout[g.parent];
+                    if (axis == Down) parent.extra += at.advance;
+                    else parent.extra = ImMax(parent.extra, at.extra);
+                }
+            }
+        }
         template<class Flow>
         void place(Style& style, Sides chain, MarginDepth depth, const Flow& flow) {
             // Keep a block of already shaped text together. Top and bottom insets
@@ -101,36 +180,90 @@ struct Paint {
                 layout[p].top = ImMin(layout[p].top, layout[i].top);
                 layout[p].bottom = ImMax(layout[p].bottom, layout[i].bottom);
             }
+            listRows = !rows.empty();
+            for (int i = 0; i < (int)layout.size(); ++i) {
+                const Group& group = tree.groups[i];
+                const int p = group.parent;
+                auto& at = layout[i];
+                MarginDepth inherited = depth;
+                Sides around = chain;
+                if (p >= 0) at.offset = layout[p].offset;
+                else if (list == style.canvas && group.fill >= 0 && !flow.empty()) {
+                    int level = marks[group.fill].level;
+                    int parent = flow[level].on;
+                    inherited = flow[parent].deep;
+                    around = style.levels[parent].edge;
+                    at.offset = ImVec2(flow[level].cx, flow[level].base);
+                }
+                resolve(i, style, around, inherited);
+                if (list == style.canvas) continue;
+                for (const auto& c : style.controls) {
+                    if (c.list != list) continue;
+                    Rect area = {c.min.x, c.min.y, c.max.x, c.max.y};
+                    if (group.box.contains(area)) at.fixed = true;
+                    // A band of tab labels can span several buttons. It must
+                    // stay at their positions even when another band follows.
+                    if (!listRows && group.fill < 0 && group.box.x < area.r && group.box.r > area.x &&
+                        group.box.y < area.b && group.box.b > area.y) {
+                        at.pinned = at.fixed = true;
+                        break;
+                    }
+                }
+            }
+            measure();
+            float root = 0;
             for (int i = 0; i < (int)layout.size(); ++i) {
                 const Group& group = tree.groups[i];
                 int p = group.parent;
                 auto& at = layout[i];
-                at.chain = p < 0 ? chain : layout[p].chain;
-                at.depth = p < 0 ? depth : layout[p].depth;
-                if (p >= 0) at.offset = layout[p].offset;
-                else if (list == style.canvas && group.fill >= 0 && !flow.empty()) {
-                    // A flow parent has already moved these vertices. Continue its
-                    // list of stops and clip in the coordinate space it produced.
-                    int level = marks[group.fill].level;
-                    int parent = flow[level].on;
-                    at.depth = flow[parent].deep;
-                    at.chain = style.levels[parent].edge;
-                    at.offset = ImVec2(flow[level].cx, flow[level].base);
+                const auto& edge = at.edge;
+                Rect a = group.box;
+                Rect parent = p < 0 ? Rect{} : layout[p].box;
+                if (at.pinned) {
+                    at.box = a;
+                    continue;
                 }
-                at.box = inside(group.box, p, true);
-                if (p >= 0 && group.fill < 0) {
-                    at.box.y = group.box.y + layout[p].dy;
-                    at.box.b = group.box.b + layout[p].dy;
-                }
-                Sides edge;
-                if (style.room(gap.rule, gap.shape, gap.fixed, at.chain, STYLE_BOX, at.depth, gap.stops, edge)) {
-                    at.chain = edge;
-                    // A short count needs enough room for its digits. Longer text clips.
-                    float minimum = ImMax(STYLE_LEAST, ImMin(at.widest, at.box.height()));
+                at.box = inside(a, p, true);
+                float& cursor = p < 0 ? root : layout[p].cursor;
+                if (at.flow == Across) {
+                    at.box.x = a.x + (p < 0 ? 0 : parent.x-tree.groups[p].box.x) + cursor + edge.l;
+                    at.box.r = at.box.x + a.width();
+                    if (at.shared & Right) {
+                        at.box.r = parent.r;
+                        if (a.width() < tree.groups[p].box.width()*0.5f) {
+                            // Move the trailing badge intact. The title before it can clip.
+                            at.box.x = ImMax(parent.x, parent.r-a.width());
+                            layout[p].textRight = at.box.x;
+                        } else {
+                            at.box.x = ImMin(at.box.x, at.box.r-STYLE_LEAST);
+                        }
+                    }
+                } else {
+                    float minimum = ImMax(STYLE_LEAST, ImMin(at.widest, a.height()));
                     inset(at.box.x, at.box.r, edge.l, edge.r, minimum);
+                }
+                if (listRows) {
+                    // The row cursor already advanced, including clipped rows.
+                    at.box.y = a.y;
+                    at.box.b = a.b;
+                } else if (at.flow == Down || at.extra != 0) {
+                    at.box.y = a.y + (p < 0 ? 0 : layout[p].dy) + edge.t;
+                    if (at.flow == Down) at.box.y += cursor;
+                    at.box.b = at.box.y + ImMax(STYLE_LEAST, a.height() + at.extra);
+                } else {
+                    if (p >= 0 && group.fill < 0) {
+                        at.box.y = a.y + layout[p].dy;
+                        at.box.b = a.b + layout[p].dy;
+                    }
                     float height = at.top <= at.bottom ? ImMax(STYLE_LEAST, at.bottom-at.top) : STYLE_LEAST;
                     inset(at.box.y, at.box.b, edge.t, edge.b, height);
                 }
+                cursor += at.advance;
+                at.advance = cursor;  // total shift for plain leaves after this sibling
+                if (at.shared & Left) at.box.x = parent.x;
+                if (at.shared & Right) at.box.r = parent.r;
+                if (at.shared & Top) at.box.y = parent.y;
+                if (at.shared & Bottom) at.box.b = parent.b;
                 if (group.fill >= 0 && list != style.canvas) {
                     for (const auto& control : style.controls) {
                         if (control.list != list) continue;
@@ -258,6 +391,19 @@ struct Paint {
             }
         }
 
+        // A panel painted before a run of controls was sized using the original
+        // row heights. Carry the new gaps into that panel before grouping it.
+        void extend() {
+            if (rows.empty()) return;
+            for (size_t i = 0; i < leaves.size(); ++i) {
+                if (leaves[i].kind != Fill) continue;
+                Rect& a = leaves[i].box;
+                const Mark& mark = marks[i];
+                for (const auto& row : rows)
+                    if (mark.end <= row.first && row.y >= a.y-STYLE_EDGE && row.b < a.b-STYLE_EDGE)
+                        a.b += row.extra;
+            }
+        }
         void prepare(Style& style) {
             // A box that holds a layout item and everything on it move in cascade().
             // Keep those vertex ranges out of this pass, including on mixed canvases.
@@ -280,6 +426,7 @@ struct Paint {
             // Leave those to their existing rect rules until the body paints content.
             if (std::none_of(leaves.begin(), leaves.end(), [](const Leaf& a) { return a.kind != Fill; }))
                 leaves.clear();
+            extend();
             tree.update(leaves);
             if (list != style.canvas || !gap.rule || !(style_mask(gap.shape) & (1 << STYLE_kind))) return;
             // A fill with painted contents is a box. A selective rule should
@@ -301,28 +448,42 @@ struct Paint {
             place(style, chain, depth, flow);
             for (int i = 0; i < (int)marks.size(); ++i) {
                 int p = tree.owner[i];
-                if (p < 0) continue;
                 const Mark& mark = marks[i];
                 if (mark.first == mark.end || mark.end > list->VtxBuffer.Size) continue;
+                const int previous = tree.follows[i];
+                const float advance = previous < 0 ? 0 : layout[previous].advance;
+                if (p < 0 && advance == 0) continue;
+                const float dx = tree.direction(p) == Across ? advance : 0;
+                const float dy = tree.direction(p) == Down ? advance : 0;
                 const Leaf& leaf = leaves[i];
-                bool own = tree.groups[p].fill == i;
+                bool own = p >= 0 && tree.groups[p].fill == i;
                 Rect from = leaf.box, to = own ? layout[p].box : inside(from, p, leaf.kind == Fill);
+                if (listRows && leaf.kind == Fill && mark.level > 0)
+                    from.b = style.levels[mark.level].max.y;
                 if (leaf.kind == Text) {
-                    Rect clip = layout[p].box;
-                    const Rect original = tree.groups[p].box;
-                    to.y = from.y + layout[p].dy;
-                    if (tree.groups[p].fill < 0 || from.width() > 0.6f*original.width())
-                        to.x = from.x + clip.x - original.x;
-                    // An inferred line has no painted boundary that could hide its last glyph.
-                    int outer = p;
-                    while (outer >= 0 && tree.groups[outer].fill < 0) outer = tree.groups[outer].parent;
-                    clip = outer >= 0 ? layout[outer].box : Rect{-FLT_MAX,-FLT_MAX,FLT_MAX,FLT_MAX};
-                    clip.x += layout[p].offset.x; clip.r += layout[p].offset.x;
-                    clip.y += layout[p].offset.y; clip.b += layout[p].offset.y;
-                    if (!(layout[p].box == original)) text(mark, from, to, clip);
+                    Rect clip = {-FLT_MAX, -FLT_MAX, FLT_MAX, FLT_MAX};
+                    if (p >= 0) {
+                        const auto& group = tree.groups[p];
+                        const auto& at = layout[p];
+                        if (at.box == group.box && advance == 0) continue;
+                        to.y = from.y + at.dy;
+                        if (group.fill < 0 || from.width() > 0.6f*group.box.width())
+                            to.x = from.x + at.box.x - group.box.x;
+                        // Only a painted boundary can clip the last glyph.
+                        int outer = p;
+                        while (outer >= 0 && tree.groups[outer].fill < 0) outer = tree.groups[outer].parent;
+                        if (outer >= 0) clip = layout[outer].box;
+                        clip.r = ImMax(clip.x, ImMin(clip.r, at.textRight));
+                        clip.x += at.offset.x; clip.r += at.offset.x;
+                        clip.y += at.offset.y; clip.b += at.offset.y;
+                    }
+                    to.x += dx; to.y += dy;
+                    text(mark, from, to, clip);
                     continue;
                 }
-                if (leaf.kind == Image && (to.width() > layout[p].box.width() || to.height() > layout[p].box.height())) {
+                to.x += dx; to.r += dx;
+                to.y += dy; to.b += dy;
+                if (p >= 0 && leaf.kind == Image && (to.width() > layout[p].box.width() || to.height() > layout[p].box.height())) {
                     const Rect& room = layout[p].box;
                     float scale = ImMin(room.width()/from.width(), room.height()/from.height());
                     to.x = (room.x + room.r - from.width()*scale)*0.5f;
@@ -387,6 +548,9 @@ struct Paint {
         if (batch.window != window->ID) batch.tree = Tree();
         batch.list = list;
         batch.window = window->ID;
+        batch.child = list != style.canvas ? window : nullptr;
+        batch.growth = 0;
+        batch.rows.clear();
         batch.tracing = batch.inspect = inspect;
         batch.moving = moving;
         batch.panels.clear();
@@ -403,14 +567,25 @@ struct Paint {
         for (auto& batch : batches) batch.prepare(style);
     }
     template<class Flow>
-    void finish(Style& style, Sides chain, MarginDepth depth, const Flow& flow) {
+    float finish(Style& style, Sides chain, MarginDepth depth, const Flow& flow) {
+        float growth = 0;
         for (auto& batch : batches) {
             if (batch.moving) batch.apply(style, chain, depth, flow);
             if (batch.inspect) batch.show(style, flow);
+            if (!batch.child) growth += batch.growth;
+            else if (batch.moving && batch.rows.empty() && !batch.tree.groups.empty()) {
+                auto& extent = batch.child->DC.CursorMaxPos;
+                for (const auto& at : batch.layout) {
+                    extent.y = ImMax(extent.y, at.box.b + at.edge.b);
+                    extent.x = ImMax(extent.x, at.box.r + at.edge.r);
+                }
+            }
+            batch.child = nullptr;
             batch.list = nullptr;
             batch.gap = {};
         }
         used = 0;
+        return growth;
     }
 };
 

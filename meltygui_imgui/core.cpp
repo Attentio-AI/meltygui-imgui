@@ -1888,7 +1888,7 @@ struct __pyx_obj_14meltygui_imgui_4core__BeginEndGroup {
 };
 
 
-/* "meltygui_imgui/core.pyx":14315
+/* "meltygui_imgui/core.pyx":14316
  * 
  * 
  * cdef class _VisualTree:             # <<<<<<<<<<<<<<
@@ -88968,7 +88968,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_272invisible_button(CYTHON_UNUS
   /* "meltygui_imgui/core.pyx":8415
  *         bool InvisibleButton(const char* str_id, const ImVec2& size, ImGuiButtonFlags flags = 0)
  *     """
- *     return cimgui.InvisibleButton(             # <<<<<<<<<<<<<<
+ *     return visual_button(             # <<<<<<<<<<<<<<
  *         _bytes(identifier),
  *         _cast_args_ImVec2(width, height),
  */
@@ -88976,7 +88976,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_272invisible_button(CYTHON_UNUS
 
   /* "meltygui_imgui/core.pyx":8416
  *     """
- *     return cimgui.InvisibleButton(
+ *     return visual_button(
  *         _bytes(identifier),             # <<<<<<<<<<<<<<
  *         _cast_args_ImVec2(width, height),
  *         flags
@@ -88990,7 +88990,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_272invisible_button(CYTHON_UNUS
   __pyx_t_2 = __Pyx_PyBytes_AsString(__pyx_t_1); if (unlikely((!__pyx_t_2) && PyErr_Occurred())) __PYX_ERR(0, 8416, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":8417
- *     return cimgui.InvisibleButton(
+ *     return visual_button(
  *         _bytes(identifier),
  *         _cast_args_ImVec2(width, height),             # <<<<<<<<<<<<<<
  *         flags
@@ -89001,12 +89001,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_272invisible_button(CYTHON_UNUS
   /* "meltygui_imgui/core.pyx":8415
  *         bool InvisibleButton(const char* str_id, const ImVec2& size, ImGuiButtonFlags flags = 0)
  *     """
- *     return cimgui.InvisibleButton(             # <<<<<<<<<<<<<<
+ *     return visual_button(             # <<<<<<<<<<<<<<
  *         _bytes(identifier),
  *         _cast_args_ImVec2(width, height),
  */
   try {
-    __pyx_t_4 = ImGui::InvisibleButton(__pyx_t_2, __pyx_t_3, __pyx_v_flags);
+    __pyx_t_4 = meltygui::visual_button(__pyx_t_2, __pyx_t_3, __pyx_v_flags);
   } catch(...) {
     __Pyx_CppExn2PyErr();
     __PYX_ERR(0, 8415, __pyx_L1_error)
@@ -127519,7 +127519,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree_2__setstate_cytho
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14319
+/* "meltygui_imgui/core.pyx":14320
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -127568,7 +127568,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14319, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14320, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -127584,13 +127584,13 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14319, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14320, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._visual_groups", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14319, __pyx_L1_error)
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14320, __pyx_L1_error)
   __pyx_r = __pyx_pf_14meltygui_imgui_4core_681_visual_groups(__pyx_self, __pyx_v_records, __pyx_v_previous);
 
   /* function exit code */
@@ -127641,19 +127641,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_visual_groups", 0);
 
-  /* "meltygui_imgui/core.pyx":14321
+  /* "meltygui_imgui/core.pyx":14322
  * def _visual_groups(records, _VisualTree previous=None):
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()             # <<<<<<<<<<<<<<
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  */
-  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14321, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14322, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_v_result = ((struct __pyx_obj_14meltygui_imgui_4core__VisualTree *)__pyx_t_1);
   __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14324
+  /* "meltygui_imgui/core.pyx":14325
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -127664,7 +127664,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_3 = (__pyx_t_2 != 0);
   if (__pyx_t_3) {
 
-    /* "meltygui_imgui/core.pyx":14325
+    /* "meltygui_imgui/core.pyx":14326
  *     cdef Leaf leaf
  *     if previous is not None:
  *         result.tree = previous.tree             # <<<<<<<<<<<<<<
@@ -127674,7 +127674,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_4 = __pyx_v_previous->tree;
     __pyx_v_result->tree = __pyx_t_4;
 
-    /* "meltygui_imgui/core.pyx":14324
+    /* "meltygui_imgui/core.pyx":14325
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -127683,7 +127683,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14326
+  /* "meltygui_imgui/core.pyx":14327
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -127694,26 +127694,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_1 = __pyx_v_records; __Pyx_INCREF(__pyx_t_1); __pyx_t_5 = 0;
     __pyx_t_6 = NULL;
   } else {
-    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14326, __pyx_L1_error)
+    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14327, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14326, __pyx_L1_error)
+    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14327, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_6)) {
       if (likely(PyList_CheckExact(__pyx_t_1))) {
         if (__pyx_t_5 >= PyList_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14326, __pyx_L1_error)
+        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14327, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14326, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14327, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       } else {
         if (__pyx_t_5 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14326, __pyx_L1_error)
+        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14327, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14326, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14327, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       }
@@ -127723,7 +127723,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14326, __pyx_L1_error)
+          else __PYX_ERR(0, 14327, __pyx_L1_error)
         }
         break;
       }
@@ -127735,7 +127735,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       if (unlikely(size != 6)) {
         if (size > 6) __Pyx_RaiseTooManyValuesError(6);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14326, __pyx_L1_error)
+        __PYX_ERR(0, 14327, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -127764,7 +127764,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         Py_ssize_t i;
         PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
         for (i=0; i < 6; i++) {
-          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14326, __pyx_L1_error)
+          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14327, __pyx_L1_error)
           __Pyx_GOTREF(item);
           *(temps[i]) = item;
         }
@@ -127774,7 +127774,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     } else {
       Py_ssize_t index = -1;
       PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
-      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14326, __pyx_L1_error)
+      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14327, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_14);
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __pyx_t_15 = Py_TYPE(__pyx_t_14)->tp_iternext;
@@ -127783,7 +127783,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         __Pyx_GOTREF(item);
         *(temps[index]) = item;
       }
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14326, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14327, __pyx_L1_error)
       __pyx_t_15 = NULL;
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       goto __pyx_L7_unpacking_done;
@@ -127791,7 +127791,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       __pyx_t_15 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14326, __pyx_L1_error)
+      __PYX_ERR(0, 14327, __pyx_L1_error)
       __pyx_L7_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_uid, __pyx_t_8);
@@ -127807,22 +127807,22 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __Pyx_XDECREF_SET(__pyx_v_b, __pyx_t_13);
     __pyx_t_13 = 0;
 
-    /* "meltygui_imgui/core.pyx":14327
+    /* "meltygui_imgui/core.pyx":14328
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)             # <<<<<<<<<<<<<<
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  */
-    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
-    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
-    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
-    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
-    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
-    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14327, __pyx_L1_error)
+    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
+    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14328, __pyx_L1_error)
     __pyx_v_leaf.set(__pyx_t_16, __pyx_t_17, __pyx_t_18, __pyx_t_19, __pyx_t_20, __pyx_t_21);
 
-    /* "meltygui_imgui/core.pyx":14328
+    /* "meltygui_imgui/core.pyx":14329
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -127833,10 +127833,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __pyx_v_leaves.push_back(__pyx_v_leaf);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14328, __pyx_L1_error)
+      __PYX_ERR(0, 14329, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14326
+    /* "meltygui_imgui/core.pyx":14327
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -127846,7 +127846,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14329
+  /* "meltygui_imgui/core.pyx":14330
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)             # <<<<<<<<<<<<<<
@@ -127857,10 +127857,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_v_result->tree.update(__pyx_v_leaves);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14329, __pyx_L1_error)
+    __PYX_ERR(0, 14330, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14330
+  /* "meltygui_imgui/core.pyx":14331
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  *     return result, result.tree.members()             # <<<<<<<<<<<<<<
@@ -127872,11 +127872,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_22 = __pyx_v_result->tree.members();
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14330, __pyx_L1_error)
+    __PYX_ERR(0, 14331, __pyx_L1_error)
   }
-  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14330, __pyx_L1_error)
+  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14331, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14330, __pyx_L1_error)
+  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14331, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_7);
   __Pyx_INCREF(((PyObject *)__pyx_v_result));
   __Pyx_GIVEREF(((PyObject *)__pyx_v_result));
@@ -127888,7 +127888,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_7 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14319
+  /* "meltygui_imgui/core.pyx":14320
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -127922,7 +127922,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14336
+/* "meltygui_imgui/core.pyx":14337
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -127966,11 +127966,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_show_hierarchy(PyObject *__
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_on)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14336, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14337, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14336, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14337, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -127979,17 +127979,17 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_show_hierarchy(PyObject *__
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14336, __pyx_L3_error)
+    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14336, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14337, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._show_hierarchy", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14336, __pyx_L1_error)
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14337, __pyx_L1_error)
   __pyx_r = __pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(__pyx_self, __pyx_v_capture, __pyx_v_on);
 
   /* function exit code */
@@ -128009,7 +128009,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(CYTHON_UNUSE
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_show_hierarchy", 0);
 
-  /* "meltygui_imgui/core.pyx":14338
+  /* "meltygui_imgui/core.pyx":14339
  * def _show_hierarchy(DrawCapture capture not None, bint on):
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)             # <<<<<<<<<<<<<<
@@ -128018,10 +128018,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_show_hierarchy(CYTHON_UNUSE
     meltygui::show_hierarchy(__pyx_v_capture->_capture, __pyx_v_on);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14338, __pyx_L1_error)
+    __PYX_ERR(0, 14339, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14336
+  /* "meltygui_imgui/core.pyx":14337
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -157306,29 +157306,29 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GIVEREF(__pyx_tuple__693);
   __pyx_codeobj__694 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__693, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_box_text, 14293, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__694)) __PYX_ERR(0, 14293, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14319
+  /* "meltygui_imgui/core.pyx":14320
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_tuple__695 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__695)) __PYX_ERR(0, 14319, __pyx_L1_error)
+  __pyx_tuple__695 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__695)) __PYX_ERR(0, 14320, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__695);
   __Pyx_GIVEREF(__pyx_tuple__695);
-  __pyx_codeobj__696 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__695, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14319, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__696)) __PYX_ERR(0, 14319, __pyx_L1_error)
+  __pyx_codeobj__696 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__695, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14320, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__696)) __PYX_ERR(0, 14320, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14336
+  /* "meltygui_imgui/core.pyx":14337
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_tuple__697 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__697)) __PYX_ERR(0, 14336, __pyx_L1_error)
+  __pyx_tuple__697 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__697)) __PYX_ERR(0, 14337, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__697);
   __Pyx_GIVEREF(__pyx_tuple__697);
-  __pyx_codeobj__698 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__697, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14336, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__698)) __PYX_ERR(0, 14336, __pyx_L1_error)
+  __pyx_codeobj__698 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__697, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14337, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__698)) __PYX_ERR(0, 14337, __pyx_L1_error)
 
   /* "(tree fragment)":1
  * def __pyx_unpickle__BeginEndTooltip(__pyx_type, long __pyx_checksum, __pyx_state):             # <<<<<<<<<<<<<<
@@ -158018,15 +158018,15 @@ static int __Pyx_modinit_type_init_code(void) {
   if (PyObject_SetAttr(__pyx_m, __pyx_n_s_BeginEndGroup, (PyObject *)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__BeginEndGroup = &__pyx_type_14meltygui_imgui_4core__BeginEndGroup;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14315, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core__VisualTree.tp_print = 0;
   #endif
   if ((CYTHON_USE_TYPE_SLOTS && CYTHON_USE_PYTYPE_LOOKUP) && likely(!__pyx_type_14meltygui_imgui_4core__VisualTree.tp_dictoffset && __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro == PyObject_GenericGetAttr)) {
     __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro = __Pyx_PyObject_GenericGetAttr;
   }
-  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14315, __pyx_L1_error)
-  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14315, __pyx_L1_error)
+  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
+  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14316, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__VisualTree = &__pyx_type_14meltygui_imgui_4core__VisualTree;
   if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct___py_font) < 0) __PYX_ERR(0, 14147, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
@@ -168723,28 +168723,28 @@ if (!__Pyx_RefNanny) {
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_box_text, __pyx_t_9) < 0) __PYX_ERR(0, 14293, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14319
+  /* "meltygui_imgui/core.pyx":14320
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14319, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14320, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14319, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14320, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14336
+  /* "meltygui_imgui/core.pyx":14337
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14336, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14337, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14336, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14337, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
   /* "(tree fragment)":1

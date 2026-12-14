@@ -281,7 +281,121 @@ def test_child_list_keeps_style_without_claiming_parent_items(frame):
 
 
 @pytest.mark.parametrize("child", [False, True])
-def test_painted_rows_use_their_own_space(frame, child):
+@pytest.mark.parametrize("right", [22, -5])
+def test_shared_right_edge_is_charged_once(frame, child, right):
+    capture = frame('list')
+    capture.remargin((0, 0, right, 0))
+    capture.begin_view(300, 220, 0, 0, b'host')
+    if child:
+        imgui.begin_child('items', 280, 200, False)
+    dl = imgui.get_window_draw_list()
+    marks = []
+    for y in (12, 82):
+        dl.add_rect_filled(10, y+4, 55, y+50, GREY)
+        dl.add_text(22, y+13, 0xFFFFFFFF, 'A')
+        marks.append(dl.vtx_buffer_size)
+        dl.add_rect_filled(70, y, 260, y+54, DARK)
+        dl.add_text(80, y+7, 0xFFFFFFFF, 'Title')
+        marks.append(dl.vtx_buffer_size)
+        dl.add_rect_filled(78, y+25, 260, y+49, GREY)
+        dl.add_text(85, y+29, 0xFFFFFFFF, 'Project')
+    if child:
+        imgui.end_child()
+    capture.end_view(True)
+    data = capture.draw_lists[-1].vtx_buffer_data
+    assert [ctypes.c_float.from_address(data + (i+2)*20).value for i in marks] == [260-right]*4
+
+
+def test_each_edge_keeps_its_own_margin_depth(frame):
+    capture = frame('depth')
+    capture.remargin(lambda depth: (0, 3, 5, 7, 9)[min(4, int(depth))])
+    capture.begin_view(300, 240, 0, 0, b'host')
+    dl = imgui.get_window_draw_list()
+    start = dl.vtx_buffer_size
+    dl.add_rect_filled(10, 10, 280, 220, DARK)
+    dl.add_rect_filled(10, 20, 280, 210, GREY)
+    dl.add_rect_filled(25, 40, 260, 195, DARK)
+    dl.add_text(40, 55, 0xFFFFFFFF, 'Paint')
+    capture.end_view(True)
+    assert box(capture, start+4, start+8) == (13, 28, 277, 202)
+    assert box(capture, start+8, start+12) == (33, 55, 252, 180)
+
+
+def test_shared_right_edge_keeps_a_trailing_badge_whole(frame):
+    capture = frame('badge')
+    capture.remargin((0, 0, 22, 0))
+    capture.begin_view(320, 140, 0, 0, b'host')
+    dl = imgui.get_window_draw_list()
+    dl.add_rect_filled(10, 10, 290, 95, DARK)
+    dl.add_text(20, 21, 0xFFFFFFFF, 'A very long title')
+    first = dl.vtx_buffer_size
+    dl.add_rect_filled(262, 18, 290, 40, GREY)
+    dl.add_text(272, 20, 0xFFFFFFFF, '1')
+    dl.add_text(20, 55, 0xFFFFFFFF, 'Metadata')
+    capture.end_view(True)
+    assert box(capture, first, first+4) == (240, 18, 268, 40)
+
+
+def test_text_tabs_do_not_leave_their_control_bands(frame):
+    capture = frame('tabs')
+
+    def draw(margin):
+        capture.remargin(margin)
+        capture.begin_view(420, 180, 0, 0, b'host')
+        imgui.set_cursor_screen_pos((0, 0))
+        imgui.begin_child('toolbar', 400, 160)
+        dl = imgui.get_window_draw_list()
+        first = dl.vtx_buffer_size
+        for y in (10, 42):
+            for x in (10, 180):
+                imgui.set_cursor_screen_pos((x, y))
+                imgui.invisible_button(str((x, y)), 170, 32)
+                dl.add_text(x+60, y+8, 0xFFFFFFFF, 'Tab')
+        imgui.end_child()
+        capture.end_view(True)
+        data = capture.draw_lists[-1].vtx_buffer_data
+        return [ctypes.c_float.from_address(data+20*(first+n)+4).value for n in (0, 12, 24, 36)]
+
+    assert draw((0, 19, 0, 0)) == draw(None)
+
+
+def test_painted_sibling_pushes_a_plain_label_and_grows_its_container(frame):
+    capture = frame('footer')
+    capture.remargin(lambda depth: (0, 8, 0, 4) if depth == 2 else 0)
+    capture.begin_view(280, 220, 0, 0, b'host')
+    dl = imgui.get_window_draw_list()
+    first = dl.vtx_buffer_size
+    dl.add_rect_filled(10, 10, 250, 160, DARK)
+    dl.add_rect_filled(20, 20, 235, 70, GREY)
+    top = dl.vtx_buffer_size
+    dl.add_text(32, 30, 0xFFFFFFFF, 'Label')
+    bottom = dl.vtx_buffer_size
+    dl.push_clip_rect(32, 100, 130, 122, True)
+    dl.add_text(32, 105, 0xFFFFFFFF, 'Label')
+    dl.pop_clip_rect()
+    end = dl.vtx_buffer_size
+    capture.end_view(True)
+    assert box(capture, first, first+4) == (10, 10, 250, 172)
+    assert box(capture, bottom, end)[1] - box(capture, top, bottom)[1] == 79
+    assert tuple(capture.draw_list.commands[-1].clip_rect) == (32, 112, 130, 134)
+
+
+def test_side_by_side_cards_keep_width_and_push_the_next(frame):
+    capture = frame('horizontal')
+    capture.remargin((4, 0, 6, 0))
+    capture.begin_view(360, 140, 0, 0, b'host')
+    dl = imgui.get_window_draw_list()
+    marks = []
+    for x in (10, 110, 210):
+        marks.append(dl.vtx_buffer_size)
+        dl.add_rect_filled(x, 10, x+90, 60, GREY)
+        dl.add_text(x+8, 15, 0xFFFFFFFF, 'Label')
+    capture.end_view(True)
+    assert [box(capture, i, i+4) for i in marks] == [(14, 10, 104, 60), (124, 10, 214, 60), (234, 10, 324, 60)]
+
+
+@pytest.mark.parametrize("child", [False, True])
+def test_painted_rows_keep_height_and_push_the_next(frame, child):
     capture = frame("painted rows")
     capture.remargin(lambda depth: 0 if depth == 0 else 3)
     for _ in range(2):
@@ -303,9 +417,10 @@ def test_painted_rows_use_their_own_space(frame, child):
         def point(index):
             return tuple((ctypes.c_float * 2).from_address(data + index * 20))
         assert point(first) == (13, 13)
-        assert point(first + 2) == (187, 47)
-        assert point(second) == (13, 63)
-        assert capture.grown == 0
+        assert point(first + 2) == (187, 53)
+        assert point(second) == (13, 69)
+        assert point(second + 2) == (187, 109)
+        assert capture.grown == (0 if child else 12)
 
 
 @pytest.mark.parametrize("child", [False, True])
