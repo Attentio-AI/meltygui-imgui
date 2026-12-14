@@ -14343,7 +14343,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
     void layout_take(RetainedCapture*, int) except +
     LayoutSides layout_row(RetainedCapture*, bint) except +
     bint layout_panel(RetainedCapture*, float) except +
-    bool layout_commit(RetainedCapture*, int, const vector[Leaf]&, const vector[Leaf]&, float) except +
+    LayoutSides layout_space(RetainedCapture*) except +
+    bool layout_commit(RetainedCapture*, int, const vector[Leaf]&, const vector[Leaf]&, cimgui.ImVec2) except +
     void show_hierarchy(RetainedCapture*, bool) except +
 
 
@@ -14359,6 +14360,10 @@ def _layout_margins(DrawCapture capture not None, records):
     margins = layout_margins(capture._capture, leaves)
     return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)
 
+
+def _layout_space(DrawCapture capture not None):
+    cdef LayoutSides edge = layout_space(capture._capture)
+    return edge.l, edge.t, edge.r, edge.b
 
 def _layout_row(DrawCapture capture not None, bint enter):
     cdef LayoutSides edge = layout_row(capture._capture, enter)
@@ -14378,7 +14383,7 @@ def _layout_commit(DrawCapture capture not None, int axis, records):
     """Place verified paint and native item bounds before measuring this capture."""
     cdef vector[Leaf] paint, items
     cdef Leaf leaf
-    if axis not in (0, 1) or not records or records[-1].kind != "cursor":
+    if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:
         return False
     for row in records:
         if len(row.values) != 4:
@@ -14394,7 +14399,7 @@ def _layout_commit(DrawCapture capture not None, int axis, records):
             paint.push_back(leaf)
         else:
             return False
-    return layout_commit(capture._capture, axis, paint, items, records[-1].values[axis])
+    return layout_commit(capture._capture, axis, paint, items, _cast_tuple_ImVec2(records[-1].values))
 
 
 def _show_hierarchy(DrawCapture capture not None, bint on):
@@ -14459,6 +14464,7 @@ cdef extern from "layout.h" namespace "meltygui::layout":
         void begin(void*) except +
         void end() except +
         int seed() except +
+        void viewport(int, int) except +
         int linear(int, int, double, double) except +
         int maximum(double, double, int, int) except +
         int narrow(int, double) except +
@@ -14503,6 +14509,8 @@ cdef class _LayoutTape:
         self.tape.check(0)
         return self.tape.seed()
 
+    def viewport(self, int x, int y):
+        self.tape.viewport(x, y)
     def combine(self, int a, int b, double da, double db):
         self.tape.check(a)
         self.tape.check(b)
@@ -14622,7 +14630,13 @@ cdef class _LayoutTape:
         names = []
         for name, (start, end) in measures.items():
             names.append(name)
-            for i, edge in (start, end):
+            for endpoint in (start, end):
+                if endpoint is None:
+                    # A stationary reference has neither an edge nor a guard dependency.
+                    targets.push_back(0)
+                    targets.push_back(0)
+                    continue
+                i, edge = endpoint
                 sample = &self.tape.samples.at(i)
                 if edge < 0 or edge >= sample.count:
                     raise IndexError("Invalid layout component")

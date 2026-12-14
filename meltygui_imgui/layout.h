@@ -83,6 +83,11 @@ struct Tape {
         return int(nodes.size()) - 1;
     }
     int seed() { return add_node({Node::Seed, 0, 0, 0, 0}); }
+    void viewport(int x, int y) {
+        check(x);
+        check(y);
+        windows[context->CurrentWindow].size = {x, y};
+    }
     int linear(int a, int b, double da=1, double db=1) {
         if (a == b && a != 1) { da += db; b = 0; }
         if (!a || !da) {

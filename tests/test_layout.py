@@ -334,6 +334,30 @@ def test_commit_moves_the_recording_frame_before_end_group():
         capture.close()
 
 
+def test_commit_updates_both_axes_in_one_capture():
+    capture = ui.DrawCapture("axes")
+    capture.remargin((0, 0, 0, 4))
+    try:
+        capture.begin_view(250, 200, 0, 0, b"axes")
+        try:
+            ui.core._layout_take(capture, -1)
+            with Recorder() as tape:
+                x, y = tape.seed("x", 10), tape.seed("y", 20)
+                ui.set_cursor_screen_pos((x, y))
+                ui.invisible_button("second", 40, 30)
+                ui.get_window_draw_list().add_rect_filled(x, y, x + 40, y + 30, 0xffffffff)
+                ui.set_cursor_screen_pos((x + 40, y + 30))
+                ui.get_cursor_screen_pos()
+            dest = tape.at(x=32, y=45).records
+            assert ui.core._layout_commit(capture, 2, dest)
+            assert ui.get_cursor_screen_pos() == dest[-1].values
+        finally:
+            size = capture.end_view(True)
+        assert size[:2] == (72, 83)
+    finally:
+        capture.close()
+
+
 def test_observed_return_value_uses_the_selected_point_after_other_queries():
     with Recorder() as tape:
         gap = tape.seed("gap", 8)
@@ -343,6 +367,18 @@ def test_observed_return_value_uses_the_selected_point_after_other_queries():
     tape.forward(gap=1)
     assert point._value(total) == 180
     assert tape.at()._value(total) == 144
+
+
+def test_sweep_absolute_edges_preserves_sign_zero_and_unknown():
+    with Recorder() as tape:
+        w = tape.seed("w", 50)
+        ui.dummy(100 - w, 20)
+        ui.dummy(tape.unknown(20), 20)
+    measures = {"right": (None, (0, 2)), "back": ((0, 2), None),
+                "still": (None, (0, 1)), "lost": (None, (1, 2))}
+    assert tape.sweep([{}], measures) == {
+        ("right", "w"): (-1.,), ("back", "w"): (1.,), ("lost", "w"): (None,)}
+    assert tape.sweep([{}], {}, {}) == {}
 
 
 def test_replay_empty_and_sparse_relative_stack():

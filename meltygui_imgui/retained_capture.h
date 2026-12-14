@@ -1359,15 +1359,15 @@ inline void show_hierarchy(RetainedCapture* c, bool on) {
     c->inspect = on;
 }
 // Ask the same margin resolver as the paint pass, on the original leaves.
-// A negative axis records neutral cursor advances. On a verified placement
-// the view's own inset and the perpendicular axis still belong to the host.
+// -1 records neutral advances, 0 and 1 consume one axis, 2 consumes both.
+// The view's own outer inset always belongs to the host.
 inline void check_layout(RetainedCapture* c) {
     if (!c || !c->active || c != capture_top() || c->window != c->context->CurrentWindow)
         throw std::runtime_error("Layout needs the active view capture");
 }
 inline void layout_take(RetainedCapture* c, int axis) {
     check_layout(c);
-    if (axis < -1 || axis > 1) throw std::invalid_argument("Invalid layout axis");
+    if (axis < -1 || axis > 2) throw std::invalid_argument("Invalid layout axis");
     c->remaining = c->items;
     if (axis != 0) c->remaining.t = c->remaining.b = 0;
     if (axis != 1) c->remaining.l = c->remaining.r = 0;
@@ -1412,9 +1412,9 @@ inline std::vector<LayoutMargin> layout_margins(RetainedCapture* c, const std::v
 // Finish the recording frame in the same geometry as the next direct call.
 // Check the complete correspondence before touching a vertex or hit rectangle.
 inline bool layout_commit(RetainedCapture* c, int axis, const std::vector<visual::Leaf>& paint,
-                          const std::vector<visual::Leaf>& items, float cursor) {
+                          const std::vector<visual::Leaf>& items, ImVec2 cursor) {
     check_layout(c);
-    if ((axis != 0 && axis != 1) || !std::isfinite(cursor) || !c->painted_groups ||
+    if (axis < 0 || axis > 2 || !std::isfinite(cursor.x) || !std::isfinite(cursor.y) || !c->painted_groups ||
         c->painted_groups->used != 1 || c->style.laid.size() != items.size()) return false;
     auto& batch = c->painted_groups->batches[0];
     if (batch.list != &c->draw || batch.leaves.size() != paint.size() || !batch.decorations.empty()) return false;
@@ -1422,24 +1422,27 @@ inline bool layout_commit(RetainedCapture* c, int axis, const std::vector<visual
         if (paint[i].id != batch.leaves[i].id || batch.marks[i].end > c->draw.VtxBuffer.Size) return false;
     }
     auto& dc = c->window->DC;
-    float far = 0;
+    const int first = axis == 2 ? 0 : axis, last = axis == 2 ? 1 : axis;
+    ImVec2 far;
     size_t next_hit = 0;
     for (size_t i = 0; i < items.size(); ++i) {
         auto& item = c->style.laid[i];
         const auto& to = items[i].box;
-        far = ImMax(far, to.end(axis == 1));
-        if (items[i].id && next_hit < c->hits.size()) {
-            auto& hit = c->hits[next_hit];
-            if (hit.id == items[i].id && hit.start[axis] == item.min[axis]) {
-                hit.start[axis] = to.start(axis == 1);
-                hit.end[axis] = to.end(axis == 1);
-                hit.min[axis] = ImMax(hit.start[axis], c->window->ClipRect.Min[axis]);
-                hit.max[axis] = ImMin(hit.end[axis], c->window->ClipRect.Max[axis]);
-                ++next_hit;
+        ItemHit* hit = next_hit < c->hits.size() ? &c->hits[next_hit] : nullptr;
+        if (hit && items[i].id && hit->id == items[i].id &&
+            hit->start.x == item.min.x && hit->start.y == item.min.y) ++next_hit;
+        else hit = nullptr;
+        for (int d = first; d <= last; ++d) {
+            item.min[d] = to.start(d == 1);
+            item.max[d] = to.end(d == 1);
+            far[d] = ImMax(far[d], item.max[d]);
+            if (hit) {
+                hit->start[d] = item.min[d];
+                hit->end[d] = item.max[d];
+                hit->min[d] = ImMax(hit->start[d], c->window->ClipRect.Min[d]);
+                hit->max[d] = ImMin(hit->end[d], c->window->ClipRect.Max[d]);
             }
         }
-        item.min[axis] = to.start(axis == 1);
-        item.max[axis] = to.end(axis == 1);
     }
     for (size_t i = 0; i < paint.size(); ++i) {
         const auto& mark = batch.marks[i];
@@ -1449,12 +1452,16 @@ inline bool layout_commit(RetainedCapture* c, int axis, const std::vector<visual
         leaf.box = to;
         if (leaf.kind == visual::Fill && mark.level > 0 && mark.level < (int)c->style.levels.size()) {
             auto& level = c->style.levels[mark.level];
-            level.min[axis] = to.start(axis == 1);
-            level.max[axis] = to.end(axis == 1);
+            for (int d = first; d <= last; ++d) {
+                level.min[d] = to.start(d == 1);
+                level.max[d] = to.end(d == 1);
+            }
         }
     }
-    dc.CursorPos[axis] = cursor;
-    dc.CursorMaxPos[axis] = far;
+    for (int d = first; d <= last; ++d) {
+        dc.CursorPos[d] = cursor[d];
+        dc.CursorMaxPos[d] = far[d];
+    }
     layout_take(c, axis);
     return true;
 }
@@ -1473,6 +1480,19 @@ inline RetainedCapture* visual_capture(ImDrawList* list) {
     return c;
 }
 
+// Resolve sibling allocations before a hosted child starts drawing.
+inline Sides layout_space(RetainedCapture* c) {
+    if (!c || c != capture_top() || !c->styling || !c->style.gap_on || layout::recording()) return {};
+    auto* w = ImGui::GetCurrentWindowRead();
+    if (!w || w->SkipItems || w->DC.CurrentColumns || c->context->CurrentTable ||
+        !visual_capture(w->DrawList)) return {};
+    MarginDepth depth = c->deep;
+    auto& style = c->style;
+    Sides edge{};
+    if (!style.room(style.gap, style.gap_shape, style.gap_fixed, c->chain, STYLE_BOX,
+                    depth, style.gap_stops, edge)) return {};
+    return edge;
+}
 // Only a measured accumulation feeding a painted far edge can wrap.
 inline bool layout_panel(RetainedCapture* c, float bottom) {
     if (!c || c != capture_top() || !c->painted_groups || !c->painted_groups->used) return false;

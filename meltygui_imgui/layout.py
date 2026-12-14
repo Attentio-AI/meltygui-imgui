@@ -102,7 +102,8 @@ class Recorder:
     def sweep(self, points, measures, directions=None):
         """Sparse signed changes of differences across configurations.
 
-        Each measure names (start, end), each endpoint is (record index, component).
+        Each measure names (start, end). Use (record index, component) for
+        an edge or None for a fixed reference, e.g. (None, (i, 2)) for right.
         Directions default to one positive unit per seed. Absent curves are zero
         at every probed point. Unknowns survive as None.
         """

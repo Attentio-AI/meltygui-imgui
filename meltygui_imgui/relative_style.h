@@ -490,8 +490,8 @@ struct Style {
               MarginDepth& depth, bool stops, Sides& out) {
         const bool taken = margin_room(rule_, shape_, fixed, around, kind, depth, stops, out);
         if (kind == STYLE_BOX && measured_axis >= 0) {
-            if (measured_axis == 1) out.t = out.b = 0;
-            else out.l = out.r = 0;
+            if (measured_axis != 0) out.t = out.b = 0;
+            if (measured_axis != 1) out.l = out.r = 0;
         }
         return taken;
     }
