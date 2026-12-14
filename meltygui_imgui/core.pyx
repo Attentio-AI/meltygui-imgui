@@ -105,8 +105,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
                    float outline_width, bool outlining)
-        void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls) except +
-        void margins(void* rule, int shape, float l, float t, float r, float b, bool on) except +
+        void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
+        void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops) except +
         void rescroll(float x, float y)
         void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place)
         void font_rules(const FontRules& by, bool on) except +
@@ -4355,9 +4355,8 @@ cdef int _STYLE_DELTA = _style_names.index('delta')
 
 @cython.freelist(16)
 cdef class StyleValue:
-    """What a `background` or `radius` rule is given as `parent` and `delta`: the four RGBA channels
-    of a colour, or the four corners of a rectangle (top left, top right, bottom right, bottom
-    left). It reads like a tuple (`parent[0]`, `len`, `for`, `==`) and its arithmetic is value by
+    """The `parent` and `delta` of a background (RGBA), radius (clockwise from top left)
+    or margin (left, top, right, bottom). It reads like a tuple (`parent[0]`, `len`, `for`, `==`) and its arithmetic is value by
     value, with a number, a tuple of as many, or another one, on either side:
 
         parent + delta + 0.03
@@ -4532,8 +4531,7 @@ cdef float _style_number(answer) except? -1.0:
 cdef void _style_answer(void* rule, int shape, int count, int each, const float* given, float* styled) with gil:
     """The rule for `count` values, with the arguments of its `shape`: `given` holds four floats
     per argument (relative_style.h asks once per new set). `each`: asked value by value, with
-    numbers (the sides of a margin). Otherwise asked once (the four RGBA channels of a colour, four
-    corner radii) with `parent` and `delta` a StyleValue, and it answers as many values, or a
+    numbers. Otherwise asked once (RGBA channels, corner radii or margin sides) with `parent` and `delta` a StyleValue, and it answers as many values, or a
     number for all of them. A rule that raises leaves `styled` as it was."""
     global _style_error
     cdef int at, value, places, place
@@ -5030,14 +5028,16 @@ cdef class DrawCapture:
         self._capture.font_around(token)
 
     cdef _sides(self, margin, bint running, bint scrolls=False):
-        """Tell the capture a margin: None, four sides, or a rule asked for each side."""
+        """Tell the capture a margin: None, four sides, or a rule for all sides."""
         cdef void* rule = NULL
         cdef int shape = 0
         cdef float left = 0, top = 0, right = 0, bottom = 0
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
+        cdef bint stops = False
         if callable(margin):
             shape = _shape(margin)
+            stops = getattr(margin, '_margin_stops', False)
             rule = <void*>margin
             if self._asked is None:
                 self._asked = []
@@ -5048,17 +5048,17 @@ cdef class DrawCapture:
             left, top, right, bottom = margin
         if running:
             self._margin_now = margin
-            self._capture.margins(rule, shape, left, top, right, bottom, margin is not None)
+            self._capture.margins(rule, shape, left, top, right, bottom, margin is not None, stops)
         else:
             if self._capture.active and callable(self._margin):
                 # The run that is drawing wrote its fills under the rule this replaces: kept as a pushed one is.
                 self._asked = (self._asked or []) + [self._margin]
             self._margin = margin
-            self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls)
+            self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls, stops)
 
     def remargin(self, margin=None, bint scrolls=False):
         """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
-        bottom)`` in pixels, or a rule asked for each side, with ``parent`` the margin of the view
+        bottom)`` in pixels, or a rule for all four sides together, with ``parent`` the margin of the view
         this one runs in. A margin is around the view and around each item its body lays out: a
         view that wraps measures that much larger, one called in the flow of a margin keeps what
         the flow gave it.
@@ -5153,7 +5153,7 @@ cdef class DrawCapture:
         ``outline`` is the width of outlines (``add_rect``), in pixels: a rule asked once per
         outline with ``parent``, the width of the outline of the fill it is drawn on as drawn (0
         where none is), and ``delta``, its own width as written less that one's as written, each a
-        number; or a number, the width of every outline. It answers a width, or None for the one
+        number; or a starting width (zero hides all). It answers a width, or None for the one
         written. An outline that hugs its fill is that fill's own, and what is drawn inside the fill
         measures from it. A wider outline keeps its outer edge and grows inward, one under a pixel
         is a fainter pixel, and 0 draws none. None draws outlines as written.

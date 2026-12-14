@@ -144,11 +144,16 @@ From 2.0.11 one rule's answers can be dropped: `forget_style(address)`, with the
 `id`. Answers are kept by that address, so a host that frees a rule calls it before
 another rule can be given the address.
 
+A margin rule gets all four sides together as a `StyleValue` in left, top, right, bottom
+order. For example, `lambda parent: parent + (4, 0, 0, 0)` adds four pixels on the left.
+It can return four sides, a uniform number, or None to skip that element.
 From 2.0.20 the width of an outline is relative the same way: `restyle(..., outline=rule)`
 asks `rule(parent, delta)` once for each outline (`add_rect`, and ImGui's frame and window
 borders) with numbers: `parent` the width of the outline of the fill it is drawn on, as drawn (0
 where none is), and `delta` its own width as written less that one's as written. It answers a
-width, or None for the one written; a number in place of the rule is the width of every outline.
+width, or None for the one written. A positive number sets the starting width. Nested outlines
+preserve their written differences. Zero hides all outlines. A rule can ask for `depth` to
+step through nested outlines.
 An outline that hugs its fill is that fill's own, and what is drawn inside the fill measures from
 it. A wider outline keeps its outer edge and grows inward, its round corners with it; one under a
 pixel is a fainter pixel and 0 draws none. `rules(rule, radius, outline)` takes it for a push, and

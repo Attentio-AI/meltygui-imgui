@@ -57,6 +57,17 @@ struct Sides {
     bool none() const { return l == 0.0f && t == 0.0f && r == 0.0f && b == 0.0f; }
     bool operator==(const Sides& o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
 };
+// A rule can ask for the total depth. A list counts only margins taken under that list.
+struct MarginDepth {
+    void* list = nullptr;
+    int count = 0, total = 0;
+    int at(void* stops) const { return !stops ? total : stops == list ? count : 0; }
+    void take(void* stops) {
+        count = stops ? at(stops) + 1 : 0;
+        list = stops;
+        ++total;
+    }
+};
 // The margin around each item that the view which draws lays out in `window`, or none (`sides`
 // null): ImGui::ItemSize and ImGui::SameLine put it between two items. A RetainedCapture sets it
 // for its run (margin_enter) and gives it back as it ends.
@@ -85,7 +96,12 @@ struct FontRun;
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
-struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; void* rounding; int depth, radius_depth; };
+struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; void* rounding; int depth, radius_depth;
+    // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
+    void* stroke_rule;
+    int stroke_depth;
+    float stroke_start;
+};
 
 // --- Effects ---------------------------------------------------------------------------------------
 // A level under effects is drawn by the host's raster with programs of the host's (MeltyGUI:
@@ -160,8 +176,7 @@ inline void style_forget_rule(void* rule);
 
 // A rule for `count` values (three channels, four corners), answered by the binding (core.pyx):
 // `given` is four floats per argument, in the order of STYLE_ARGUMENTS; `shape` says which to pass.
-// `each`: it is asked value by value with numbers (a margin's sides); otherwise once, with `parent`
-// and `delta` all the values together (a colour, the corners: core.pyx StyleValue).
+// Scalar rules take numbers. Colours, corners and margins take a StyleValue.
 typedef void (*StyleRule)(void* rule, int shape, int count, int each, const float* given, float* styled);
 inline StyleRule& style_rule() { static StyleRule value = nullptr; return value; }
 
@@ -399,7 +414,7 @@ struct Style {
     }
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
-    // The margin of the fills written from here on (space): a rule asked for each side, the fixed
+    // The margin of the fills written from here on (space): a rule for all sides, the fixed
     // sides when it is null, or none. `whole` is the view's size: a fill that covers it is the
     // view's own background. `cascades`: a fill of this run has a margin.
     bool gap_on = false, cascades = false;
@@ -407,26 +422,33 @@ struct Style {
     int gap_shape = 0;
     Sides gap_fixed = {0, 0, 0, 0};
     ImVec2 whole;
-    void space(void* rule_, int shape_, const Sides& fixed, bool on) { gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; }
+    bool gap_stops = false;
+    void space(void* rule_, int shape_, const Sides& fixed, bool on, bool stops) {
+        gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; gap_stops = stops;
+    }
     // The margin each fill of the view's was written under, by level: asked as the run ends
     // (RetainedCapture::cascade), when it is known which of them hold an item.
-    struct Gap { int level; void* rule; int shape; Sides fixed; };
+    struct Gap { int level; void* rule; int shape; Sides fixed; bool stops; };
     std::vector<Gap> gaps;
     float ask_kind = 0.0f, ask_depth = 0.0f;    // the `kind` and `depth` of what a margin rule is asked for now
     // The margin of one thing of `kind` with `depth` margins around it, the nearest of them
     // `around`. False: it takes none and is no level of the margin (the rule answered None; fixed
     // sides, or a rule that names no `kind`, are for views and boxes).
     // Lever: who takes a margin without being named.
-    bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind, int depth, Sides& out) {
+    bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind,
+              MarginDepth& depth, bool stops, Sides& out) {
         out = Sides{0, 0, 0, 0};
         const int mask = rule_ ? style_mask(shape_) : 0;
         if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
-        if (!rule_) { out = fixed; return true; }
-        ask_kind = (float)kind; ask_depth = (float)depth;
+        if (!rule_) { out = fixed; depth.take(nullptr); return true; }
+        void* list = stops ? rule_ : nullptr;
+        ask_kind = (float)kind; ask_depth = (float)depth.at(list);
         const float none[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         float got[4];
-        rule_ask(*this, rule_, shape_, mask, 4, true, &around.l, none, got);
+        rule_ask(*this, rule_, shape_, mask, 4, false, &around.l, none, got);
+        ask_kind = ask_depth = 0.0f;
         if (got[0] != got[0] || got[1] != got[1] || got[2] != got[2] || got[3] != got[3]) return false;
+        depth.take(list);
         out = {fmaxf(got[0], 0.0f), fmaxf(got[1], 0.0f), fmaxf(got[2], 0.0f), fmaxf(got[3], 0.0f)};
         return true;
     }
@@ -512,13 +534,14 @@ struct Style {
                        fmaxf(style_or(rounded.br, corners.br), 0.0f), fmaxf(style_or(rounded.bl, corners.bl), 0.0f)};
         }
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
-                       (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth};
+                       (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
+                       below.stroke_rule, below.stroke_depth, below.stroke_start};
         if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
             level.kind = 1;
             if (gap || !gap_fixed.none()) {
-                gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
+                gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed, gap_stops});
                 cascades = true;
             }
         }
@@ -540,7 +563,7 @@ struct Style {
             type.resize(levels.size());
             type.push_back(held);
         }
-        gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed});
+        gaps.push_back(Gap{(int)levels.size(), gap, gap_shape, gap_fixed, gap_stops});
         levels.push_back(level);
         cascades = true;
     }
@@ -567,18 +590,30 @@ struct Style {
     // own offset from that one as written (`delta`). One that hugs that fill is the fill's own, and
     // what is drawn inside the fill measures from it; any other holds nothing.
     float outlined(const ImVec2& a, const ImVec2& c, float written) {
-        Level& l = levels[under(a, c)];
+        const int on = under(a, c);
+        const Level& l = levels[on];
+        const bool own = hugs(l, a, c);
+        void* sequence = (outline_mask & (1 << STYLE_depth)) ? outline : nullptr;
+        const int depth = sequence && l.stroke_rule == sequence ? l.stroke_depth + 1 : 0;
+        const float start = outlining && !outline ? outline_width : 0.0f;
         float width = written;
         if (outlining) {
-            width = outline_width;
+            const float delta = written - l.stroke;
             if (outline) {
-                const float delta = written - l.stroke;
+                ask_depth = (float)depth;
                 rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width);
+                ask_depth = 0.0f;
                 width = style_or(width, written);
+            } else {
+                width = start > 0 && start == l.stroke_start ? l.stroked + delta : start;
             }
             width = fmaxf(width, 0.0f);
         }
-        if (hugs(l, a, c)) { l.stroke = written; l.stroked = width; }
+        if (own) {
+            Level& held = levels[on];
+            held.stroke = written; held.stroked = width;
+            held.stroke_rule = sequence; held.stroke_depth = depth; held.stroke_start = start;
+        }
         return width;
     }
     // The bounds a..c are the rectangle of `l`, within STYLE_HUG. The ground and the view's own

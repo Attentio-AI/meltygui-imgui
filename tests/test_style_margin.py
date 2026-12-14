@@ -94,21 +94,21 @@ def test_a_view_with_a_margin_in_a_view_without_one_brings_its_own(frame):
     assert start == (8, 8)
 
 
-def test_a_rule_is_asked_for_each_side_with_the_margin_around(frame):
+def test_margin_vector_is_asked_once_with_all_four_sides(frame):
     parent, child = frame('parent'), frame('child')
     asked = []
 
-    def rule(parent):
-        asked.append(parent)
-        return parent + 2.0
+    def rule(parent, delta):
+        asked.append((parent, delta))
+        return parent + delta + (2, 3, 4, 5)
 
     parent.remargin(rule)
     child.remargin(rule)
     (outer, inner), _ = view(parent, lambda: (imgui.get_cursor_screen_pos(),
                                               view(child, imgui.get_cursor_screen_pos, width=100.0, x=4.0, y=4.0)[0]))
-    assert outer == (4, 4)                      # 2 around the view, 2 around its items
-    assert inner == (2 + 4, 2 + 4)              # 4 of its own: 2 of them the flow gave, and 4 around its items
-    assert asked == [0.0] * 4 + [2.0] * 4       # four sides, once per margin around
+    assert outer == (4, 6)
+    assert inner == (6, 9)
+    assert asked == [((0,) * 4, (0,) * 4), ((2, 3, 4, 5), (0,) * 4)]
     with pytest.raises(TypeError, match='width'):
         parent.remargin(lambda width: 1.0)
     with pytest.raises(TypeError, match='four sides'):

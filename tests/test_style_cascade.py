@@ -670,7 +670,7 @@ def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
 
     capture.remargin(rule)
     run(capture, boxes)
-    assert sorted(set(asked)) == [0.0, 2.0]             # the view, and the boxes on it
+    assert asked == [(0,) * 4, (2,) * 4]             # the view, and the boxes on it
     assert imgui.style_arguments(lambda parent, kind, depth: 0.0) == ('parent', 'kind', 'depth')
 
 
@@ -709,7 +709,7 @@ def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
     kept = getrefcount(rule)
     capture.end_view(True)
     assert kept == held                                 # the run's fills borrowed it: it is not freed under them
-    assert asked == ['view'] * 4 + ['box'] * 4 and box(capture, first, first + 4) == (18, 28, 192, 68)
+    assert asked == ['view', 'box'] and box(capture, first, first + 4) == (18, 28, 192, 68)
     run(capture, lambda: None)
     assert getrefcount(rule) == held - 1                # let go as the next run begins
 

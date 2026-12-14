@@ -88,12 +88,12 @@ struct RetainedCapture {
     // or null for the fixed `edges`. A margin is around the view and around each item its body lays out.
     void* edge = nullptr;
     int edge_shape = 0;
+    bool edge_stops = false;
     Sides edges = {0, 0, 0, 0};
     bool margined = false;
     Sides margin = {0, 0, 0, 0};    // this run's own margin: what `edge` made of the margin around
     Sides chain = {0, 0, 0, 0};     // the margin what is in it sees around itself: its own, or the one around when it took none
-    bool taken = false;             // it took a margin (Style::room): it is one of those around what is in it
-    int deep = 0, above_deep = 0;   // how many margins are around it, and around a view called in the one set with surround
+    MarginDepth deep, above_deep;   // margins inside this view and inside its parent
     Sides items = {0, 0, 0, 0};     // the margin around each item its body lays out now (margins changes it)
     Sides band = {0, 0, 0, 0};      // its margin beyond what the flow of the view around it gave it: kept clear inside its rectangle
     Sides reach = {0, 0, 0, 0};     // how far its rectangle is past the content of the view around it (right, bottom)
@@ -183,7 +183,6 @@ struct RetainedCapture {
         margin_above = style_margin();
         style_margin() = ItemMargin();
         margin = items = band = chain = Sides{0, 0, 0, 0};
-        taken = false;
         given = ImVec2(width, height);
         paint_at = -1;
         hover_children(shifted(context->IO.MousePos, parent_origin));
@@ -517,7 +516,9 @@ struct RetainedCapture {
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
-            && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked))) return 0;
+            && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
+                && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth
+                && l.stroke_start == child.ground.stroke_start))) return 0;
         child.ground = l;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
@@ -555,7 +556,7 @@ struct RetainedCapture {
         float grow = 0;         // how much taller the containers on it make it
         float after = 0;        // a container's margin above and below it
         int on = 0, kind = 0;   // the level it sits on; 0: the view's ground, 1: a mark, 2: a container
-        int deep = 0;           // how many margins are around what is on it
+        MarginDepth deep;
     };
     std::vector<Placed> placed;
     std::vector<int> rows;      // cascade's own: the fills by level, each level's from the top down
@@ -605,7 +606,7 @@ struct RetainedCapture {
             Level& l = levels[i];
             Placed& p = placed[i];
             p.min = p.near = l.min; p.max = p.far = l.max;
-            p.deep = i ? placed[l.on].deep : deep + taken;
+            p.deep = i ? placed[l.on].deep : deep;
             p.kind = !i || l.kind == 0 ? 0 : 1;
             if (p.kind) {
                 // Its margin is the rule's for its kind: one that takes none sees the margin of the level under it.
@@ -615,9 +616,8 @@ struct RetainedCapture {
                     Sides edge;
                     // A rule may draw while it is asked: its fills are levels more, so `levels` may be
                     // elsewhere from here on and `l` is not read again.
-                    if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, edge)) {
+                    if (style.room(asked.rule, asked.shape, asked.fixed, l.edge, l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT, p.deep, asked.stops, edge)) {
                         levels[i].edge = edge;
-                        ++p.deep;
                         if (!edge.none()) p.kind = 2;
                     }
                 }
@@ -855,14 +855,14 @@ struct RetainedCapture {
     void margin_enter() {
         if (parent) {
             around = parent->chain; flow = parent->items;
-            deep = parent->deep + parent->taken;
+            deep = parent->deep;
             surrounded = false;
             reaching(parent->origin, parent->given, ImVec2(parent->band.r + parent->reach.r + flow.r, parent->band.b + parent->reach.b + flow.b));
         } else if (surrounded) {
             deep = above_deep;
             reaching(above_origin, above_given, above_clear);
         } else {
-            deep = 0;
+            deep = {};
         }
         // A popup or a floating window is in no flow and has no place among the items around it:
         // its margin is the one around its own items.
@@ -870,12 +870,12 @@ struct RetainedCapture {
         if (styling && tinted && style.look && style.levels.size() > 1) ground_reserve();
         if (!margined && flow.none() && reach.none()) return;
         if (margined) {
-            taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, margin);
+            const bool taken = style.room(edge, edge_shape, edges, around, STYLE_VIEW, deep, edge_stops, margin);
             chain = taken ? margin : around;
         }
         if (styling) {
             for (Level& level : style.levels) level.edge = chain;       // its ground and its tint
-            style.space(edge, edge_shape, edges, margined);
+            style.space(edge, edge_shape, edges, margined, edge_stops);
         }
         if (!portal)
             band = {fmaxf(margin.l - flow.l, 0.0f), fmaxf(margin.t - flow.t, 0.0f), fmaxf(margin.r - flow.r, 0.0f), fmaxf(margin.b - flow.b, 0.0f)};
@@ -911,14 +911,15 @@ struct RetainedCapture {
     void surround(const RetainedCapture& above) {
         if (flow == around) flow = above.margin;
         around = above.chain;
-        above_deep = above.deep + above.taken;
+        above_deep = above.deep;
         surrounded = true;
         above_origin = above.origin; above_given = above.given;
         above_clear = ImVec2(above.band.r + above.reach.r + flow.r, above.band.b + above.reach.b + flow.b);
     }
-    // The margin of the runs from now on: a rule (borrowed) asked for each side, the fixed sides
+    // The margin of the runs from now on: a rule (borrowed) for all sides, the fixed sides
     // when it is null, or none (`on` false).
-    void remargin(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool scrolls_) {
+    void remargin(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool scrolls_, bool stops) {
+        edge_stops = stops;
         edge = rule_; edge_shape = shape_; edges = {l, t, r, b}; margined = on; scrolls = scrolls_;
     }
     // Where the view's layout is scrolled to in the runs from now on. The host lays the children
@@ -928,14 +929,15 @@ struct RetainedCapture {
     void rescroll(float x, float y) { style.scrolled = ImVec2(x, y); }
     // The margin around the items laid out from here on in the run that is drawing: a style pushed
     // or popped inside the view's body. The run's own margin is the one it began with.
-    void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on) {
+    void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool stops) {
         if (!active || capture_top() != this) return;
         Sides fixed = {l, t, r, b};
         bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
         Sides pushed = {0, 0, 0, 0};
-        if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, deep + taken, pushed);
+        MarginDepth inside = deep;
+        if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, inside, stops, pushed);
         lay(own ? margin : pushed);
-        if (styling) style.space(rule_, shape_, fixed, on);
+        if (styling) style.space(rule_, shape_, fixed, on, stops);
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a
     // view's whole rectangle, so one that is inset draws it here, after the run that measured it.

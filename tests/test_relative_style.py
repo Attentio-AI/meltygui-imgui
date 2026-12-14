@@ -646,6 +646,54 @@ def test_an_outline_is_as_wide_as_its_rule_makes_the_outline_of_the_fill_it_is_o
     assert spreads[1] - spreads[0] == pytest.approx(1.0) and spreads[1] == spreads[2] == spreads[3]
 
 
+def test_starting_outline_keeps_written_offsets(frame):
+    capture = frame('widths')
+    capture.restyle(step, outline=5)
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    widths = []
+    for inset, width in ((5, 3), (10, 2), (15, 4)):
+        bounds = inset, inset, 200 - inset, 100 - inset
+        draw.add_rect_filled(*bounds, (0.2,) * 3)
+        first = draw.vtx_buffer_size
+        draw.add_rect(*bounds, (0.9,) * 3, 0.0, 0, width)
+        widths.append(stroke(draw, first)[1])
+    capture.end()
+    assert [w - widths[0] for w in widths] == pytest.approx([0, -1, 1])
+
+
+def test_outline_depth_survives_reseating_when_widths_match(frame):
+    asked = []
+
+    def outline(depth):
+        asked.append(depth)
+        return 2
+
+    parent, child = frame('outer'), frame('inner')
+    for capture in (parent, child):
+        capture.restyle(lambda parent, delta: parent + delta, outline=outline)
+
+    def box(x, y, w, h):
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(x, y, x + w, y + h, (0.2,) * 3)
+        draw.add_rect(x, y, x + w, y + h, (0.9,) * 3, 0.0, 0, 2)
+
+    parent.begin(200, 100)
+    box(0, 0, 200, 100)
+    child.begin(40, 20, 10, 10)
+    box(0, 0, 40, 20)
+    child.end()
+    box(5, 5, 80, 50)
+    parent.end()
+    assert asked == [0, 1]
+    assert parent.seat(child, 10, 10) == 2
+    assert parent.seat(child, 10, 10) == 0
+    child.begin(40, 20, 10, 10)
+    box(0, 0, 40, 20)
+    child.end()
+    assert asked == [0, 1, 2]
+
+
 def test_parent_plus_delta_draws_outlines_as_written(frame):
     drawn = []
     for outline in (None, lambda parent, delta: parent + delta):
