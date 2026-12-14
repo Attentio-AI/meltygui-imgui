@@ -14333,7 +14333,57 @@ def _visual_groups(records, _VisualTree previous=None):
     return result, result.tree.members()
 
 cdef extern from "retained_capture.h" namespace "meltygui":
+    cdef cppclass LayoutSides "meltygui::Sides":
+        float l, t, r, b
+    cdef cppclass LayoutMargin:
+        unsigned long long leaf
+        int parent
+        LayoutSides sides
+    vector[LayoutMargin] layout_margins(RetainedCapture*, const vector[Leaf]&) except +
+    void layout_take(RetainedCapture*, int) except +
+    bool layout_commit(RetainedCapture*, int, const vector[Leaf]&, const vector[Leaf]&, float) except +
     void show_hierarchy(RetainedCapture*, bool) except +
+
+
+def _layout_margins(DrawCapture capture not None, records):
+    """Resolve the active margin on unstyled leaves, including shared edges."""
+    cdef vector[Leaf] leaves
+    cdef vector[LayoutMargin] margins
+    cdef LayoutMargin m
+    cdef Leaf leaf
+    for uid, kind, x, y, r, b in records:
+        leaf.set(uid, kind, x, y, r, b)
+        leaves.push_back(leaf)
+    margins = layout_margins(capture._capture, leaves)
+    return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)
+
+
+def _layout_take(DrawCapture capture not None, int axis):
+    """Keep the view's outer margin when a verified body handles its own spacing."""
+    layout_take(capture._capture, axis)
+
+
+def _layout_commit(DrawCapture capture not None, int axis, records):
+    """Place verified paint and native item bounds before measuring this capture."""
+    cdef vector[Leaf] paint, items
+    cdef Leaf leaf
+    if axis not in (0, 1) or not records or records[-1].kind != "cursor":
+        return False
+    for row in records:
+        if len(row.values) != 4:
+            continue
+        if None in row.values:
+            return False
+        x, y, r, b = row.values
+        if row.kind in ("dummy", "invisible", "group"):
+            leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
+            items.push_back(leaf)
+        elif row.leaf is not None:
+            leaf.set(row.leaf, 0, x, y, r, b)
+            paint.push_back(leaf)
+        else:
+            return False
+    return layout_commit(capture._capture, axis, paint, items, records[-1].values[axis])
 
 
 def _show_hierarchy(DrawCapture capture not None, bint on):
@@ -14477,6 +14527,13 @@ cdef class _LayoutTape:
             for node, amount in direction:
                 self.tape.input(node, amount, True)
         self.tape.forward(order)
+
+    def predicted(self, int node, double value, changes):
+        """A returned measurement after placement, without another drawing call."""
+        cdef double delta
+        self.evaluate(changes, None, NULL)
+        delta = self.tape.shift.at(node)
+        return value if isnan(delta) else value + delta
 
     def results(self, record, direction=None, changes=()):
         cdef size_t i

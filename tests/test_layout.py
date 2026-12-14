@@ -250,6 +250,83 @@ def test_replay_formatted_auto_width_is_unknown(label):
     assert tape.forward(h=1)[2].values[0] is None
 
 
+def test_relative_box_margins_resolve_original_stops_and_shared_edges():
+    capture = ui.DrawCapture("relative")
+    capture.remargin(lambda kind, depth: (0, 0, depth, depth + 1) if kind == "box" else 0)
+    leaves = [(10, 2, 0, 0, 160, 110), (20, 2, 10, 10, 160, 50),
+              (21, 0, 18, 14, 68, 34), (30, 2, 10, 60, 150, 110), (31, 0, 18, 65, 68, 85)]
+    try:
+        capture.begin_view(240, 200, 0, 0, b"host")
+        try:
+            assert ui.core._layout_margins(capture, leaves) == (
+                (10, -1, (0, 0, 1, 2)), (20, 0, (0, 0, 0, 3)), (30, 0, (0, 0, 2, 0)))
+        finally:
+            capture.end_view(True)
+        with pytest.raises(RuntimeError):
+            ui.core._layout_margins(capture, leaves)
+    finally:
+        capture.close()
+
+
+def test_consumed_flow_keeps_outer_margin_and_resets_between_runs():
+    capture = ui.DrawCapture("consumed")
+    capture.remargin((0, 0, 0, 7))
+    try:
+        def draw(take):
+            capture.begin_view(250, 200, 0, 0, b"host")
+            try:
+                if take:
+                    ui.core._layout_take(capture, 1)
+                ui.dummy(50, 28)
+                y = ui.get_cursor_screen_pos().y
+                ui.dummy(50, 28)
+            finally:
+                result = capture.end_view(True)
+            return y, result[1]
+        base = draw(False)
+        assert draw(True) == (base[0] - 7, base[1] - 7)
+        assert draw(False) == base
+    finally:
+        capture.close()
+
+
+def test_commit_moves_the_recording_frame_before_end_group():
+    capture = ui.DrawCapture("commit")
+    capture.remargin((0, 0, 0, 4))
+    try:
+        capture.begin_view(250, 200, 0, 0, b"panel")
+        try:
+            ui.core._layout_take(capture, -1)
+            with Recorder() as tape:
+                h = tape.seed("gap", 10)
+                ui.dummy(40, 30)
+                ui.dummy(0, h)
+                x, y = ui.get_cursor_screen_pos()
+                ui.get_window_draw_list().add_rect_filled(x, y, x+100, y+30, 0xffffffff)
+                ui.invisible_button("second", 100, 30)
+                ui.get_cursor_screen_pos()
+            dest = tape.at(gap=19).records
+            assert not ui.core._layout_commit(capture, 1, dest[1:])
+            assert ui.core._layout_commit(capture, 1, dest)
+            assert ui.get_cursor_screen_pos().y == dest[-1].values[1]
+        finally:
+            height = capture.end_view(True)[1]
+        assert height == dest[-2].values[3] + 8
+    finally:
+        capture.close()
+
+
+def test_observed_return_value_uses_the_selected_point_after_other_queries():
+    with Recorder() as tape:
+        gap = tape.seed("gap", 8)
+        total = (gap + 40) * 3
+        ui.dummy(80, total)
+    point = tape.at(gap=20)
+    tape.forward(gap=1)
+    assert point._value(total) == 180
+    assert tape.at()._value(total) == 144
+
+
 def test_replay_empty_and_sparse_relative_stack():
     with Recorder() as empty:
         pass

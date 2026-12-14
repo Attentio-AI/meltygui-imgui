@@ -84,6 +84,7 @@ struct RetainedCapture {
     Style style;
     void* rule = nullptr;
     std::unique_ptr<visual::Paint> painted_groups;
+    std::unique_ptr<visual::Paint::Batch> measured_groups;  // original geometry for live rule changes
     bool inspect = false;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
@@ -112,6 +113,7 @@ struct RetainedCapture {
     // size, and what it keeps clear on the right and at the bottom.
     bool surrounded = false;
     ImVec2 above_origin, above_given, above_clear;
+    Sides remaining = {};          // item spacing on the axis still owned by ImGui
     ItemMargin margin_above;        // style_margin() of the capture this one runs in
     std::vector<ItemHit> hits;     // interactive items of the last overlapping flow
     ImVec2 given;                   // the size its run began with
@@ -1351,6 +1353,106 @@ inline void show_hierarchy(RetainedCapture* c, bool on) {
         c->style.select(c->context->CurrentWindow->DrawList, c->context->IO);
     }
     c->inspect = on;
+}
+// Ask the same margin resolver as the paint pass, on the original leaves.
+// A negative axis records neutral cursor advances. On a verified placement
+// the view's own inset and the perpendicular axis still belong to the host.
+inline void check_layout(RetainedCapture* c) {
+    if (!c || !c->active || c != capture_top() || c->window != c->context->CurrentWindow)
+        throw std::runtime_error("Layout needs the active view capture");
+}
+inline void layout_take(RetainedCapture* c, int axis) {
+    check_layout(c);
+    if (axis < -1 || axis > 1) throw std::invalid_argument("Invalid layout axis");
+    c->remaining = c->items;
+    if (axis != 0) c->remaining.t = c->remaining.b = 0;
+    if (axis != 1) c->remaining.l = c->remaining.r = 0;
+    style_margin().sides = &c->remaining;
+    c->style.measured_axis = axis;
+}
+
+struct LayoutMargin {
+    unsigned long long leaf;
+    int parent;
+    Sides sides;
+};
+inline std::vector<LayoutMargin> layout_margins(RetainedCapture* c, const std::vector<visual::Leaf>& leaves) {
+    check_layout(c);
+    auto& s = c->style;
+    if (!s.gap_on) return {};
+    if (!c->measured_groups) c->measured_groups.reset(new visual::Paint::Batch);
+    auto& batch = *c->measured_groups;
+    batch.gap = Style::Gap{0, s.gap, s.gap_shape, s.gap_fixed, s.gap_stops};
+    batch.tree.update(leaves);
+    const auto& tree = batch.tree;
+    batch.layout.assign(tree.groups.size(), visual::Paint::Placement{});
+    std::vector<int> anchor(tree.groups.size(), -1);
+    for (int j = 0; j < (int)leaves.size(); ++j) {
+        int p = tree.owner[j];
+        while (p >= 0 && anchor[p] < 0) {
+            anchor[p] = j;
+            p = tree.groups[p].parent;
+        }
+    }
+    std::vector<LayoutMargin> result;
+    result.reserve(tree.groups.size());
+    for (int i = 0; i < (int)tree.groups.size(); ++i) {
+        const auto& g = tree.groups[i];
+        batch.resolve(i, s, c->chain, c->deep);
+        int j = g.fill < 0 ? anchor[i] : g.fill;
+        if (j < 0) return {};
+        result.push_back({leaves[j].id, g.parent, batch.layout[i].edge});
+    }
+    return result;
+}
+// Finish the recording frame in the same geometry as the next direct call.
+// Check the complete correspondence before touching a vertex or hit rectangle.
+inline bool layout_commit(RetainedCapture* c, int axis, const std::vector<visual::Leaf>& paint,
+                          const std::vector<visual::Leaf>& items, float cursor) {
+    check_layout(c);
+    if ((axis != 0 && axis != 1) || !std::isfinite(cursor) || !c->painted_groups ||
+        c->painted_groups->used != 1 || c->style.laid.size() != items.size()) return false;
+    auto& batch = c->painted_groups->batches[0];
+    if (batch.list != &c->draw || batch.leaves.size() != paint.size() || !batch.decorations.empty()) return false;
+    for (size_t i = 0; i < paint.size(); ++i) {
+        if (paint[i].id != batch.leaves[i].id || batch.marks[i].end > c->draw.VtxBuffer.Size) return false;
+    }
+    auto& dc = c->window->DC;
+    float far = 0;
+    size_t next_hit = 0;
+    for (size_t i = 0; i < items.size(); ++i) {
+        auto& item = c->style.laid[i];
+        const auto& to = items[i].box;
+        far = ImMax(far, to.end(axis == 1));
+        if (items[i].id && next_hit < c->hits.size()) {
+            auto& hit = c->hits[next_hit];
+            if (hit.id == items[i].id && hit.start[axis] == item.min[axis]) {
+                hit.start[axis] = to.start(axis == 1);
+                hit.end[axis] = to.end(axis == 1);
+                hit.min[axis] = ImMax(hit.start[axis], c->window->ClipRect.Min[axis]);
+                hit.max[axis] = ImMin(hit.end[axis], c->window->ClipRect.Max[axis]);
+                ++next_hit;
+            }
+        }
+        item.min[axis] = to.start(axis == 1);
+        item.max[axis] = to.end(axis == 1);
+    }
+    for (size_t i = 0; i < paint.size(); ++i) {
+        const auto& mark = batch.marks[i];
+        auto& leaf = batch.leaves[i];
+        const auto& to = paint[i].box;
+        batch.reshape(mark.first, mark.end, leaf.box, to);
+        leaf.box = to;
+        if (leaf.kind == visual::Fill && mark.level > 0 && mark.level < (int)c->style.levels.size()) {
+            auto& level = c->style.levels[mark.level];
+            level.min[axis] = to.start(axis == 1);
+            level.max[axis] = to.end(axis == 1);
+        }
+    }
+    dc.CursorPos[axis] = cursor;
+    dc.CursorMaxPos[axis] = far;
+    layout_take(c, axis);
+    return true;
 }
 inline RetainedCapture* visual_capture(ImDrawList* list) {
     auto* c = capture_top();

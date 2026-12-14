@@ -32,6 +32,11 @@ class _Point:
         """
         return self._recorder._tape.boundaries(edges, self._changes, self._recorder._direction(weights))
 
+    def _value(self, scalar):
+        if scalar.tape is not self._recorder._tape:
+            raise ValueError("Measurement belongs to another submission")
+        return scalar.tape.predicted(scalar.node, scalar.value, self._changes)
+
     def forward(self, **weights):
         return self._recorder._tape.results(Record, self._recorder._direction(weights), self._changes)
 

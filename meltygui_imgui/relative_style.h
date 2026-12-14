@@ -468,6 +468,7 @@ struct Style {
     // sides when it is null, or none. `whole` is the view's size: a fill that covers it is the
     // view's own background. `cascades`: a fill of this run has a margin.
     bool gap_on = false, cascades = false;
+    int measured_axis = -1;  // a native placement already supplied this axis inside the view
     void* gap = nullptr;
     int gap_shape = 0;
     Sides gap_fixed = {0, 0, 0, 0};
@@ -487,6 +488,15 @@ struct Style {
     // Lever: who takes a margin without being named.
     bool room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind,
               MarginDepth& depth, bool stops, Sides& out) {
+        const bool taken = margin_room(rule_, shape_, fixed, around, kind, depth, stops, out);
+        if (kind == STYLE_BOX && measured_axis >= 0) {
+            if (measured_axis == 1) out.t = out.b = 0;
+            else out.l = out.r = 0;
+        }
+        return taken;
+    }
+    bool margin_room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind,
+                     MarginDepth& depth, bool stops, Sides& out) {
         out = Sides{0, 0, 0, 0};
         const int mask = rule_ ? style_mask(shape_) : 0;
         if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
@@ -593,6 +603,7 @@ struct Style {
         rows.clear();
         row_of.clear();
         gap_on = cascades = false;
+        measured_axis = -1;
         laid.clear();
         controls.clear();
         gaps.clear();
