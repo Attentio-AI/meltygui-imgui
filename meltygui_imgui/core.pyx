@@ -991,7 +991,7 @@ cdef class _DrawList(object):
                 float thickness = 1.0f
             )
         """
-        self._ptr.AddLine(
+        visual_line(self._ptr,
             _cast_args_ImVec2(start_x, start_y),
             _cast_args_ImVec2(end_x, end_y),
             _color(col),
@@ -1042,7 +1042,7 @@ cdef class _DrawList(object):
                 float thickness = 1.0f
             )
         """
-        self._ptr.AddRect(
+        visual_outline(self._ptr,
             _cast_args_ImVec2(upper_left_x, upper_left_y),
             _cast_args_ImVec2(lower_right_x, lower_right_y),
             _color(col),
@@ -1093,7 +1093,7 @@ cdef class _DrawList(object):
             )
         """
         style_own_set(True)        # written by the view's code: under a margin it may be a container
-        self._ptr.AddRectFilled(
+        visual_fill(self._ptr,
             _cast_args_ImVec2(upper_left_x, upper_left_y),
             _cast_args_ImVec2(lower_right_x, lower_right_y),
             _color(col),
@@ -1497,7 +1497,7 @@ cdef class _DrawList(object):
                 float thickness = 1.0
             )
         """
-        self._ptr.AddCircle(
+        visual_circle(self._ptr,
             _cast_args_ImVec2(centre_x, centre_y),
             radius,
             _color(col),
@@ -1541,7 +1541,7 @@ cdef class _DrawList(object):
                 int num_segments = 0
             )
         """
-        self._ptr.AddCircleFilled(
+        visual_disc(self._ptr,
             _cast_args_ImVec2(centre_x, centre_y),
             radius,
             _color(col),
@@ -1661,7 +1661,7 @@ cdef class _DrawList(object):
                 const char* text_end = NULL
             )
         """
-        self._ptr.AddText(
+        visual_text(self._ptr,
             _cast_args_ImVec2(pos_x, pos_y),
             _color(col),
             _bytes(text),
@@ -1707,13 +1707,13 @@ cdef class _DrawList(object):
             )
         """
         get_current_context()._keepalive_cache.append(texture_id)
-        self._ptr.AddImage(
+        visual_image(self._ptr,
             <void*>texture_id,
             _cast_tuple_ImVec2(a),
             _cast_tuple_ImVec2(b),
             _cast_tuple_ImVec2(uv_a),
             _cast_tuple_ImVec2(uv_b),
-            _color(col)
+            _color(col), 0.0, 0
         )
 
     def add_image_rounded(self,
@@ -1762,7 +1762,7 @@ cdef class _DrawList(object):
             )
         """
         get_current_context()._keepalive_cache.append(texture_id)
-        self._ptr.AddImageRounded(
+        visual_image(self._ptr,
             <void*>texture_id,
             _cast_tuple_ImVec2(a),
             _cast_tuple_ImVec2(b),
@@ -12944,7 +12944,7 @@ def dummy(width, height):
 def child_dummy(width, height, float right=0, float bottom=0):
     """Measure a full child. The trailing pulls reduce only the following advance."""
     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
-    style_child_set(True, right, bottom)
+    visual_child(right, bottom)
     try:
         cimgui.Dummy(size)
     finally: style_child_set(False, 0, 0)
@@ -14293,3 +14293,38 @@ cdef extern from "retained_capture.h" namespace "meltygui":
 def _box_text(str text='', int fills=1):
     """Measure a label over the given number of nested fills, before their layout."""
     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))
+
+cdef extern from "retained_capture.h" namespace "meltygui":
+    void visual_child(float, float)
+    void visual_line(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float) except +
+    void visual_circle(cimgui.ImDrawList*, cimgui.ImVec2, float, cimgui.ImU32, int, float) except +
+    void visual_disc(cimgui.ImDrawList*, cimgui.ImVec2, float, cimgui.ImU32, int) except +
+    void visual_outline(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float, int, float) except +
+    void visual_fill(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float, int) except +
+    void visual_text(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImU32, const char*, const char*) except +
+    void visual_image(cimgui.ImDrawList*, void*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float, int) except +
+
+cdef extern from "visual_hierarchy.h" namespace "meltygui::visual":
+    cdef cppclass Leaf:
+        void set(unsigned long long, int, float, float, float, float)
+    cdef cppclass Tree:
+        void update(const vector[Leaf]&) except +
+        vector[vector[int]] members() except +
+
+
+cdef class _VisualTree:
+    cdef Tree tree
+
+
+def _visual_groups(records, _VisualTree previous=None):
+    """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
+    cdef _VisualTree result = _VisualTree()
+    cdef vector[Leaf] leaves
+    cdef Leaf leaf
+    if previous is not None:
+        result.tree = previous.tree
+    for uid, kind, x, y, r, b in records:
+        leaf.set(uid, kind, x, y, r, b)
+        leaves.push_back(leaf)
+    result.tree.update(leaves)
+    return result, result.tree.members()

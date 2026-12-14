@@ -2,6 +2,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "relative_style.h"
+#include "visual_paint.h"
 #include <stdexcept>
 #include <vector>
 #include <memory>
@@ -81,6 +82,7 @@ struct RetainedCapture {
     // are told before each run (restyle); a null rule leaves the view as written.
     Style style;
     void* rule = nullptr;
+    std::unique_ptr<visual::Paint> painted_groups;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
     // The width of outlines, told with reoutline: a rule (borrowed), or the fixed `outline_width`
@@ -608,9 +610,18 @@ struct RetainedCapture {
         return 0;
     }
     void cascade() {
-        laid = true; cascaded = tightened = false; grown = 0.0f;
+        laid = true;
+        cascade_flow();
+        if (painted_groups) painted_groups->finish(style, chain, deep, placed);
+    }
+    void cascade_flow() {
+        cascaded = tightened = false; grown = 0.0f;
         displacement = ImVec4();
-        if (!styling || !style.cascades) { placed.clear(); return; }
+        if (!styling || !style.cascades) {
+            if (painted_groups) painted_groups->prepare(style);
+            placed.clear();
+            return;
+        }
         std::vector<Level>& levels = style.levels;
         const int count = (int)levels.size();
         // The last fill over each item holds it, and so does every fill that one sits on. What
@@ -622,6 +633,7 @@ struct RetainedCapture {
             }
         for (int i = count - 1; i > 0; --i)
             if (levels[i].holds) levels[levels[i].on].holds = 1;
+        if (painted_groups) painted_groups->prepare(style);
         placed.assign(count, Placed());
         size_t gap = 0;
         for (int i = 0; i < count; ++i) {
@@ -1053,8 +1065,15 @@ struct RetainedCapture {
     // or popped inside the view's body. The run's own margin is the one it began with.
     void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool stops) {
         if (!active || capture_top() != this) return;
-        if (context->CurrentWindow->DrawList != &draw) return;
         Sides fixed = {l, t, r, b};
+        if (context->CurrentWindow->DrawList != &draw) {
+            if (on && !styling) {
+                start_block();
+                style.select(context->CurrentWindow->DrawList, context->IO);
+            }
+            if (styling) style.space(rule_, shape_, fixed, on, stops);
+            return;
+        }
         bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
         Sides pushed = {0, 0, 0, 0};
         MarginDepth inside = deep;
@@ -1318,6 +1337,110 @@ struct RetainedCapture {
     }
 };
 
+// The public draw-list methods, independent of the ImGui primitives used to
+// implement widgets. Only the view's own canvas and its retained children move.
+inline RetainedCapture* visual_capture(ImDrawList* list) {
+    auto* c = capture_top();
+    if (!c || !c->styling || c->laid || !c->style.gap_on || c->style.busy ||
+        (!c->style.gap && c->style.gap_fixed.none())) return nullptr;
+    ImGuiWindow* w = ImGui::GetCurrentWindowRead();
+    if (!w || w->DrawList != list) return nullptr;
+    while (w != c->window) {
+        if (!(w->Flags & ImGuiWindowFlags_ChildWindow) || (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip)))
+            return nullptr;
+        w = w->ParentWindow;
+        if (!w) return nullptr;
+    }
+    return c;
+}
+
+// Both declaration paths submit the child's texture immediately before child_dummy.
+// Its window and clip already follow the child's layout. Keep it out of painted groups.
+inline void visual_child(float right, float bottom) {
+    style_child_set(true, right, bottom);
+    auto* c = capture_top();
+    if (!c || !c->painted_groups || !c->painted_groups->used) return;
+    auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
+    ImGuiWindow* w = ImGui::GetCurrentWindowRead();
+    if (batch.list != w->DrawList || batch.leaves.empty() || batch.leaves.back().kind != visual::Image ||
+        batch.marks.back().end != batch.list->VtxBuffer.Size) return;
+    const auto& box = batch.leaves.back().box;
+    if (std::abs(box.x-w->DC.CursorPos.x) <= 0.5f && std::abs(box.y-w->DC.CursorPos.y) <= 0.5f) {
+        batch.leaves.pop_back();
+        batch.marks.pop_back();
+    }
+}
+inline void visual_record(RetainedCapture* c, ImDrawList* draw, int first, int kind, visual::Rect box, int level) {
+    if ((kind != visual::Text && draw->VtxBuffer.Size <= first) || box.width() <= 0 || box.height() <= 0) return;
+    ImGuiWindow* w = ImGui::GetCurrentWindowRead();
+    if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
+    auto& batch = c->painted_groups->open(draw, w->ID, c->style);
+    ImGuiID scope = w->DC.LastItemId ? w->DC.LastItemId : w->IDStack.back();
+    batch.add(box, kind, first, level, scope);
+}
+
+inline void visual_decoration(ImDrawList* draw, int first, ImVec2 a, ImVec2 b) {
+    if (draw->VtxBuffer.Size == first) return;
+    if (auto* c = visual_capture(draw)) {
+        if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
+        auto& batch = c->painted_groups->open(draw, ImGui::GetCurrentWindowRead()->ID, c->style);
+        batch.decorations.push_back({{a.x,a.y,b.x,b.y}, first, draw->VtxBuffer.Size});
+    }
+}
+inline void visual_line(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float width) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddLine(a, b, color, width);
+    visual_decoration(draw, first, ImMin(a,b), ImMax(a,b));
+}
+inline void visual_circle(ImDrawList* draw, ImVec2 a, float r, ImU32 color, int count, float width) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddCircle(a, r, color, count, width);
+    visual_decoration(draw, first, ImVec2(a.x-r, a.y-r), ImVec2(a.x+r, a.y+r));
+}
+inline void visual_disc(ImDrawList* draw, ImVec2 a, float r, ImU32 color, int count) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddCircleFilled(a, r, color, count);
+    visual_decoration(draw, first, ImVec2(a.x-r, a.y-r), ImVec2(a.x+r, a.y+r));
+}
+inline void visual_outline(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float rounding, ImDrawFlags flags, float width) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddRect(a, b, color, rounding, flags, width);
+    visual_decoration(draw, first, a, b);
+}
+inline void visual_fill(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float rounding, ImDrawFlags flags) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddRectFilled(a, b, color, rounding, flags);
+    if (b.x-a.x < STYLE_LEAST || b.y-a.y < STYLE_LEAST) return;
+    if ((color & 0x7F000000) != 0x7F000000) return visual_decoration(draw, first, a, b);
+    if (auto* c = visual_capture(draw))
+        visual_record(c, draw, first, visual::Fill, {a.x,a.y,b.x,b.y}, (int)c->style.levels.size()-1);
+}
+
+inline void visual_text(ImDrawList* draw, ImVec2 at, ImU32 color, const char* text, const char* end) {
+    int first = draw->VtxBuffer.Size;
+    draw->AddText(at, color, text, end);
+    if (auto* c = visual_capture(draw)) {
+        // The clip can hide all glyphs in a line while a row is scrolled.
+        // Its layout remains present as long as the app submits the line.
+        const ImFont* font = draw->_Data->Font;
+        float size = draw->_Data->FontSize;
+        int level = c->style.under(at);
+        if (c->style.letters) c->style.text(level, font, size);
+        ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0, text, end);
+        // Leave one pixel for the baked descenders at the baseline.
+        visual::Rect box = {at.x, at.y, ImMin(at.x+extent.x, draw->_CmdHeader.ClipRect.z), at.y+extent.y+1};
+        visual_record(c, draw, first, visual::Text, box, level);
+    }
+}
+
+inline void visual_image(ImDrawList* draw, ImTextureID texture, ImVec2 a, ImVec2 b, ImVec2 uv0, ImVec2 uv1,
+                         ImU32 color, float rounding = 0, ImDrawFlags flags = 0) {
+    int first = draw->VtxBuffer.Size;
+    if (rounding > 0) draw->AddImageRounded(texture, a, b, uv0, uv1, color, rounding, flags);
+    else draw->AddImage(texture, a, b, uv0, uv1, color);
+    if (auto* c = visual_capture(draw))
+        visual_record(c, draw, first, visual::Image, {a.x,a.y,b.x,b.y}, c->style.under(a));
+}
 // The font in force here, by its number (relative_style.h: font_token): in the run of a view
 // what its rules made of the fonts pushed so far, anywhere else the font ImGui has.
 inline unsigned font_here() {

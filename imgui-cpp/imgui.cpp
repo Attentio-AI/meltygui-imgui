@@ -7368,6 +7368,8 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
     meltygui::Style* style = meltygui::style_top();
     if (style && !g.WithinEndChild && style->canvas == window->DrawList)
         style->item(bb.Min, bb.Max);
+    else if (style && id && !g.WithinEndChild && style->separate && style->gap_on)
+        style->controls.push_back({window->DrawList, bb.Min, bb.Max});
     const meltygui::ItemMargin& margin = meltygui::style_margin();
     if (id && margin.hits && !g.WithinEndChild && margin.window == window && !(window->DC.ItemFlags & ImGuiItemFlags_Disabled))
     {

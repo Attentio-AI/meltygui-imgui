@@ -563,6 +563,9 @@ struct Style {
     // much further than the body paints its fills. What the body lays out itself is where it is drawn.
     struct Item { ImVec2 min, max; };
     std::vector<Item> laid;
+    // Child-window controls keep their input bounds. Their containing paint must still cover them.
+    struct Control { ImDrawList* list; ImVec2 min, max; };
+    std::vector<Control> controls;
     ImVec2 scrolled = ImVec2(0.0f, 0.0f);
     void item(ImVec2 p, ImVec2 end) {
         if (!gap_on || separate) return;
@@ -591,6 +594,7 @@ struct Style {
         row_of.clear();
         gap_on = cascades = false;
         laid.clear();
+        controls.clear();
         gaps.clear();
         overflow.clear();
         inner = {};

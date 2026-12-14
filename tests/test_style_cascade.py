@@ -280,6 +280,214 @@ def test_child_list_keeps_style_without_claiming_parent_items(frame):
     assert capture.remap(27, 40, 80, 20) == (27, 40, 80, 20)
 
 
+@pytest.mark.parametrize("child", [False, True])
+def test_painted_rows_use_their_own_space(frame, child):
+    capture = frame("painted rows")
+    capture.remargin(lambda depth: 0 if depth == 0 else 3)
+    for _ in range(2):
+        capture.begin_view(240, 180, 0, 0, b'panel')
+        if child:
+            imgui.set_cursor_screen_pos((0, 0))
+            imgui.begin_child('list', 220, 160, False)
+        draw = imgui.get_window_draw_list()
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 10, 190, 50, GREY)
+        draw.add_text(16, 14, 0xFFFFFFFF, 'first')
+        second = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 60, 190, 100, DARK)
+        draw.add_text(16, 64, 0xFFFFFFFF, 'second')
+        if child:
+            imgui.end_child()
+        capture.end_view(True)
+        data = capture.draw_lists[-1].vtx_buffer_data
+        def point(index):
+            return tuple((ctypes.c_float * 2).from_address(data + index * 20))
+        assert point(first) == (13, 13)
+        assert point(first + 2) == (187, 47)
+        assert point(second) == (13, 63)
+        assert capture.grown == 0
+
+
+def test_visual_inset_keeps_baselines_and_outline_together(frame):
+    capture = frame("card")
+    capture.remargin(lambda depth: 0 if depth == 0 else 8)
+    capture.begin_view(200, 100, 0, 0, b'card')
+    draw = imgui.get_window_draw_list()
+    start = draw.vtx_buffer_size
+    draw.add_rect_filled(10, 10, 180, 70, GREY)
+    first = draw.vtx_buffer_size
+    draw.add_text(15, 19, 0xFFFFFFFF, 'line')
+    second = draw.vtx_buffer_size
+    draw.add_text(15, 40, 0xFFFFFFFF, 'line')
+    outline = draw.vtx_buffer_size
+    draw.add_rect(10, 10, 180, 70, 0xFFFFFFFF)
+    end = draw.vtx_buffer_size
+    capture.end_view(True)
+    assert box(capture, start, first) == (18, 18, 172, 62)
+    assert box(capture, second, outline)[1] - box(capture, first, second)[1] == 21
+    assert box(capture, outline, end) == pytest.approx((18, 18, 172, 62), abs=1.1)
+
+
+def test_text_only_paragraphs_in_a_child_block(frame):
+    capture = frame("prose")
+    capture.begin_view(270, 180, 0, 0, b'host')
+    imgui.begin_child('notes', 260, 160, False)
+    draw = imgui.get_window_draw_list()
+    capture.margins((5, 0, 0, 0))
+    first = draw.vtx_buffer_size
+    for y in (10, 30, 90, 110):
+        draw.add_text(12, y, 0xFFFFFFFF, 'Paragraph')
+    capture.margins(None)
+    other = draw.vtx_buffer_size
+    draw.add_text(12, 135, 0xFFFFFFFF, 'Paragraph')
+    imgui.end_child()
+    capture.end_view(True)
+    data = capture.draw_lists[-1].vtx_buffer_data
+    def x(index):
+        return ctypes.c_float.from_address(data + index * 20).value
+    assert x(first) == x(other) + 5
+
+
+def test_inferred_column_does_not_clip_last_word(frame):
+    capture = frame("columns")
+
+    def run_row(margin):
+        capture.remargin(margin)
+        capture.begin_view(300, 180, 0, 0, b'host')
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 60, 65, GREY)
+        draw.add_text(12, 20, 0xFFFFFFFF, 'A')
+        first = draw.vtx_buffer_size
+        draw.add_text(72, 6, 0xFFFFFFFF, 'Conversation title')
+        end = draw.vtx_buffer_size
+        draw.add_text(72, 26, 0xFFFFFFFF, 'project')
+        draw.add_text(138, 26, 0xFFFFFFFF, 'time')
+        capture.end_view(True)
+        left, _, right, _ = box(capture, first, end)
+        return right-left
+
+    assert run_row((6, 0, 6, 0)) == run_row(None)
+
+
+def test_visual_label_clip_follows_text_inside_the_child_viewport(frame):
+    capture = frame('chat')
+    capture.remargin(lambda depth: 0 if depth == 0 else 7)
+    capture.begin_view(240, 160, 0, 0, b'host')
+    imgui.begin_child('list', 200, 140, False)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(12, 12, 190, 90, GREY)
+    draw.push_clip_rect(26, 20, 120, 38, True)
+    draw.add_text(26, 22, 0xFFFFFFFF, 'Conversation')
+    draw.pop_clip_rect()
+    imgui.end_child()
+    capture.end_view(True)
+    clips = [tuple(cmd.clip_rect) for cmd in capture.draw_lists[-1].commands]
+    assert (33, 27, 127, 45) in clips
+
+
+def test_painted_card_inherits_the_flow_panels_stop(frame):
+    capture = frame('multiple')
+    capture.remargin(lambda depth: (0, 3, 2, 1)[min(3, int(depth))])
+    capture.begin_view(320, 210, 0, 0, b'host')
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(10, 10, 280, 170, DARK)
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(20, 20, 260, 100, GREY)
+    draw.add_text(30, 30, 0xFFFFFFFF, 'Title')
+    imgui.set_cursor_screen_pos((20, 130))
+    imgui.button('Open', 80, 24)
+    capture.end_view(True)
+    assert box(capture, first, first+4) == (25, 25, 261, 101)
+
+
+def test_scrolling_a_title_above_the_clip_preserves_metadata(frame):
+    capture = frame('scroll')
+    capture.remargin(lambda depth: 0 if depth == 0 else 8)
+
+    def offsets(y):
+        capture.begin_view(270, 180, 0, 0, b'host')
+        imgui.begin_child('messages', 250, 160, False)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, y, 230, y+68, GREY)
+        draw.add_text(22, y+8, 0xFFFFFFFF, 'Title')
+        first = draw.vtx_buffer_size
+        draw.add_text(22, y+44, 0xFFFFFFFF, 'Project')
+        draw.add_text(163, y+44, 0xFFFFFFFF, 'time')
+        imgui.end_child()
+        capture.end_view(True)
+        data = capture.draw_lists[-1].vtx_buffer_data
+        return tuple((ctypes.c_float.from_address(data + i*20).value,
+                      ctypes.c_float.from_address(data + i*20+4).value-y)
+                     for i in range(first, first+44))
+
+    assert offsets(20) == offsets(-30)
+
+
+def test_painted_status_mark_follows_its_card(frame):
+    capture = frame('dot')
+    capture.remargin(lambda depth: 0 if depth == 0 else 5)
+    capture.begin_view(220, 120, 0, 0, b'host')
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(10, 10, 185, 75, GREY)
+    draw.add_text(16, 21, 0xFFFFFFFF, 'Title')
+    first = draw.vtx_buffer_size
+    draw.add_circle_filled(168, 24, 5, 0xFFFFFFFF)
+    last = draw.vtx_buffer_size
+    capture.end_view(True)
+    x, y, r, b = box(capture, first, last)
+    assert (x+r, y+b) == pytest.approx((326, 58), abs=1)
+
+
+def test_child_textures_keep_their_allocations_under_sibling_styles(frame):
+    capture = frame('columns')
+    capture.begin_view(1000, 600, 0, 0, b'columns')
+    draw = imgui.get_window_draw_list()
+    texture = object()
+    for x, width, height in [(0, 400, 230), (415, 420, 494)]:
+        capture.margins((6, 6, 6, 6))
+        imgui.set_cursor_screen_pos((x, 0))
+        draw.push_clip_rect(x, 0, x+width, height, True)
+        draw.add_image(texture, (x, 0), (x+width, height), (0, 1), (1, 0))
+        draw.pop_clip_rect()
+        imgui.child_dummy(width, height)
+        capture.margins(None)
+    capture.end_view(True)
+    assert box(capture, 0, 4) == (0, 0, 400, 230)
+    assert box(capture, 4, 8) == (415, 0, 835, 494)
+
+
+@pytest.mark.parametrize('highlight', [False, True])
+def test_visual_card_respects_child_widget_bounds(frame, highlight):
+    capture = frame('child widget')
+    capture.remargin((-22, -4, 13, 6) if highlight else FOUR)
+    capture.begin_view(300, 180, 0, 0, b'host')
+    imgui.begin_child('list', 280, 160, False)
+    draw = imgui.get_window_draw_list()
+    if highlight:
+        imgui.set_cursor_screen_pos((27, 42))
+        imgui.invisible_button('task', 190, 26)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(27, 42, 217, 68, GREY)
+        draw.add_text(35, 47, 0xFFFFFFFF, 'Write report')
+    else:
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(10, 10, 250, 80, GREY)
+        draw.add_text(22, 16, 0xFFFFFFFF, 'Card title')
+        imgui.set_cursor_screen_pos((12, 52))
+        imgui.button('Open', 80, 26)
+    imgui.end_child()
+    capture.end_view(True)
+    data = capture.draw_lists[-1].vtx_buffer_data
+    def point(i):
+        return tuple((ctypes.c_float * 2).from_address(data + i * 20))
+    if highlight:
+        assert point(first) == (27, 42)
+        assert point(first + 2) == (217, 68)
+    else:
+        assert point(first) == (12, 14)
+        assert point(first + 2) == (246, 78)
+
+
 def test_child_items_and_text_do_not_move_parent_fill(frame):
     capture = frame('separate text')
     capture.remargin((-22, -4, 13, 6))
