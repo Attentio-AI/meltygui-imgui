@@ -172,6 +172,18 @@ def test_boundary_of_a_hidden_item_survives_without_an_output():
     assert tape.at(width=120).boundaries(width=1)[gate[0]] == (20, 1)
 
 
+def test_crossing_a_guard_invalidates_later_decisions():
+    with Recorder() as tape:
+        h = tape.seed("h", 10)
+        if h >= 20:
+            ui.dummy(30, 20)
+        ui.dummy(40, tape.maximum(h, 15))
+    gates = tape.at(h=25).boundaries(h=1)
+    assert next(iter(gates.values())) == (5, 1)
+    assert list(gates.values())[1:] == [(None, None)]
+    assert (1, 1) in tape.at(h=16).boundaries(h=1).values()
+
+
 def test_replay_joint_product_clamp_and_division():
     with Recorder() as tape:
         h = tape.seed("height", 80)

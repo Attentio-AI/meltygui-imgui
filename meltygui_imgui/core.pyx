@@ -14509,6 +14509,7 @@ cdef class _LayoutTape:
         cdef Sample* sample
         cdef LayoutNode* n
         cdef double gap, rate
+        cdef bint crossed = False, uncertain = False
         if edges is None:
             targets.push_back(self.tape.guard)
             for i in range(self.tape.samples.size()):
@@ -14534,7 +14535,12 @@ cdef class _LayoutTape:
             gap = (n.x + self.tape.shift[n.a]) - (n.y + self.tape.shift[n.b])
             rate = self.tape.slope[n.a] - self.tape.slope[n.b]
             kind = "max" if n.op == LayoutMaximum else "guard"
-            result[kind, node] = (None if isnan(gap) else gap, None if isnan(rate) else rate)
+            result[kind, node] = (None if crossed or isnan(gap) else gap,
+                                  None if uncertain or isnan(rate) else rate)
+            # The gate itself still describes where a fresh submission is needed.
+            if n.op == LayoutGuard:
+                crossed |= isnan(self.tape.shift[node])
+                uncertain |= isnan(self.tape.slope[node])
         return result
 
     def sweep(self, points, measures, directions):
