@@ -3,6 +3,7 @@
 #include "imgui_internal.h"
 #include "relative_style.h"
 #include "visual_paint.h"
+#include "layout.h"
 #include <stdexcept>
 #include <vector>
 #include <memory>
@@ -261,6 +262,7 @@ struct RetainedCapture {
         window->IDStack.resize(1);
         ImGui::PushID(scope_key.c_str());
         capture_top() = this;
+        if (auto* tape = layout::recording()) tape->capture(window);
         active = true;
     }
     // The view's style for this run. A view sits where its parent's last finished run seated it (seat).
@@ -1333,6 +1335,7 @@ struct RetainedCapture {
         window->WorkRect = work; window->ParentWorkRect = parent_work;
         window->InnerRect = inner; window->InnerClipRect = inner_clip;
         window->ClipRect = clip; window->ContentRegionRect = content_region;
+        if (auto* tape = layout::recording()) tape->finish_capture(window);
         capture_top() = parent;
         active = false;
         style_end();
@@ -1387,6 +1390,8 @@ inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags)
     float extra = ImMax(edge.t + edge.b, row.Min.y - w->DC.CursorPos.y);
     batch.rows.push_back({row.Min.y, row.Max.y, extra, batch.leaves.size(), w->DC.LastItemId});
     w->DC.CursorPos.y += extra;
+    if (extra != 0)
+        if (auto* tape = layout::recording()) tape->gap();
     w->DC.CursorMaxPos.y = ImMax(w->DC.CursorMaxPos.y, row.Max.y + edge.b);
     return pressed;
 }
@@ -1413,6 +1418,9 @@ inline void visual_record(RetainedCapture* c, ImDrawList* draw, int first, int k
     auto& batch = c->painted_groups->open(draw, w, c->style, c->inspect);
     ImGuiID scope = w->DC.LastItemId ? w->DC.LastItemId : w->IDStack.back();
     batch.add(box, kind, first, level, scope);
+    if (auto* tape = layout::recording())
+        tape->link(batch.leaves.back().id, kind == visual::Graphic,
+                   ImVec2(box.x, box.y), ImVec2(box.r, box.b));
 }
 
 inline void visual_decoration(ImDrawList* draw, int first, ImVec2 a, ImVec2 b) {
@@ -1491,17 +1499,20 @@ inline void visual_fill(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float
 inline void visual_text(ImDrawList* draw, ImVec2 at, ImU32 color, const char* text, const char* end) {
     int first = draw->VtxBuffer.Size;
     draw->AddText(at, color, text, end);
-    if (auto* c = visual_capture(draw)) {
+    auto* c = visual_capture(draw);
+    auto* tape = layout::recording();
+    if (c || tape) {
         // The clip can hide all glyphs in a line while a row is scrolled.
         // Its layout remains present as long as the app submits the line.
         const ImFont* font = draw->_Data->Font;
         float size = draw->_Data->FontSize;
-        int level = c->style.under(at);
-        if (c->style.letters) c->style.text(level, font, size);
+        int level = c ? c->style.under(at) : 0;
+        if (c && c->style.letters) c->style.text(level, font, size);
         ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0, text, end);
         // Leave one pixel for the baked descenders at the baseline.
         visual::Rect box = {at.x, at.y, ImMin(at.x+extent.x, draw->_CmdHeader.ClipRect.z), at.y+extent.y+1};
-        visual_record(c, draw, first, visual::Text, box, level);
+        if (tape) tape->text(at, ImVec2(box.r, box.b), at.x+extent.x >= draw->_CmdHeader.ClipRect.z);
+        if (c) visual_record(c, draw, first, visual::Text, box, level);
     }
 }
 

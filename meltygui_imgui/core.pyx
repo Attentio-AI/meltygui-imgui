@@ -892,8 +892,8 @@ cdef class _DrawList(object):
     
     def push_clip_rect(
         self,
-        float clip_rect_min_x, float clip_rect_min_y,
-        float clip_rect_max_x, float clip_rect_max_y,
+        clip_rect_min_x, clip_rect_min_y,
+        clip_rect_max_x, clip_rect_max_y,
         bool intersect_with_current_clip_rect = False
         ):
         """Render-level scissoring. This is passed down to your render function 
@@ -904,8 +904,8 @@ cdef class _DrawList(object):
             void PushClipRect(ImVec2 clip_rect_min, ImVec2 clip_rect_max, bool intersect_with_current_clip_rect = false)
         """
         self._ptr.PushClipRect(
-            _cast_args_ImVec2(clip_rect_min_x, clip_rect_min_y),
-            _cast_args_ImVec2(clip_rect_max_x, clip_rect_max_y),
+            _layout_pair(Clip, clip_rect_min_x, clip_rect_min_y),
+            _layout_pair(Clip, clip_rect_max_x, clip_rect_max_y),
             intersect_with_current_clip_rect
         )
     
@@ -1000,8 +1000,8 @@ cdef class _DrawList(object):
 
     def add_rect(
             self,
-            float upper_left_x, float upper_left_y,
-            float lower_right_x, float lower_right_y,
+            upper_left_x, upper_left_y,
+            lower_right_x, lower_right_y,
             col,
             # note: optional
             float rounding = 0.0,
@@ -1043,8 +1043,8 @@ cdef class _DrawList(object):
             )
         """
         visual_outline(self._ptr,
-            _cast_args_ImVec2(upper_left_x, upper_left_y),
-            _cast_args_ImVec2(lower_right_x, lower_right_y),
+            _layout_pair(PaintMin, upper_left_x, upper_left_y),
+            _layout_pair(Outline, lower_right_x, lower_right_y),
             _color(col),
             rounding,
             flags,
@@ -1053,8 +1053,8 @@ cdef class _DrawList(object):
 
     def add_rect_filled(
             self,
-            float upper_left_x, float upper_left_y,
-            float lower_right_x, float lower_right_y,
+            upper_left_x, upper_left_y,
+            lower_right_x, lower_right_y,
             col,
             # note: optional
             float rounding = 0.0,
@@ -1092,15 +1092,15 @@ cdef class _DrawList(object):
                 ImDrawFlags flags = 0
             )
         """
-        style_own_set(True)        # written by the view's code: under a margin it may be a container
-        visual_fill(self._ptr,
-            _cast_args_ImVec2(upper_left_x, upper_left_y),
-            _cast_args_ImVec2(lower_right_x, lower_right_y),
-            _color(col),
-            rounding,
-            flags
-        )
-        style_own_set(False)
+        cdef cimgui.ImVec2 a = _layout_pair(PaintMin, upper_left_x, upper_left_y)
+        cdef cimgui.ImVec2 b = _layout_pair(Fill, lower_right_x, lower_right_y)
+
+        # Written by the view's code: under a margin it may be a container.
+        style_own_set(True)
+        try:
+            visual_fill(self._ptr, a, b, _color(col), rounding, flags)
+        finally:
+            style_own_set(False)
 
     def add_rect_filled_multicolor(
             self,
@@ -1631,7 +1631,7 @@ cdef class _DrawList(object):
     
     def add_text(
             self,
-            float pos_x, float pos_y,
+            pos_x, pos_y,
             col,
             str text
         ):
@@ -1662,7 +1662,7 @@ cdef class _DrawList(object):
             )
         """
         visual_text(self._ptr,
-            _cast_args_ImVec2(pos_x, pos_y),
+            _layout_pair(Text, pos_x, pos_y),
             _color(col),
             _bytes(text),
             NULL
@@ -1709,8 +1709,8 @@ cdef class _DrawList(object):
         get_current_context()._keepalive_cache.append(texture_id)
         visual_image(self._ptr,
             <void*>texture_id,
-            _cast_tuple_ImVec2(a),
-            _cast_tuple_ImVec2(b),
+            _layout_tuple(PaintMin, a),
+            _layout_tuple(Image, b),
             _cast_tuple_ImVec2(uv_a),
             _cast_tuple_ImVec2(uv_b),
             _color(col), 0.0, 0
@@ -1764,8 +1764,8 @@ cdef class _DrawList(object):
         get_current_context()._keepalive_cache.append(texture_id)
         visual_image(self._ptr,
             <void*>texture_id,
-            _cast_tuple_ImVec2(a),
-            _cast_tuple_ImVec2(b),
+            _layout_tuple(PaintMin, a),
+            _layout_tuple(Image, b),
             _cast_tuple_ImVec2(uv_a),
             _cast_tuple_ImVec2(uv_b),
             _color(col),
@@ -5731,7 +5731,7 @@ ctypedef fused child_id:
 
 
 def begin_child(
-    child_id label, float width = 0, float height = 0, bool border = False,
+    child_id label, width = 0, height = 0, bool border = False,
     cimgui.ImGuiWindowFlags flags = 0
 ):
     """Begin a scrolling region.
@@ -5793,7 +5793,7 @@ def begin_child(
     return _BeginEndChild.__new__(
         _BeginEndChild,
         cimgui.BeginChild(
-            _bytes(label), _cast_args_ImVec2(width, height), border, flags
+            _bytes(label), _layout_pair(Child, width, height), border, flags
         )
     )
 def end_child():
@@ -5818,7 +5818,7 @@ def get_content_region_max():
     .. wraps::
         ImVec2 GetContentRegionMax()
     """
-    return _cast_ImVec2_tuple(cimgui.GetContentRegionMax())
+    return _layout_read(Region, cimgui.GetContentRegionMax())
 
 
 def get_content_region_available():
@@ -5835,7 +5835,7 @@ def get_content_region_available():
     .. wraps::
         ImVec2 GetContentRegionMax()
     """
-    return _cast_ImVec2_tuple(cimgui.GetContentRegionAvail())
+    return _layout_read(Available, cimgui.GetContentRegionAvail())
 
 
 # OBSOLETED in 1.70 (from May 2019)
@@ -5848,7 +5848,7 @@ def get_content_region_available_width():
     .. wraps::
         float GetContentRegionAvailWidth()
     """
-    return cimgui.GetContentRegionAvailWidth()
+    return get_content_region_available().x if recording() != NULL else cimgui.GetContentRegionAvailWidth()
 
 
 def get_window_content_region_min():
@@ -5876,7 +5876,7 @@ def get_window_content_region_max():
     .. wraps::
         ImVec2 GetWindowContentRegionMin()
     """
-    return _cast_ImVec2_tuple(cimgui.GetWindowContentRegionMax())
+    return _layout_read(Region, cimgui.GetWindowContentRegionMax())
 
 
 def get_window_content_region_width():
@@ -5888,7 +5888,7 @@ def get_window_content_region_width():
     .. wraps::
         float GetWindowContentRegionWidth()
     """
-    return cimgui.GetWindowContentRegionWidth()
+    return _layout_width() if recording() != NULL else cimgui.GetWindowContentRegionWidth()
 
 
 def set_window_focus():
@@ -6217,7 +6217,7 @@ def get_window_position():
     .. wraps::
         ImVec2 GetWindowPos()
     """
-    return _cast_ImVec2_tuple(cimgui.GetWindowPos())
+    return _layout_read(WindowPos, cimgui.GetWindowPos())
 
 
 def get_window_size():
@@ -6229,7 +6229,7 @@ def get_window_size():
     .. wraps::
         ImVec2 GetWindowSize()
     """
-    return _cast_ImVec2_tuple(cimgui.GetWindowSize())
+    return _layout_read(WindowSize, cimgui.GetWindowSize())
 
 
 def get_window_width():
@@ -6241,7 +6241,7 @@ def get_window_width():
     .. wraps::
         float GetWindowWidth()
     """
-    return cimgui.GetWindowWidth()
+    return get_window_size().x if recording() != NULL else cimgui.GetWindowWidth()
 
 
 def get_window_height():
@@ -6253,7 +6253,7 @@ def get_window_height():
     .. wraps::
         float GetWindowHeight()
     """
-    return cimgui.GetWindowHeight()
+    return get_window_size().y if recording() != NULL else cimgui.GetWindowHeight()
 
 
 def set_next_window_position(
@@ -8333,7 +8333,7 @@ def button(str label, width=0, height=0):
     .. wraps::
         bool Button(const char* label, const ImVec2& size = ImVec2(0,0))
     """
-    return cimgui.Button(_bytes(label), _cast_args_ImVec2(width, height))
+    return cimgui.Button(_bytes(label), _layout_pair(Button, width, height))
 
 
 def small_button(str label):
@@ -8384,7 +8384,7 @@ def arrow_button(str label, cimgui.ImGuiDir direction = DIRECTION_NONE):
         raise ValueError("Direction wasn't specified.")
     return cimgui.ArrowButton(_bytes(label), direction)
 
-def invisible_button(str identifier, float width, float height, cimgui.ImGuiButtonFlags flags = 0):
+def invisible_button(str identifier, width, height, cimgui.ImGuiButtonFlags flags = 0):
     """Create invisible button.
 
     Flexible button behavior without the visuals, frequently useful to build custom behaviors using the public api (along with IsItemActive, IsItemHovered, etc.)
@@ -8414,7 +8414,7 @@ def invisible_button(str identifier, float width, float height, cimgui.ImGuiButt
     """
     return visual_button(
         _bytes(identifier),
-        _cast_args_ImVec2(width, height),
+        _layout_pair(Invisible, width, height),
         flags
     )
 
@@ -11813,7 +11813,7 @@ def get_item_rect_min():
     .. wraps::
         ImVec2 GetItemRectMin()
     """
-    return _cast_ImVec2_tuple(cimgui.GetItemRectMin())
+    return _layout_read(ItemMin, cimgui.GetItemRectMin())
 
 
 def get_item_rect_max():
@@ -11825,7 +11825,7 @@ def get_item_rect_max():
     .. wraps::
         ImVec2 GetItemRectMax()
     """
-    return _cast_ImVec2_tuple(cimgui.GetItemRectMax())
+    return _layout_read(ItemMax, cimgui.GetItemRectMax())
 
 
 def get_item_rect_size():
@@ -11837,7 +11837,7 @@ def get_item_rect_size():
     .. wraps::
         ImVec2 GetItemRectSize()
     """
-    return _cast_ImVec2_tuple(cimgui.GetItemRectSize())
+    return _layout_read(ItemSize, cimgui.GetItemRectSize())
 
 
 def set_item_allow_overlap():
@@ -12396,7 +12396,7 @@ def pop_font():
     """
     cimgui.PopFont()
 
-cpdef calc_text_size(str text, bool hide_text_after_double_hash = False, float wrap_width = -1.0):
+cpdef calc_text_size(str text, bool hide_text_after_double_hash = False, wrap_width = -1.0):
     """Calculate text size.
     Text can be multi-line.
     Optionally ignore text after a ## marker.
@@ -12424,14 +12424,13 @@ cpdef calc_text_size(str text, bool hide_text_after_double_hash = False, float w
     .. wraps::
         CalcTextSize(const char* text, const char* text_end, bool hide_text_after_double_hash, float wrap_width)
     """
-    return _cast_ImVec2_tuple(
-        cimgui.CalcTextSize(
-            _bytes(text),
-            NULL,
-            hide_text_after_double_hash,
-            wrap_width
-        )
-    )
+    cdef Tape* tape = recording()
+    cdef int node = 0
+    if tape != NULL:
+        node = _node(<_LayoutTape>tape.owner, wrap_width)
+    cdef float wrap = wrap_width.value if node else wrap_width
+    return _layout_read(Measure, cimgui.CalcTextSize(
+        _bytes(text), NULL, hide_text_after_double_hash, wrap), node)
 
 def color_convert_u32_to_float4(cimgui.ImU32 in_):
     """Convert an unsigned int 32 to 4 component r, g, b, a
@@ -12848,7 +12847,7 @@ def separator():
     cimgui.Separator()
 
 
-def same_line(float position=0.0, float spacing=-1.0):
+def same_line(position=0.0, spacing=-1.0):
     """Call between widgets or groups to layout them horizontally.
 
     .. visual-example::
@@ -12878,7 +12877,8 @@ def same_line(float position=0.0, float spacing=-1.0):
     .. wraps::
         void SameLine(float pos_x = 0.0f, float spacing_w = -1.0f)
     """
-    cimgui.SameLine(position, spacing)
+    cdef cimgui.ImVec2 args = _layout_pair(Same, position, spacing)
+    cimgui.SameLine(args.x, args.y)
 
 
 def new_line():
@@ -12938,12 +12938,12 @@ def dummy(width, height):
     .. wraps::
         void Dummy(const ImVec2& size)
     """
-    cimgui.Dummy(_cast_args_ImVec2(width, height))
+    cimgui.Dummy(_layout_pair(Dummy, width, height))
 
 
 def child_dummy(width, height, float right=0, float bottom=0):
     """Measure a full child. The trailing pulls reduce only the following advance."""
-    cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
+    cdef cimgui.ImVec2 size = _layout_pair(Dummy, width, height)
     visual_child(right, bottom)
     try:
         cimgui.Dummy(size)
@@ -13724,10 +13724,10 @@ def get_drag_drop_payload():
     return <bytes>data[:payload.DataSize]
 
 def push_clip_rect(
-        float clip_rect_min_x,
-        float clip_rect_min_y,
-        float clip_rect_max_x,
-        float clip_rect_max_y,
+        clip_rect_min_x,
+        clip_rect_min_y,
+        clip_rect_max_x,
+        clip_rect_max_y,
         bool intersect_with_current_clip_rect = False
     ):
     """Push the clip region, i.e. the area of the screen to be rendered,on the stack. 
@@ -13769,8 +13769,8 @@ def push_clip_rect(
         )
     """
     cimgui.PushClipRect(
-        _cast_args_ImVec2(clip_rect_min_x, clip_rect_min_y),
-        _cast_args_ImVec2(clip_rect_max_x, clip_rect_max_y),
+        _layout_pair(Clip, clip_rect_min_x, clip_rect_min_y),
+        _layout_pair(Clip, clip_rect_max_x, clip_rect_max_y),
         intersect_with_current_clip_rect
     )
     
@@ -13878,15 +13878,15 @@ def get_cursor_pos():
     .. wraps::
         ImVec2 GetCursorPos()
     """
-    return _cast_ImVec2_tuple(cimgui.GetCursorPos())
+    return _layout_read(Position, cimgui.GetCursorPos())
 
 
 def get_cursor_pos_x():
-    return cimgui.GetCursorPosX()
+    return get_cursor_pos().x if recording() != NULL else cimgui.GetCursorPosX()
 
 
 def get_cursor_pos_y():
-    return cimgui.GetCursorPosY()
+    return get_cursor_pos().y if recording() != NULL else cimgui.GetCursorPosY()
 
 
 def set_cursor_pos(local_pos):
@@ -13895,15 +13895,15 @@ def set_cursor_pos(local_pos):
     .. wraps::
         ImVec2 SetCursorScreenPos(const ImVec2& screen_pos)
     """
-    cimgui.SetCursorPos(_cast_tuple_ImVec2(local_pos))
+    cimgui.SetCursorPos(_layout_tuple(Local, local_pos))
 
 
-def set_cursor_pos_x(float x):
-    cimgui.SetCursorPosX(x)
+def set_cursor_pos_x(x):
+    cimgui.SetCursorPosX(_layout_pair(LocalX, x, 0).x)
 
 
-def set_cursor_pos_y(float y):
-    cimgui.SetCursorPosY(y)
+def set_cursor_pos_y(y):
+    cimgui.SetCursorPosY(_layout_pair(LocalY, 0, y).y)
 
 
 def get_cursor_start_pos():
@@ -13921,7 +13921,7 @@ def get_cursor_screen_pos():
     .. wraps::
         ImVec2 GetCursorScreenPos()
     """
-    return _cast_ImVec2_tuple(cimgui.GetCursorScreenPos())
+    return _layout_read(Cursor, cimgui.GetCursorScreenPos())
 
 
 def set_cursor_screen_pos(screen_pos):
@@ -13930,7 +13930,7 @@ def set_cursor_screen_pos(screen_pos):
     .. wraps::
         ImVec2 SetCursorScreenPos(const ImVec2& screen_pos)
     """
-    cimgui.SetCursorScreenPos(_cast_tuple_ImVec2(screen_pos))
+    cimgui.SetCursorScreenPos(_layout_tuple(Screen, screen_pos))
 
 
 get_cursor_position = get_cursor_pos
@@ -14339,3 +14339,179 @@ cdef extern from "retained_capture.h" namespace "meltygui":
 def _show_hierarchy(DrawCapture capture not None, bint on):
     """Outline visual groups in the active run, including zero margins."""
     show_hierarchy(capture._capture, on)
+
+# One opt-in tape on the submitting thread. Keep the owner alive while native
+# ImGui can reach it. Python numbers belong to exactly one submission.
+from cpython.ref cimport Py_INCREF, Py_DECREF
+from libc.math cimport isnan
+
+cdef extern from "layout.h" namespace "meltygui::layout":
+    cdef enum Input:
+        Dummy
+        Button
+        Invisible
+        Child
+        Same
+        Local
+        LocalX
+        LocalY
+        Screen
+        PaintMin
+        Fill
+        Outline
+        Image
+        Text
+        Clip
+    cdef enum Output:
+        Cursor
+        Position
+        Available
+        Region
+        WindowPos
+        WindowSize
+        ItemMin
+        ItemMax
+        ItemSize
+        Measure
+    cdef cppclass Pair:
+        int x, y
+    cdef cppclass Sample:
+        const char* kind
+        unsigned window, scope
+        unsigned long long leaf
+        int count, guard
+        float value[4]
+        int node[4]
+    cdef cppclass Tape:
+        void* owner
+        vector[Sample] samples
+        vector[float] slope
+        int unsupported
+        void begin(void*) except +
+        void end() except +
+        int seed() except +
+        int linear(int, int, float, float) except +
+        void lose(int) except +
+        void check(int) except +
+        void reset() except +
+        void direction(int, float) except +
+        void forward()
+        void set(Input, cimgui.ImVec2, int, int) except +
+        Pair read(Output, cimgui.ImVec2, int) except +
+    Tape* recording()
+    Tape* active()
+
+
+cdef class _LayoutTape:
+    cdef Tape tape
+    cdef object scalar
+    cdef readonly object losses
+
+    def __cinit__(self, scalar):
+        self.scalar = scalar
+        self.losses = []
+
+    def start(self):
+        self.tape.begin(<void*>self)
+        Py_INCREF(self)
+
+    def stop(self):
+        if active() != &self.tape:
+            raise RuntimeError("Layout recorder was not started")
+        try:
+            self.tape.end()
+        finally:
+            if self.tape.unsupported >= 0:
+                self.losses.append((self.tape.unsupported, "unsupported native scope or styled advance"))
+            Py_DECREF(self)
+
+    def seed(self):
+        self.tape.check(0)
+        return self.tape.seed()
+
+    def combine(self, int a, int b, float da, float db):
+        self.tape.check(a)
+        self.tape.check(b)
+        return self.tape.linear(a, b, da, db)
+
+    def lost(self, int node, reason):
+        self.tape.check(node)
+        self.losses.append((self.tape.samples.size(), reason))
+        self.tape.lose(node)
+
+    def results(self, record, direction=None):
+        cdef size_t i
+        cdef int j
+        cdef Sample* sample
+        cdef float value
+        if direction is not None:
+            self.tape.reset()
+            for node, amount in direction:
+                self.tape.direction(node, amount)
+            self.tape.forward()
+        rows = []
+        for i in range(self.tape.samples.size()):
+            sample = &self.tape.samples[i]
+            values = []
+            for j in range(sample.count):
+                if direction is None:
+                    value = sample.value[j]
+                else:
+                    value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]
+                values.append(None if isnan(value) else value)
+            rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,
+                               sample.leaf or None, tuple(values)))
+        return tuple(rows)
+
+
+cdef inline int _node(_LayoutTape owner, value) except -1:
+    if type(value) is not owner.scalar:
+        return 0
+    if value.tape is not owner:
+        raise ValueError("Measurement belongs to a different layout recording")
+    cdef int node = value.node
+    owner.tape.check(node)
+    return node
+
+
+cdef inline cimgui.ImVec2 _layout_pair(Input op, x, y) except *:
+    cdef Tape* t = recording()
+    cdef _LayoutTape owner
+    cdef int a, b
+    cdef cimgui.ImVec2 v
+    if t == NULL:
+        return _cast_args_ImVec2(x, y)
+    owner = <_LayoutTape>t.owner
+    a = _node(owner, x)
+    b = _node(owner, y)
+    v.x = x.value if a else x
+    v.y = y.value if b else y
+    t.set(op, v, a, b)
+    return v
+
+
+cdef inline object _layout_width():
+    return get_window_content_region_max().x - get_window_content_region_min().x
+
+
+cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:
+    if recording() == NULL:
+        return _cast_tuple_ImVec2(pair)
+    if len(pair) != 2:
+        raise ValueError("pair param must be length of 2")
+    x, y = pair
+    return _layout_pair(op, x, y)
+
+
+cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):
+    cdef Tape* t = recording()
+    cdef _LayoutTape owner
+    cdef Pair p
+    if t == NULL:
+        return _cast_ImVec2_tuple(v)
+    owner = <_LayoutTape>t.owner
+    if wrap:
+        owner.losses.append((t.samples.size(), "text reflow"))
+    p = t.read(op, v, wrap)
+    return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
+                owner.scalar(owner, v.y, p.y) if p.y else v.y)

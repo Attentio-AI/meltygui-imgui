@@ -36,6 +36,10 @@ RETURNS = {
     "get_foreground_draw_list": "_DrawList",
     "get_main_viewport": "_ImGuiViewport",
     "_IO.fonts": "_FontAtlas",
+    **{f"StyleValue.{channel}": "float" for channel in "rgba"},
+    "DrawCapture.displacement": "Vec4",
+    "DrawCapture.outset": "Vec4 | None",
+    "child_dummy": "None",
 }
 
 
@@ -70,7 +74,7 @@ def function(node, owner="", name=None):
         # declarator until Cython's later analysis pass.
         parameter = arg.declarator.name or arg.base_type.name
         if parameter != "self":
-            parameter += ": Any"
+            parameter += ": float" if name == "child_dummy" and parameter in ("right", "bottom") else ": Any"
         if arg.default is not None:
             parameter += " = ..."
         parameters.append(parameter)

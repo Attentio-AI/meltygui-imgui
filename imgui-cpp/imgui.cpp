@@ -773,6 +773,7 @@ CODE
 #endif
 #include "imgui_internal.h"
 #include "relative_style.h"   // MeltyGUI: the margin between items is asked of meltygui::style_margin(), a pushed font of meltygui::font_top()
+#include "layout.h"
 // Melty subpixel coordinates: keep logical positions fractional through rasterization.
 
 // System includes
@@ -4974,6 +4975,7 @@ bool ImGui::BeginChildEx(const char* name, ImGuiID id, const ImVec2& size_arg, b
     g.Style.ChildBorderSize = backup_border_size;
 
     ImGuiWindow* child_window = g.CurrentWindow;
+    if (auto* tape = meltygui::layout::recording()) tape->child(parent_window, child_window);
     child_window->ChildId = id;
     child_window->AutoFitChildAxises = (ImS8)auto_fit_axises;
 
@@ -5029,6 +5031,7 @@ void ImGui::EndChild()
 
         ImGuiWindow* parent_window = g.CurrentWindow;
         ImRect bb(parent_window->DC.CursorPos, parent_window->DC.CursorPos + sz);
+        if (auto* tape = meltygui::layout::recording()) tape->finish_child(window);
         ItemSize(sz);
         if ((window->DC.NavLayerActiveMask != 0 || window->DC.NavHasScroll) && !(window->Flags & ImGuiWindowFlags_NavFlattened))
         {
@@ -7315,6 +7318,7 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     // but since ItemSize() is not yet an API that moves the cursor (to handle e.g. wrapping) enlarging the height has the same effect.
     const float offset_to_match_baseline_y = (text_baseline_y >= 0) ? ImMax(0.0f, window->DC.CurrLineTextBaseOffset - text_baseline_y) : 0.0f;
     const float line_height = ImMax(window->DC.CurrLineSize.y, size.y + offset_to_match_baseline_y);
+    if (auto* tape = meltygui::layout::recording()) tape->item(window, size, offset_to_match_baseline_y);
 
     // Always align ourselves on pixel boundaries
     //if (g.IO.KeyAlt) window->DrawList->AddRect(window->DC.CursorPos, window->DC.CursorPos + ImVec2(size.x, line_height), IM_COL32(255,0,0,200)); // [DEBUG]
@@ -7364,6 +7368,7 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
 {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
+    if (auto* tape = meltygui::layout::recording()) tape->identify(id);
     // MeltyGUI: a fill that holds an item is a container of the margin (relative_style.h: Style::item).
     meltygui::Style* style = meltygui::style_top();
     if (style && !g.WithinEndChild && style->canvas == window->DrawList)
@@ -7440,6 +7445,7 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
         return;
 
     ImGuiContext& g = *GImGui;
+    if (auto* tape = meltygui::layout::recording()) tape->same(window, offset_from_start_x, spacing_w);
     if (offset_from_start_x != 0.0f)
     {
         if (spacing_w < 0.0f) spacing_w = 0.0f;
@@ -7706,6 +7712,7 @@ void ImGui::BeginGroup()
 
     g.GroupStack.resize(g.GroupStack.Size + 1);
     ImGuiGroupData& group_data = g.GroupStack.back();
+    if (auto* tape = meltygui::layout::recording()) tape->group(window);
     group_data.WindowID = window->ID;
     group_data.BackupCursorPos = window->DC.CursorPos;
     group_data.BackupCursorMaxPos = window->DC.CursorMaxPos;
@@ -7735,6 +7742,7 @@ void ImGui::EndGroup()
     ImGuiGroupData& group_data = g.GroupStack.back();
     IM_ASSERT(group_data.WindowID == window->ID); // EndGroup() in wrong window?
 
+    if (auto* tape = meltygui::layout::recording()) tape->finish_group(window, group_data);
     ImRect group_bb(group_data.BackupCursorPos, ImMax(window->DC.CursorMaxPos, group_data.BackupCursorPos));
 
     window->DC.CursorPos = group_data.BackupCursorPos;
