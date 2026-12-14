@@ -201,6 +201,11 @@ every frame; a view called under it begins with it. `style_font_inside(depth=1)`
 in pixels of the font a view called here begins with, asked of the rule ahead: what lays
 out the views it calls measures their rows with it.
 
+The binding also measures labels before painting a box. It starts at the
+enclosing fill of the current view and steps through the same fonts as the
+draw list, including the selected segment of a control. This keeps measured
+bounds independent of the preceding sibling or the previous frame.
+
 From 2.0.19 the typeface is relative too, and a property can be stops. Each of `font`,
 `weight`, `face` and `level` of `capture.refont(font, weight, on, above, face, level, place)`
 is a rule, a number or None, and the first three may be a list: the stops, read at the place

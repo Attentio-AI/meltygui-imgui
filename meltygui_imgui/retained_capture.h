@@ -1195,6 +1195,23 @@ inline unsigned font_here() {
     return last.token;
 }
 
+// Text on a view's own boxes starts at the fill the view sits on. Measuring
+// before painting keeps sibling fills and the previous frame out of the answer.
+inline ImVec2 box_text(const char* text, int fills) {
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    const ImFont* font = g.Font;
+    float size = g.FontSize;
+    Style* style = style_top();
+    if (style && style->letters) {
+        RetainedCapture* view = capture_top();
+        style->text(view && view->tinted ? 1 : 0, font, size, fills);
+    }
+    if (!*text) return ImVec2(0, size);
+    if (font == g.Font) return ImGui::CalcTextSize(text);
+    ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0, text);
+    extent.x = IM_FLOOR(extent.x + 0.99999f);
+    return extent;
+}
 // The size in pixels of the font a view called here begins with (`depth` 1; 2: a view called in
 // that one, and so on): what the rule in force makes of the font here, as each view's own run will
 // ask it. A number is the font of the view it is written above, so the views inside keep the font

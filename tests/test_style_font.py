@@ -160,6 +160,47 @@ def test_flow_text_measures_the_painted_lines_and_places_the_next_hit(atlas, bas
         assert height == top + 12
 
 
+def test_box_text_matches_drawn_size_on_nested_fills_and_seated_children(atlas):
+    rule = lambda parent: parent + 2
+    parent, child = atlas.capture('outer'), atlas.capture('inner')
+    parent.refont(rule)
+    child.refont(rule, above=parent)
+    expected = []
+    for size in (22, 24, 26):
+        imgui.push_font(atlas[size])
+        expected.append(imgui.calc_text_size('sample'))
+        imgui.pop_font()
+
+    def inner():
+        return imgui.core._box_text('sample'), imgui.core._box_text('sample', 2)
+
+    def body():
+        pen = imgui.get_window_draw_list()
+        before = imgui.core._box_text('sample')
+        pen.add_rect_filled(0, 0, 200, 100, (0., 0., 0.))
+        pen.add_rect_filled(10, 5, 90, 80, (0., 0., 0.))
+        return before, imgui.core._box_text('sample', 2), view(child, inner)[1]
+
+    assert view(parent, body)[1] == (*expected[:2], tuple(expected[1:]))
+    assert view(child, inner)[1] == tuple(expected[1:])
+    assert imgui.core._box_text('sample') == imgui.calc_text_size('sample')
+
+
+def test_box_text_scrolled_left_stays_in_its_field_font(atlas):
+    capture = atlas.capture('field')
+    capture.refont(lambda parent: parent + 2)
+
+    def body():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 100, 30, (0.1,) * 3)
+        draw.push_clip_rect(5, 0, 96, 30, True)
+        result = glyph(draw, -4, 3)
+        draw.pop_clip_rect()
+        return result
+
+    assert view(capture, body)[1] == reference(atlas, atlas[22])
+
+
 def test_flow_text_extends_a_wrapping_views_own_background(atlas):
     import ctypes
     capture = atlas.capture('full width')

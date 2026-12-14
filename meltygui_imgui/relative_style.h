@@ -317,7 +317,7 @@ struct Style {
     int last_parent = -1;         // consecutive siblings in one font scope share an answer
     FontLevel font_at(int at) const { return at < (int)type.size() ? type[at] : FontLevel(); }
     void step(int on);
-    void text(int at, const ImFont*& font, float& size);
+    void text(int at, const ImFont*& font, float& size, int fills = 0);
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
     // The effects of the levels drawn from here on (borrowed), or null. `rows`: one per level and
     // part, where the raster reads them (their addresses stay until the next run). `row_of`: the
@@ -1006,11 +1006,14 @@ inline void Style::step(int on) {
     if (type.size() < levels.size()) type.resize(levels.size());
     type.push_back(letters->entered(letters->by, below, FONT_VIEW, 0, &here));
 }
-inline void Style::text(int at, const ImFont*& font, float& size) {
-    if (at >= (int)type.size() || type[at].family < 0) return;
+inline void Style::text(int at, const ImFont*& font, float& size, int fills) {
+    if (!fills && (at >= (int)type.size() || type[at].family < 0)) return;
     const FontLevel& here = letters->levels.back();
     if (here.family < 0) return;
-    const FontLevel below = letters->over(at);
+    FontLevel below = letters->over(at);
+    // Measure a box before its width is known, using the same steps as Style::step.
+    for (int i = 0; i < fills; ++i)
+        below = letters->entered(letters->by, below, FONT_VIEW, 0, &here);
     const int face = here.family == below.family || font_kin(here.family) == font_kin(below.family) ? below.faced : here.faced;
     const float points = font_hold(below.sized + (here.size - below.size), FONT_SMALLEST, FONT_LARGEST);
     const float weight = font_hold(below.weighted + (here.weight - below.weight), FONT_LIGHTEST, FONT_HEAVIEST);

@@ -14284,3 +14284,12 @@ def _grid_font():
 def _push_grid_font(key):
     """Reuse the font a grid measured. A successful push takes an ordinary pop_font."""
     return push_grid_font(key[0], key[1], key[2])
+
+
+cdef extern from "retained_capture.h" namespace "meltygui":
+    cimgui.ImVec2 box_text(const char* text, int fills) except +
+
+
+def _box_text(str text='', int fills=1):
+    """Measure a label over the given number of nested fills, before their layout."""
+    return _cast_ImVec2_tuple(box_text(_bytes(text), fills))

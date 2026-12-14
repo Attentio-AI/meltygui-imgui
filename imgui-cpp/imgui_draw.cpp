@@ -1673,7 +1673,11 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
             const int at = style->under(pos);
             col = style->mark(at, col);
             if (style->letters)
-                style->text(at, font, font_size);
+            {
+                // A horizontally scrolled field can start its string outside the view.
+                const bool scrolled = !at && pos.x < 0 && pos.x < _CmdHeader.ClipRect.x;
+                style->text(scrolled ? style->under(ImVec2(_CmdHeader.ClipRect.x, pos.y)) : at, font, font_size);
+            }
         }
 
     IM_ASSERT(font->ContainerAtlas->TexID == _CmdHeader.TextureId);  // Use high-level ImGui::PushFont() or low-level ImDrawList::PushTextureId() to change font.
