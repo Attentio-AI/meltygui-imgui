@@ -55,6 +55,34 @@ def test_a_view_without_a_rule_is_drawn_as_written(frame):
     assert grey(colours(capture)[0]) == 51
 
 
+def test_effect_commands_stay_in_captured_lists(frame):
+    imgui.get_io().fonts.texture_id = 17
+    capture = frame('effects')
+    capture.restyle(step)
+    capture.relook((1, [(1, True, 8., ()), (2, False, 0., ())]))
+    capture.begin(300, 200)
+
+    def fill():
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(10, 10, 80, 50, (1., 0., 0.))
+        return [cmd.texture_id for cmd in draw.commands if cmd.elem_count]
+
+    own = fill()
+    imgui.begin_child('list', 100, 100)
+    child = fill()
+    imgui.end_child()
+    imgui.open_popup('menu')
+    assert imgui.begin_popup('menu')
+    menu = fill()
+    imgui.end_popup()
+    imgui.begin_tooltip()
+    tip = fill()
+    imgui.end_tooltip()
+    capture.end()
+    assert None in own and None in child
+    assert menu and tip and set(menu + tip) == {17}
+
+
 def test_fills_are_levels_and_marks_keep_their_offset(frame):
     capture = frame('levels')
     capture.restyle(step)

@@ -1423,6 +1423,23 @@ void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, fl
     PathStroke(col, ImDrawFlags_Closed, thickness);
 }
 
+// Only the capture and its children go through the effect renderer. Floating windows
+// and host draw lists need ordinary fills with real texture IDs.
+static bool CapturedList(ImDrawList* list, ImDrawList* canvas)
+{
+    if (list == canvas)
+        return true;
+    ImGuiWindow* window = GImGui->CurrentWindow;
+    if (!window || window->DrawList != list)
+        return false;
+    while (window && (window->Flags & ImGuiWindowFlags_ChildWindow) && !(window->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip)))
+    {
+        window = window->ParentWindow;
+        if (window && window->DrawList == canvas)
+            return true;
+    }
+    return false;
+}
 void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, float rounding, ImDrawFlags flags)
 {
     if ((col & IM_COL32_A_MASK) == 0)
@@ -1440,7 +1457,7 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         if (level)
         {
             col = style->fill(this, p_min, p_max, col, corners);
-            if (style->look)
+            if (style->look && CapturedList(this, style->canvas))
                 looked = style->looked(this, p_min, p_max, col, corners);
         }
         else
