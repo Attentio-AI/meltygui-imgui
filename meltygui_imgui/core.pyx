@@ -14328,3 +14328,11 @@ def _visual_groups(records, _VisualTree previous=None):
         leaves.push_back(leaf)
     result.tree.update(leaves)
     return result, result.tree.members()
+
+cdef extern from "retained_capture.h" namespace "meltygui":
+    void show_hierarchy(RetainedCapture*, bool) except +
+
+
+def _show_hierarchy(DrawCapture capture not None, bint on):
+    """Outline visual groups in the active run, including zero margins."""
+    show_hierarchy(capture._capture, on)

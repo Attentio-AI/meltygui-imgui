@@ -308,6 +308,51 @@ def test_painted_rows_use_their_own_space(frame, child):
         assert capture.grown == 0
 
 
+@pytest.mark.parametrize("child", [False, True])
+@pytest.mark.parametrize("margin", [None, (0, 0, 0, 0), (5, 3, 0, 0)])
+def test_hierarchy_outlines_preserve_geometry_and_reset_each_run(frame, child, margin):
+    capture = frame("inspect")
+    capture.remargin(margin)
+
+    def draw(show):
+        capture.begin_view(250, 190, 0, 0, b'host')
+        if show:
+            imgui.core._show_hierarchy(capture, True)
+        if child:
+            imgui.begin_child('tasks', 230, 170, False)
+        dl = imgui.get_window_draw_list()
+        dl.add_rect_filled(20, 20, 180, 110, GREY)
+        dl.add_text(25, 32, 0xFFFFFFFF, 'A')
+        dl.add_text(25, 54, 0xFFFFFFFF, 'B')
+        end = dl.vtx_buffer_size
+        if child:
+            imgui.end_child()
+        size = capture.end_view(True)[:2]
+        rendered = capture.draw_lists[-1]
+        data = rendered.vtx_buffer_data
+        return size, ctypes.string_at(data, end * 20), rendered.vtx_buffer_size - end
+
+    before = draw(False)
+    after = draw(True)
+    assert before[:2] == after[:2]
+    assert not before[2] and after[2] == (32 if margin and margin[0] else 16)
+    assert draw(False) == before
+
+
+def test_hierarchy_block_does_not_split_a_card(frame):
+    capture = frame('mixed')
+    capture.remargin(FOUR)
+    capture.begin_view(250, 180, 0, 0, b'panel')
+    dl = imgui.get_window_draw_list()
+    first = dl.vtx_buffer_size
+    dl.add_rect_filled(10, 10, 220, 80, GREY)
+    imgui.core._show_hierarchy(capture, True)
+    dl.add_text(18, 20, 0xFFFFFFFF, 'Title')
+    imgui.core._show_hierarchy(capture, False)
+    capture.end_view(True)
+    assert box(capture, first, first+4) == (14, 14, 216, 76)
+
+
 def test_visual_inset_keeps_baselines_and_outline_together(frame):
     capture = frame("card")
     capture.remargin(lambda depth: 0 if depth == 0 else 8)

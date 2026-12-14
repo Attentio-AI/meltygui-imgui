@@ -9,6 +9,7 @@ namespace meltygui { namespace visual {
 struct Paint {
     struct Mark {
         int first, end, level;
+        bool traced;
         int command = -1;
         ImVec4 limit;
     };
@@ -30,11 +31,14 @@ struct Paint {
         std::vector<Decoration> decorations;
         std::unordered_map<ImGuiID, unsigned> sequence;
         std::vector<Placement> layout;
+        bool inspect = false, tracing = false, moving = false;
+        ImRect clip;
+        std::vector<int> panels;
 
         void add(Rect box, int kind, int first, int level, ImGuiID scope) {
             uint64_t id = (uint64_t(scope) << 32) | sequence[scope]++;
             leaves.push_back({id, kind, box});
-            marks.push_back({first, list->VtxBuffer.Size, level});
+            marks.push_back({first, list->VtxBuffer.Size, level, tracing});
             const auto& clips = list->_ClipRectStack;
             if (kind == Text && clips.Size > 1) {
                 const auto& a = clips.back();
@@ -180,6 +184,67 @@ struct Paint {
             }
         }
 
+        // Draw last, through the original window clip, without submitting ImGui
+        // items or sending diagnostic geometry back through any style hooks.
+        static void frame(ImDrawList* draw, Rect a, ImU32 color) {
+            if (a.width() < 2 || a.height() < 2) return;
+            draw->PrimReserve(24, 16);
+            draw->PrimRect(ImVec2(a.x,a.y), ImVec2(a.r,a.y+1), color);
+            draw->PrimRect(ImVec2(a.x,a.b-1), ImVec2(a.r,a.b), color);
+            draw->PrimRect(ImVec2(a.x,a.y+1), ImVec2(a.x+1,a.b-1), color);
+            draw->PrimRect(ImVec2(a.r-1,a.y+1), ImVec2(a.r,a.b-1), color);
+        }
+
+        void outline(Rect before, Rect after, int depth) const {
+            // Cyan, amber, pink, green and violet in Melty's packed sRGB format.
+            static const ImU32 colors[] = {0xEEFFDC4B, 0xEE4CBDFF, 0xEEB36AFF, 0xEE98EF6F, 0xEEFF9AAD};
+            if (!(before == after)) frame(list, before, 0xACFFFFFF);
+            frame(list, after, colors[depth % 5]);
+        }
+
+        template<class Flow>
+        void show(const Style& style, const Flow& flow) const {
+            if (!inspect || (tree.groups.empty() && panels.empty())) return;
+            list->PushClipRect(clip.Min, clip.Max, false);
+            list->PushTextureID(ImGui::GetIO().Fonts->TexID);
+            for (int i : panels) {
+                const auto& l = style.levels[i];
+                Rect a = {l.min.x, l.min.y, l.max.x, l.max.y};
+                Rect b = a;
+                if (!flow.empty()) {
+                    const auto& placed = flow[i];
+                    b = {placed.near.x, placed.near.y, placed.far.x, placed.far.y};
+                }
+                int depth = 0;
+                for (int j = l.on; j > 0; j = style.levels[j].on)
+                    if (style.levels[j].holds && style.levels[j].kind) ++depth;
+                outline(a, b, depth);
+            }
+            // The switch can change inside a group. Keep the same layout and
+            // outline only the chains containing an inspected drawing operation.
+            std::vector<unsigned char> visible(tree.groups.size());
+            for (int i = 0; i < (int)tree.owner.size(); ++i) {
+                if (!marks[i].traced) continue;
+                for (int j = tree.owner[i]; j >= 0 && !visible[j]; j = tree.groups[j].parent)
+                    visible[j] = 1;
+            }
+            for (int i = 0; i < (int)tree.groups.size(); ++i) {
+                if (!visible[i]) continue;
+                const auto& g = tree.groups[i];
+                int depth = 0;
+                for (int j = g.parent; j >= 0; j = tree.groups[j].parent) ++depth;
+                Rect b = g.box;
+                if (moving) {
+                    b = layout[i].box;
+                    const ImVec2 offset = layout[i].offset;
+                    b.x += offset.x; b.r += offset.x;
+                    b.y += offset.y; b.b += offset.y;
+                }
+                outline(g.box, b, depth);
+            }
+            list->PopTextureID();
+            list->PopClipRect();
+        }
         void reshape(int first, int end, Rect from, Rect to) {
             // Keep rounded corners on their own side even for a very small inset box.
             auto shift = [](float x, float l, float r, float a, float b) {
@@ -201,7 +266,10 @@ struct Paint {
                 for (size_t i = 0; i < marks.size(); ++i) {
                     const Mark& mark = marks[i];
                     int on = mark.level;
-                    if (on > 0 && style.levels[on].holds) continue;
+                    if (on > 0 && style.levels[on].holds) {
+                        if (mark.traced && leaves[i].kind == Fill && style.levels[on].kind) panels.push_back(on);
+                        continue;
+                    }
                     if (on > 0 && leaves[i].kind == Fill && !style.levels[on].kind) continue;
                     leaves[n] = leaves[i]; marks[n++] = mark;
                 }
@@ -300,18 +368,30 @@ struct Paint {
 
     std::vector<Batch> batches;
     size_t used = 0;
-    Batch& open(ImDrawList* list, ImGuiID id, const Style& style) {
+    Batch& open(ImDrawList* list, ImGuiWindow* window, const Style& style, bool inspect) {
+        const bool moving = style.gap_on && (style.gap || !style.gap_fixed.none());
         if (used > 0) {
             auto& last = batches[used-1];
-            if (last.list == list && last.gap.rule == style.gap && last.gap.fixed == style.gap_fixed)
+            if (last.list == list && last.moving == moving &&
+                (!moving || (last.gap.rule == style.gap && last.gap.fixed == style.gap_fixed))) {
+                last.tracing = inspect;
+                if (inspect && !last.inspect) {
+                    last.inspect = true;
+                    last.clip = window->ClipRect;
+                }
                 return last;
+            }
         }
         if (used == batches.size()) batches.emplace_back();
         auto& batch = batches[used++];
-        if (batch.window != id) batch.tree = Tree();
+        if (batch.window != window->ID) batch.tree = Tree();
         batch.list = list;
-        batch.window = id;
-        batch.gap = {0, style.gap, style.gap_shape, style.gap_fixed, style.gap_stops};
+        batch.window = window->ID;
+        batch.tracing = batch.inspect = inspect;
+        batch.moving = moving;
+        batch.panels.clear();
+        if (inspect) batch.clip = window->ClipRect;
+        batch.gap = moving ? Style::Gap{0, style.gap, style.gap_shape, style.gap_fixed, style.gap_stops} : Style::Gap{};
         batch.leaves.clear();
         batch.marks.clear();
         batch.decorations.clear();
@@ -325,7 +405,8 @@ struct Paint {
     template<class Flow>
     void finish(Style& style, Sides chain, MarginDepth depth, const Flow& flow) {
         for (auto& batch : batches) {
-            batch.apply(style, chain, depth, flow);
+            if (batch.moving) batch.apply(style, chain, depth, flow);
+            if (batch.inspect) batch.show(style, flow);
             batch.list = nullptr;
             batch.gap = {};
         }

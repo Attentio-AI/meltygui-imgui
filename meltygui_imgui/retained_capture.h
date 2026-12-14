@@ -83,6 +83,7 @@ struct RetainedCapture {
     Style style;
     void* rule = nullptr;
     std::unique_ptr<visual::Paint> painted_groups;
+    bool inspect = false;
     void* round = nullptr;      // the rule of corner radii, told with reround
     int rule_shape = 0, round_shape = 0;    // the arguments each names (relative_style.h: STYLE_ARGUMENTS)
     // The width of outlines, told with reoutline: a rule (borrowed), or the fixed `outline_width`
@@ -190,6 +191,7 @@ struct RetainedCapture {
         child_draw_count = 0;
         handled_children.clear();
         style_begin(delta, width, height);
+        inspect = false;
         margin_above = style_margin();
         style_margin() = ItemMargin();
         margin = items = band = chain = Sides{0, 0, 0, 0};
@@ -1339,10 +1341,18 @@ struct RetainedCapture {
 
 // The public draw-list methods, independent of the ImGui primitives used to
 // implement widgets. Only the view's own canvas and its retained children move.
+inline void show_hierarchy(RetainedCapture* c, bool on) {
+    if (!c || !c->active || c != capture_top()) return;
+    if (on && !c->styling) {
+        c->start_block();
+        c->style.select(c->context->CurrentWindow->DrawList, c->context->IO);
+    }
+    c->inspect = on;
+}
 inline RetainedCapture* visual_capture(ImDrawList* list) {
     auto* c = capture_top();
-    if (!c || !c->styling || c->laid || !c->style.gap_on || c->style.busy ||
-        (!c->style.gap && c->style.gap_fixed.none())) return nullptr;
+    if (!c || !c->styling || c->laid || c->style.busy) return nullptr;
+    if (!c->inspect && (!c->style.gap_on || (!c->style.gap && c->style.gap_fixed.none()))) return nullptr;
     ImGuiWindow* w = ImGui::GetCurrentWindowRead();
     if (!w || w->DrawList != list) return nullptr;
     while (w != c->window) {
@@ -1374,7 +1384,7 @@ inline void visual_record(RetainedCapture* c, ImDrawList* draw, int first, int k
     if ((kind != visual::Text && draw->VtxBuffer.Size <= first) || box.width() <= 0 || box.height() <= 0) return;
     ImGuiWindow* w = ImGui::GetCurrentWindowRead();
     if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
-    auto& batch = c->painted_groups->open(draw, w->ID, c->style);
+    auto& batch = c->painted_groups->open(draw, w, c->style, c->inspect);
     ImGuiID scope = w->DC.LastItemId ? w->DC.LastItemId : w->IDStack.back();
     batch.add(box, kind, first, level, scope);
 }
@@ -1383,7 +1393,7 @@ inline void visual_decoration(ImDrawList* draw, int first, ImVec2 a, ImVec2 b) {
     if (draw->VtxBuffer.Size == first) return;
     if (auto* c = visual_capture(draw)) {
         if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
-        auto& batch = c->painted_groups->open(draw, ImGui::GetCurrentWindowRead()->ID, c->style);
+        auto& batch = c->painted_groups->open(draw, ImGui::GetCurrentWindowRead(), c->style, c->inspect);
         batch.decorations.push_back({{a.x,a.y,b.x,b.y}, first, draw->VtxBuffer.Size});
     }
 }
