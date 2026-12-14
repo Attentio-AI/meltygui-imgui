@@ -14382,9 +14382,17 @@ cdef extern from "layout.h" namespace "meltygui::layout":
         int count, guard
         float value[4]
         int node[4]
+    cdef enum:
+        LayoutMaximum "meltygui::layout::Node::Maximum"
+        LayoutGuard "meltygui::layout::Node::Check"
+    cdef cppclass LayoutNode "meltygui::layout::Node":
+        int op, a, b
+        double x, y
     cdef cppclass Tape:
         void* owner
         vector[Sample] samples
+        vector[LayoutNode] nodes
+        int guard
         vector[double] shift, slope
         int unsupported
         void begin(void*) except +
@@ -14492,6 +14500,42 @@ cdef class _LayoutTape:
             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,
                                sample.leaf or None, tuple(values)))
         return tuple(rows)
+
+    def boundaries(self, edges, changes, direction):
+        """Signed operand gaps on paths to the requested geometry."""
+        cdef vector[int] targets, order
+        cdef size_t i
+        cdef int edge, node
+        cdef Sample* sample
+        cdef LayoutNode* n
+        cdef double gap, rate
+        if edges is None:
+            targets.push_back(self.tape.guard)
+            for i in range(self.tape.samples.size()):
+                sample = &self.tape.samples[i]
+                targets.push_back(sample.guard)
+                for edge in range(sample.count):
+                    targets.push_back(sample.node[edge])
+        else:
+            for i, edge in edges:
+                sample = &self.tape.samples.at(i)
+                if edge < 0 or edge >= sample.count:
+                    raise IndexError("Invalid layout component")
+                targets.push_back(sample.node[edge])
+                targets.push_back(sample.guard)
+        order = self.tape.dependencies(targets)
+        self.evaluate(changes, direction, &order)
+        result = {}
+        for i in range(order.size()):
+            node = order[i]
+            n = &self.tape.nodes[node]
+            if n.op != LayoutMaximum and n.op != LayoutGuard:
+                continue
+            gap = (n.x + self.tape.shift[n.a]) - (n.y + self.tape.shift[n.b])
+            rate = self.tape.slope[n.a] - self.tape.slope[n.b]
+            kind = "max" if n.op == LayoutMaximum else "guard"
+            result[kind, node] = (None if isnan(gap) else gap, None if isnan(rate) else rate)
+        return result
 
     def sweep(self, points, measures, directions):
         """Only emit changed or unknown relative responses. Subtract away shared motion."""

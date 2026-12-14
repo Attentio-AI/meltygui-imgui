@@ -140,6 +140,38 @@ def test_replay_native_fill_clamp_and_horizontal_wrap():
         assert point.forward(width=1)[3].values[2] == (width >= 60 and available <= 4)
 
 
+def test_boundaries_follow_the_selected_output_through_a_handoff():
+    with Recorder() as tape:
+        a = tape.seed("a", 80)
+        b = tape.seed("b", 40)
+        with ui.begin_group():
+            ui.dummy(40, a)
+            ui.same_line()
+            ui.dummy(40, b)
+        ui.dummy(10, tape.maximum(a, 67))
+    edges = [(2, 1), (2, 3)]
+    base = tape.at().boundaries(edges, a=1, b=-1)
+    switch, = [key for key, values in base.items() if values == (40, 2)]
+    assert switch[0] == "max"
+    assert tape.at(a=40).boundaries(edges, b=1)[switch] == (0, -1)
+    assert tape.at(b=90).boundaries(edges, a=1)[switch] == (-10, 1)
+    assert (13, 1) not in base.values()
+    assert (13, 1) in tape.at().boundaries(a=1).values()
+    assert not tape.at().boundaries([])
+    with pytest.raises(IndexError):
+        tape.at().boundaries([(2, 4)])
+
+
+def test_boundary_of_a_hidden_item_survives_without_an_output():
+    with Recorder() as tape:
+        if tape.seed("width", 80) > 100:
+            ui.dummy(100, 20)
+    assert not tape.records
+    gate, = tape.at().boundaries(width=1).items()
+    assert gate[0][0] == "guard" and gate[1] == (-20, 1)
+    assert tape.at(width=120).boundaries(width=1)[gate[0]] == (20, 1)
+
+
 def test_replay_joint_product_clamp_and_division():
     with Recorder() as tape:
         h = tape.seed("height", 80)

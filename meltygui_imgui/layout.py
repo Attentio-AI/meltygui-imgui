@@ -24,6 +24,14 @@ class _Point:
     def records(self):
         return self._recorder._tape.results(Record, None, self._changes)
 
+    def boundaries(self, edges=None, /, **weights):
+        """Map (kind, local node) to (left minus right, directional change).
+
+        Optionally restrict to paths to (record, component) pairs. With no
+        restriction include guards even if the branch submitted no items.
+        """
+        return self._recorder._tape.boundaries(edges, self._changes, self._recorder._direction(weights))
+
     def forward(self, **weights):
         return self._recorder._tape.results(Record, self._recorder._direction(weights), self._changes)
 
