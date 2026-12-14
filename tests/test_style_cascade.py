@@ -306,6 +306,49 @@ def test_shared_right_edge_is_charged_once(frame, child, right):
     assert [ctypes.c_float.from_address(data + (i+2)*20).value for i in marks] == [260-right]*4
 
 
+@pytest.mark.parametrize("panel", [False, True])
+@pytest.mark.parametrize("right", [13, 21])
+def test_vertical_row_spacing_keeps_the_same_horizontal_groups(frame, right, panel):
+    """A 54 px tile every 60 px overlaps its neighbour at a top margin of -9."""
+    capture = frame('projects')
+    texture = object()
+
+    def render(top):
+        capture.remargin((0, top, right, 0))
+        capture.begin_view(400, 480, 0, 0, b'host')
+        imgui.set_cursor_screen_pos((0, 0))
+        imgui.begin_child('items', 380, 450)
+        draw = imgui.get_window_draw_list()
+        x, start = imgui.get_cursor_screen_pos()
+        if panel:
+            draw.add_rect_filled(x, start, x+345, start+310, DARK)
+        marks = []
+        for i in range(5):
+            x, y = imgui.get_cursor_screen_pos()
+            imgui.invisible_button(str(i), 350, 56)
+            marks.append(draw.vtx_buffer_size)
+            draw.add_rect_filled(x+6, y+4, x+50, y+48, GREY)
+            draw.add_image(texture, (x+9, y+7), (x+47, y+45))
+            draw.add_rect_filled(x+62, y, x+336, y+54, GREY)
+            draw.add_text(x+72, y+7, 0xFFFFFFFF, 'Title')
+            draw.add_text(x+72, y+30, 0xFFFFFFFF, 'Project')
+        imgui.end_child()
+        capture.end_view(True)
+        data = capture.draw_lists[-1].vtx_buffer_data
+        def coord(i, axis=0):
+            return ctypes.c_float.from_address(data + i*20 + axis*4).value
+        # Three quads per row: icon plate, its image and conversation card.
+        edges = [(coord(i), coord(i+2), coord(i+4), coord(i+6), coord(i+8), coord(i+10))
+                 for i in marks]
+        assert coord(marks[1], 1) - coord(marks[0], 1) == 60 + top
+        return edges
+
+    original = render(0)
+    assert render(-9) == original
+    assert render(12) == original
+    assert render(0) == original
+
+
 def test_each_edge_keeps_its_own_margin_depth(frame):
     capture = frame('depth')
     capture.remargin(lambda depth: (0, 3, 5, 7, 9)[min(4, int(depth))])

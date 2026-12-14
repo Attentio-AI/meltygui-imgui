@@ -37,8 +37,14 @@ struct Paint {
         std::vector<Decoration> decorations;
         std::unordered_map<ImGuiID, unsigned> sequence;
         std::vector<Placement> layout;
-        struct Row { float y, b, extra; int first; };
+        struct Row { float y, b, extra; size_t first; ImGuiID id; };
         std::vector<Row> rows;
+        std::vector<Leaf> authored;
+        std::vector<Rect> positioned;
+
+        const Rect& bounds(int i) const {
+            return positioned.empty() ? tree.groups[i].box : positioned[i];
+        }
         bool listRows = false;
         float growth = 0;
         ImGuiWindow* child = nullptr;
@@ -81,7 +87,7 @@ struct Paint {
 
         Rect inside(Rect box, int p, bool stretch) const {
             if (p < 0) return box;
-            Rect from = tree.groups[p].box, to = layout[p].box;
+            Rect from = bounds(p), to = layout[p].box;
             anchor(box.x, box.r, from.x, from.r, to.x, to.r, stretch);
             anchor(box.y, box.b, from.y, from.b, to.y, to.b, stretch);
             return box;
@@ -200,7 +206,7 @@ struct Paint {
                 for (const auto& c : style.controls) {
                     if (c.list != list) continue;
                     Rect area = {c.min.x, c.min.y, c.max.x, c.max.y};
-                    if (group.box.contains(area)) at.fixed = true;
+                    if (bounds(i).contains(area)) at.fixed = true;
                     // A band of tab labels can span several buttons. It must
                     // stay at their positions even when another band follows.
                     if (!listRows && group.fill < 0 && group.box.x < area.r && group.box.r > area.x &&
@@ -217,7 +223,7 @@ struct Paint {
                 int p = group.parent;
                 auto& at = layout[i];
                 const auto& edge = at.edge;
-                Rect a = group.box;
+                const Rect a = bounds(i);
                 Rect parent = p < 0 ? Rect{} : layout[p].box;
                 if (at.pinned) {
                     at.box = a;
@@ -267,15 +273,15 @@ struct Paint {
                 if (group.fill >= 0 && list != style.canvas) {
                     for (const auto& control : style.controls) {
                         if (control.list != list) continue;
-                        Rect bounds = {control.min.x, control.min.y, control.max.x, control.max.y};
-                        if (bounds == group.box) {
-                            at.box = bounds;  // the control's own highlight
+                        Rect area = {control.min.x, control.min.y, control.max.x, control.max.y};
+                        if (area == a) {
+                            at.box = area;  // the control's own highlight
                             break;
                         }
-                        if (group.box.contains(bounds)) at.box.include(bounds);
+                        if (a.contains(area)) at.box.include(area);
                     }
                 }
-                at.dy = at.box.y - group.box.y;
+                at.dy = at.box.y - a.y;
                 if (at.top <= at.bottom)
                     at.dy = ImMax(at.box.y-at.top, ImMin(at.dy, at.box.b-at.bottom));
             }
@@ -366,14 +372,14 @@ struct Paint {
                 const auto& g = tree.groups[i];
                 int depth = 0;
                 for (int j = g.parent; j >= 0; j = tree.groups[j].parent) ++depth;
-                Rect b = g.box;
+                Rect b = bounds(i);
                 if (moving) {
                     b = layout[i].box;
                     const ImVec2 offset = layout[i].offset;
                     b.x += offset.x; b.r += offset.x;
                     b.y += offset.y; b.b += offset.y;
                 }
-                outline(g.box, b, depth);
+                outline(bounds(i), b, depth);
             }
             list->PopTextureID();
             list->PopClipRect();
@@ -391,17 +397,49 @@ struct Paint {
             }
         }
 
-        // A panel painted before a run of controls was sized using the original
-        // row heights. Carry the new gaps into that panel before grouping it.
-        void extend() {
-            if (rows.empty()) return;
+        // Row buttons advance the cursor immediately for hit testing and culling.
+        // Undo only that advance for inference. Overlapping rows must not turn
+        // horizontally paired icons and cards into independent columns.
+        void groupRows() {
+            positioned.clear();
+            if (leaves.empty() || std::none_of(rows.begin(), rows.end(), [](const Row& r) { return r.extra != 0; })) {
+                tree.update(leaves);
+                return;
+            }
+            authored = leaves;
+            float shift = 0;
+            for (size_t j = 0; j < rows.size(); ++j) {
+                const auto& row = rows[j];
+                size_t end = j+1 < rows.size() ? rows[j+1].first : leaves.size();
+                for (size_t i = row.first; i < end; ++i) {
+                    auto& box = authored[i].box;
+                    // Paint of this button starts at the old cursor. A panel
+                    // opened after it already includes this button's advance.
+                    bool after = (authored[i].id >> 32) != row.id && box.y >= row.b + ImMin(0.f, row.extra) - STYLE_EDGE;
+                    float offset = shift + (after ? row.extra : 0);
+                    box.y -= offset;
+                    box.b -= offset;
+                }
+                shift += row.extra;
+            }
+            tree.update(authored);
+
+            // Carry the actual spacing through the same tree for painting and
+            // the overlay. A pre-painted panel spans the gaps inside it.
+            positioned.assign(tree.groups.size(), Rect{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX});
             for (size_t i = 0; i < leaves.size(); ++i) {
-                if (leaves[i].kind != Fill) continue;
-                Rect& a = leaves[i].box;
-                const Mark& mark = marks[i];
-                for (const auto& row : rows)
-                    if (mark.end <= row.first && row.y >= a.y-STYLE_EDGE && row.b < a.b-STYLE_EDGE)
-                        a.b += row.extra;
+                Rect& box = leaves[i].box;
+                if (leaves[i].kind == Fill)
+                    for (const auto& row : rows)
+                        if (i < row.first && row.y >= box.y-STYLE_EDGE && row.b < box.b-STYLE_EDGE)
+                            box.b += row.extra;
+                int p = tree.owner[i];
+                if (p >= 0) positioned[p].include(box);
+            }
+            for (int i = (int)tree.groups.size()-1; i >= 0; --i) {
+                const auto& group = tree.groups[i];
+                if (group.fill >= 0) positioned[i] = leaves[group.fill].box;
+                if (group.parent >= 0) positioned[group.parent].include(positioned[i]);
             }
         }
         void prepare(Style& style) {
@@ -426,8 +464,7 @@ struct Paint {
             // Leave those to their existing rect rules until the body paints content.
             if (std::none_of(leaves.begin(), leaves.end(), [](const Leaf& a) { return a.kind != Fill; }))
                 leaves.clear();
-            extend();
-            tree.update(leaves);
+            groupRows();
             if (list != style.canvas || !gap.rule || !(style_mask(gap.shape) & (1 << STYLE_kind))) return;
             // A fill with painted contents is a box. A selective rule should
             // never move the same vertices first as a rect and again as a box.
@@ -465,7 +502,7 @@ struct Paint {
                     if (p >= 0) {
                         const auto& group = tree.groups[p];
                         const auto& at = layout[p];
-                        if (at.box == group.box && advance == 0) continue;
+                        if (at.box == bounds(p) && advance == 0) continue;
                         to.y = from.y + at.dy;
                         if (group.fill < 0 || from.width() > 0.6f*group.box.width())
                             to.x = from.x + at.box.x - group.box.x;
@@ -519,8 +556,8 @@ struct Paint {
                 int on = -1;
                 for (int j = 0; j < (int)tree.groups.size(); ++j) {
                     const auto& g = tree.groups[j];
-                    if (g.fill >= 0 && g.box.contains(d.box) &&
-                        (on < 0 || g.box.area() < tree.groups[on].box.area())) on = j;
+                    if (g.fill >= 0 && bounds(j).contains(d.box) &&
+                        (on < 0 || bounds(j).area() < bounds(on).area())) on = j;
                 }
                 if (on >= 0) reshape(d.first, d.end, d.box, inside(d.box, on, true));
             }
