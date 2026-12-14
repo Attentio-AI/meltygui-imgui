@@ -290,6 +290,24 @@ def test_consumed_flow_keeps_outer_margin_and_resets_between_runs():
         capture.close()
 
 
+def test_measured_rows_do_not_reverse_an_opening_allocation():
+    capture = ui.DrawCapture("growing")
+    capture.remargin((0, -8, 0, -3))
+    try:
+        capture.begin_view(250, 200, 0, 0, b"host")
+        ui.begin_child("short", 200, 150)
+        try:
+            origin = ui.get_cursor_screen_pos().y
+            ui.core._layout_row(capture, True)
+            ui.invisible_button("start", 200, 1)
+            assert ui.get_cursor_screen_pos().y == origin
+        finally:
+            ui.end_child()
+            capture.end_view(True)
+    finally:
+        capture.close()
+
+
 def test_commit_moves_the_recording_frame_before_end_group():
     capture = ui.DrawCapture("commit")
     capture.remargin((0, 0, 0, 4))

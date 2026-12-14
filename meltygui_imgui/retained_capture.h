@@ -84,6 +84,9 @@ struct RetainedCapture {
     Style style;
     void* rule = nullptr;
     std::unique_ptr<visual::Paint> painted_groups;
+    ImGuiWindow* measuring = nullptr;
+    Sides row_margin = {};
+    std::unique_ptr<layout::Tape> row_tape;
     std::unique_ptr<visual::Paint::Batch> measured_groups;  // original geometry for live rule changes
     bool inspect = false;
     void* round = nullptr;      // the rule of corner radii, told with reround
@@ -193,6 +196,7 @@ struct RetainedCapture {
         tab_at_begin = context->CurrentTabBar;
         child_draw_count = 0;
         handled_children.clear();
+        measuring = nullptr;
         style_begin(delta, width, height);
         inspect = false;
         margin_above = style_margin();
@@ -1469,12 +1473,99 @@ inline RetainedCapture* visual_capture(ImDrawList* list) {
     return c;
 }
 
+// Only a measured accumulation feeding a painted far edge can wrap.
+inline bool layout_panel(RetainedCapture* c, float bottom) {
+    if (!c || c != capture_top() || !c->painted_groups || !c->painted_groups->used) return false;
+    auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
+    if (batch.child != ImGui::GetCurrentWindowRead() || !batch.moving || batch.leaves.empty() ||
+        batch.leaves.back().kind != visual::Fill || batch.leaves.back().box.b != bottom ||
+        batch.marks.back().end != batch.list->VtxBuffer.Size) return false;
+    batch.wraps.push_back({batch.leaves.size()-1, 0});
+    return true;
+}
+
+// Source pairs the cursor read with the row's allocation. Move before either
+// is observed so clipping, visible-only paint and input all use the live box.
+inline Sides layout_row(RetainedCapture* c, bool enter) {
+    if (!c || c != capture_top() || !c->styling || !c->style.gap_on || layout::recording()) return {};
+    auto* w = ImGui::GetCurrentWindowRead();
+    if (w == c->window || w->SkipItems || w->DC.LayoutType != ImGuiLayoutType_Vertical ||
+        w->DC.CurrentColumns || c->context->CurrentTable || w->DC.CurrLineSize.y ||
+        !visual_capture(w->DrawList)) return {};
+    MarginDepth depth = c->deep;
+    Sides edge{}, chain = c->chain;
+    auto& style = c->style;
+    if (c->painted_groups && c->painted_groups->used) {
+        auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
+        if (batch.child == w) for (const auto& wrap : batch.wraps) {
+            const auto& box = batch.leaves[wrap.leaf].box;
+            if (w->DC.CursorPos.y < box.y-STYLE_EDGE || w->DC.CursorPos.y >= box.b+wrap.growth) continue;
+            if (style.room(style.gap, style.gap_shape, style.gap_fixed, chain, STYLE_BOX,
+                           depth, style.gap_stops, edge)) chain = edge;
+        }
+    }
+    if (!style.room(style.gap, style.gap_shape, style.gap_fixed, chain, STYLE_BOX,
+                    depth, style.gap_stops, edge)) edge = {};
+    if (enter) {
+        c->measuring = w;
+        c->row_margin = edge;
+        w->DC.CursorPos.y += edge.t;
+    }
+    return edge;
+}
+
+// Project the signed advance before ImGui tests the button. Only the input
+// clip ends at the following row. Keep the authored size for layout and paint.
+inline bool layout_button(RetainedCapture* c, ImGuiWindow* w, const char* name,
+                          ImVec2 size, ImGuiButtonFlags flags) {
+    c->measuring = nullptr;
+    const Sides edge = c->row_margin;
+    const float height = size.y < 0 ? ImGui::CalcItemSize(size, 0, 0).y : size.y;
+    const float y = w->DC.CursorPos.y;
+    const float next = y + height + c->context->Style.ItemSpacing.y;
+    const float bottom = y + height - edge.t;
+    const float previous = w->DC.CursorMaxPos.y;
+    if (!c->row_tape) c->row_tape.reset(new layout::Tape);
+    auto& tape = *c->row_tape;
+    tape.nodes.resize(2);
+    int shift = tape.seed();
+    int advance = tape.maximum(y-edge.t, next-edge.t, 0, shift);
+    int extent = tape.maximum(previous, bottom, 0, shift);
+    tape.reset();
+    tape.input(shift, edge.t + edge.b, false);
+    tape.forward();
+    const float extra = (float)tape.shift[advance];
+
+    bool pressed;
+    {
+        struct Clip {
+            float& limit;
+            float saved;
+            ~Clip() { limit = saved; }
+        } clip{w->ClipRect.Max.y, w->ClipRect.Max.y};
+        clip.limit = ImMin(clip.saved, next + extra);
+        pressed = ImGui::InvisibleButton(name, size, flags);
+    }
+    if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
+    auto& batch = c->painted_groups->open(w->DrawList, w, c->style, c->inspect);
+    batch.rows.push_back({y, w->DC.LastItemRect.Max.y, extra, batch.leaves.size(), w->DC.LastItemId, edge.t, true});
+    for (auto& wrap : batch.wraps) {
+        const auto& box = batch.leaves[wrap.leaf].box;
+        if (y-edge.t >= box.y-STYLE_EDGE && y-edge.t < box.b+wrap.growth)
+            wrap.growth += extra;
+    }
+    w->DC.CursorPos.y += extra-edge.t;
+    w->DC.CursorMaxPos.y = ImMax(previous, bottom) + (float)tape.shift[extent];
+    return pressed;
+}
+
 // A child list may cull the entire paint of an offscreen row. Reserve the
 // inter-row gap at submission, so later hit targets, cursor and scrolling agree.
 inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags) {
     ImGuiWindow* w = ImGui::GetCurrentWindowRead();
-    bool pressed = ImGui::InvisibleButton(name, size, flags);
     auto* c = capture_top();
+    if (c && c->measuring == w) return layout_button(c, w, name, size, flags);
+    bool pressed = ImGui::InvisibleButton(name, size, flags);
     if (!c || w == c->window || w->SkipItems || !c->styling || !c->style.gap_on ||
         !visual_capture(w->DrawList)) return pressed;
     const ImRect& row = w->DC.LastItemRect;

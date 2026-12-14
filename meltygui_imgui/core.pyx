@@ -14341,6 +14341,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         LayoutSides sides
     vector[LayoutMargin] layout_margins(RetainedCapture*, const vector[Leaf]&) except +
     void layout_take(RetainedCapture*, int) except +
+    LayoutSides layout_row(RetainedCapture*, bint) except +
+    bint layout_panel(RetainedCapture*, float) except +
     bool layout_commit(RetainedCapture*, int, const vector[Leaf]&, const vector[Leaf]&, float) except +
     void show_hierarchy(RetainedCapture*, bool) except +
 
@@ -14356,6 +14358,15 @@ def _layout_margins(DrawCapture capture not None, records):
         leaves.push_back(leaf)
     margins = layout_margins(capture._capture, leaves)
     return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)
+
+
+def _layout_row(DrawCapture capture not None, bint enter):
+    cdef LayoutSides edge = layout_row(capture._capture, enter)
+    return edge.t, edge.b
+
+
+def _layout_panel(DrawCapture capture not None, float bottom):
+    return layout_panel(capture._capture, bottom)
 
 
 def _layout_take(DrawCapture capture not None, int axis):

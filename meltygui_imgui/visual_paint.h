@@ -37,8 +37,10 @@ struct Paint {
         std::vector<Decoration> decorations;
         std::unordered_map<ImGuiID, unsigned> sequence;
         std::vector<Placement> layout;
-        struct Row { float y, b, extra; size_t first; ImGuiID id; };
+        struct Row { float y, b, extra; size_t first; ImGuiID id; float leading = 0; bool measured = false; };
         std::vector<Row> rows;
+        struct Wrap { size_t leaf; float growth; };
+        std::vector<Wrap> wraps;
         std::vector<Leaf> authored;
         std::vector<Rect> positioned;
 
@@ -438,7 +440,7 @@ struct Paint {
         // horizontally paired icons and cards into independent columns.
         void groupRows() {
             positioned.clear();
-            if (leaves.empty() || std::none_of(rows.begin(), rows.end(), [](const Row& r) { return r.extra != 0; })) {
+            if (leaves.empty() || std::none_of(rows.begin(), rows.end(), [](const Row& r) { return r.extra || r.leading; })) {
                 tree.update(leaves);
                 return;
             }
@@ -452,7 +454,7 @@ struct Paint {
                     // Paint of this button starts at the old cursor. A panel
                     // opened after it already includes this button's advance.
                     bool after = (authored[i].id >> 32) != row.id && box.y >= row.b + ImMin(0.f, row.extra) - STYLE_EDGE;
-                    float offset = shift + (after ? row.extra : 0);
+                    float offset = shift + (after ? row.extra : row.leading);
                     box.y -= offset;
                     box.b -= offset;
                 }
@@ -462,12 +464,14 @@ struct Paint {
 
             // Carry the actual spacing through the same tree for painting and
             // the overlay. A pre-painted panel spans the gaps inside it.
+            for (const auto& wrap : wraps)
+                if (wrap.leaf < leaves.size()) leaves[wrap.leaf].box.b += wrap.growth;
             positioned.assign(tree.groups.size(), Rect{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX});
             for (size_t i = 0; i < leaves.size(); ++i) {
                 Rect& box = leaves[i].box;
                 if (leaves[i].kind == Fill)
                     for (const auto& row : rows)
-                        if (i < row.first && row.y >= box.y-STYLE_EDGE && row.b < box.b-STYLE_EDGE)
+                        if (!row.measured && i < row.first && row.y >= box.y-STYLE_EDGE && row.b < box.b-STYLE_EDGE)
                             box.b += row.extra;
                 int p = tree.owner[i];
                 if (p >= 0) positioned[p].include(box);
@@ -498,7 +502,7 @@ struct Paint {
             }
             // A stack of fills alone may be an ImGui hit target and its decorations.
             // Leave those to their existing rect rules until the body paints content.
-            if (std::none_of(leaves.begin(), leaves.end(), [](const Leaf& a) { return a.kind != Fill; }))
+            if (wraps.empty() && std::none_of(leaves.begin(), leaves.end(), [](const Leaf& a) { return a.kind != Fill; }))
                 leaves.clear();
             groupRows();
             if (list != style.canvas || !gap.rule || !(style_mask(gap.shape) & (1 << STYLE_kind))) return;
@@ -648,6 +652,7 @@ struct Paint {
         batch.child = list != style.canvas ? window : nullptr;
         batch.growth = 0;
         batch.rows.clear();
+        batch.wraps.clear();
         batch.tracing = batch.inspect = inspect;
         batch.moving = moving;
         batch.panels.clear();
