@@ -50,6 +50,81 @@ def test_a_view_without_a_margin_is_laid_out_as_before(frame):
     assert first == (0, 0) and second == (0, 20 + SPACING[0]) and measured == (50, 20)
 
 
+@pytest.mark.parametrize('margin,gap', [(-1, 2), (-2, 0), (-4, -4)])
+def test_negative_spacing_preserves_wrapped_edges(frame, margin, gap):
+    capture = frame('tight')
+    capture.remargin((margin,) * 4)
+
+    def body():
+        first, second = box()
+        imgui.dummy(50, 20)
+        imgui.same_line()
+        beside = imgui.get_cursor_screen_pos()
+        imgui.dummy(50, 20)
+        return first, second, beside
+
+    for _ in range(3):
+        positions, measured = view(capture, body)
+        assert positions == ((0, 0), (0, 20 + gap), (58 + 2 * margin, 20 + gap))
+        assert measured == (108 + 2 * margin, 40 + gap)
+
+
+def test_negative_child_trailing_sides_only_reduce_advance(frame):
+    capture = frame('child pull')
+
+    def body():
+        imgui.set_cursor_screen_pos((5, 21))
+        imgui.child_dummy(40, 20, 3, 5)
+        size = imgui.get_item_rect_size()
+        after = imgui.get_cursor_screen_pos()
+        imgui.same_line()
+        return size, after, imgui.get_cursor_screen_pos()
+
+    assert view(capture, body) == (((40, 20), (0, 40), (50, 21)), (45, 41))
+
+
+def test_negative_view_outset_only_reports_room_beyond_parent_flow(frame):
+    parent, child = frame('parent'), frame('child')
+    parent.remargin((-2,) * 4)
+    child.remargin((-5, -2, -3, -6))
+    view(parent, lambda: view(child, box))
+    assert child.outset == (3, 0, 1, 4)
+    child.surround(parent)
+    assert view(child, box)[1] == (50, 20)
+    assert child.outset == (3, 0, 1, 4)
+    child.restyle(None, None, True)
+    view(parent, lambda: view(child, box))
+    assert child.outset is None
+
+
+def test_outset_skips_zero_and_only_pulls_smaller_sides(frame):
+    parent, child = frame('parent'), frame('child')
+    assert child.outset is None
+    parent.remargin(FOUR)
+    for sides, expected in [((4, 2, 6, -3), (0, 2, 0, 7)), (FOUR, None), ((8,) * 4, None), (None, None)]:
+        child.remargin(sides)
+        view(parent, lambda: view(child, box))
+        assert child.outset == expected
+    child.close()
+    assert child.outset is None
+
+
+def test_negative_pushed_sides_use_previous_trailing_margin(frame):
+    capture = frame('pushed')
+
+    def body():
+        imgui.dummy(40, 20)
+        capture.margins((-3, -2, -5, -6))
+        start = imgui.get_cursor_screen_pos()
+        imgui.dummy(40, 20)
+        capture.margins(None)
+        after = imgui.get_cursor_screen_pos()
+        imgui.same_line()
+        return start, after, imgui.get_cursor_screen_pos()
+
+    assert view(capture, body)[0] == ((0, 22), (0, 40), (43, 22))
+
+
 def test_a_margin_is_around_the_view_and_around_each_item(frame):
     capture = frame('own')
     capture.remargin(FOUR)

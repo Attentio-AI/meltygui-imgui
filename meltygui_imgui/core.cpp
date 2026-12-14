@@ -3077,6 +3077,14 @@ static double __Pyx__PyObject_AsDouble(PyObject* obj);
  PyFloat_AS_DOUBLE(obj) : __Pyx__PyObject_AsDouble(obj))
 #endif
 
+/* SwapException.proto */
+#if CYTHON_FAST_THREAD_STATE
+#define __Pyx_ExceptionSwap(type, value, tb)  __Pyx__ExceptionSwap(__pyx_tstate, type, value, tb)
+static CYTHON_INLINE void __Pyx__ExceptionSwap(PyThreadState *tstate, PyObject **type, PyObject **value, PyObject **tb);
+#else
+static CYTHON_INLINE void __Pyx_ExceptionSwap(PyObject **type, PyObject **value, PyObject **tb);
+#endif
+
 /* DelItemInt.proto */
 #define __Pyx_DelItemInt(o, i, type, is_signed, to_py_func, is_list, wraparound, boundscheck)\
     (__Pyx_fits_Py_ssize_t(i, type, is_signed) ?\
@@ -3086,14 +3094,6 @@ static double __Pyx__PyObject_AsDouble(PyObject* obj);
 static int __Pyx_DelItem_Generic(PyObject *o, PyObject *j);
 static CYTHON_INLINE int __Pyx_DelItemInt_Fast(PyObject *o, Py_ssize_t i,
                                                int is_list, int wraparound);
-
-/* SwapException.proto */
-#if CYTHON_FAST_THREAD_STATE
-#define __Pyx_ExceptionSwap(type, value, tb)  __Pyx__ExceptionSwap(__pyx_tstate, type, value, tb)
-static CYTHON_INLINE void __Pyx__ExceptionSwap(PyThreadState *tstate, PyObject **type, PyObject **value, PyObject **tb);
-#else
-static CYTHON_INLINE void __Pyx_ExceptionSwap(PyObject **type, PyObject **value, PyObject **tb);
-#endif
 
 /* Import.proto */
 static PyObject *__Pyx_Import(PyObject *name, PyObject *from_list, int level);
@@ -4086,8 +4086,8 @@ static const char __pyx_k_os[] = "os";
 static const char __pyx_k__42[] = "";
 static const char __pyx_k__65[] = ", ";
 static const char __pyx_k__66[] = ": ";
-static const char __pyx_k__93[] = "()";
-static const char __pyx_k__94[] = "|";
+static const char __pyx_k__94[] = "()";
+static const char __pyx_k__95[] = "|";
 static const char __pyx_k_a_x[] = "a_x";
 static const char __pyx_k_a_y[] = "a_y";
 static const char __pyx_k_b_x[] = "b_x";
@@ -4127,7 +4127,7 @@ static const char __pyx_k_NONE[] = "NONE";
 static const char __pyx_k_ONCE[] = "ONCE";
 static const char __pyx_k_Vec2[] = "Vec2";
 static const char __pyx_k_Vec4[] = "Vec4";
-static const char __pyx_k__108[] = "{}()";
+static const char __pyx_k__109[] = "{}()";
 static const char __pyx_k__127[] = "\000";
 static const char __pyx_k__191[] = "_";
 static const char __pyx_k_args[] = "args";
@@ -4222,6 +4222,7 @@ static const char __pyx_k_pos_y[] = "pos_y";
 static const char __pyx_k_power[] = "power";
 static const char __pyx_k_range[] = "range";
 static const char __pyx_k_ready[] = "ready";
+static const char __pyx_k_right[] = "right";
 static const char __pyx_k_rungs[] = "rungs";
 static const char __pyx_k_scale[] = "scale";
 static const char __pyx_k_shape[] = "shape";
@@ -4244,6 +4245,7 @@ static const char __pyx_k_Colors[] = "_Colors";
 static const char __pyx_k_active[] = "active";
 static const char __pyx_k_append[] = "append";
 static const char __pyx_k_border[] = "border";
+static const char __pyx_k_bottom[] = "bottom";
 static const char __pyx_k_bullet[] = "bullet";
 static const char __pyx_k_button[] = "button";
 static const char __pyx_k_colour[] = "colour";
@@ -5984,15 +5986,15 @@ static PyObject *__pyx_n_s_WINDOW_NO_SCROLL_WITH_MOUSE;
 static PyObject *__pyx_n_s_WINDOW_NO_TITLE_BAR;
 static PyObject *__pyx_n_s_WINDOW_UNSAVED_DOCUMENT;
 static PyObject *__pyx_n_s_ZeroDivisionError;
-static PyObject *__pyx_kp_s__108;
+static PyObject *__pyx_kp_s__109;
 static PyObject *__pyx_kp_s__127;
 static PyObject *__pyx_n_s__191;
 static PyObject *__pyx_kp_b__42;
 static PyObject *__pyx_kp_s__42;
 static PyObject *__pyx_kp_s__65;
 static PyObject *__pyx_kp_u__66;
-static PyObject *__pyx_kp_s__93;
 static PyObject *__pyx_kp_s__94;
+static PyObject *__pyx_kp_s__95;
 static PyObject *__pyx_n_s_a;
 static PyObject *__pyx_kp_s_a_font_file_is_under_2_GB;
 static PyObject *__pyx_kp_s_a_glyph_range_holds_codepoints_0;
@@ -6058,6 +6060,7 @@ static PyObject *__pyx_n_s_begin_table;
 static PyObject *__pyx_n_s_begin_tooltip;
 static PyObject *__pyx_n_s_border;
 static PyObject *__pyx_n_s_border_color;
+static PyObject *__pyx_n_s_bottom;
 static PyObject *__pyx_n_s_box;
 static PyObject *__pyx_n_s_box_text;
 static PyObject *__pyx_n_s_buffer_length;
@@ -6596,6 +6599,7 @@ static PyObject *__pyx_n_s_repeat;
 static PyObject *__pyx_n_s_require_pointer;
 static PyObject *__pyx_n_s_reset_mouse_drag_delta;
 static PyObject *__pyx_n_s_resolver;
+static PyObject *__pyx_n_s_right;
 static PyObject *__pyx_n_s_rounding;
 static PyObject *__pyx_n_s_row_flags;
 static PyObject *__pyx_n_s_rows;
@@ -7295,6 +7299,8 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_22margins(struct 
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_above); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8cascaded___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_5grown___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_12displacement___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_6outset___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_26remap(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self, float __pyx_v_x, float __pyx_v_y, float __pyx_v_width, float __pyx_v_height); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_28unmap(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self, float __pyx_v_x, float __pyx_v_y); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_30paint(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self, PyObject *__pyx_v_colour, int __pyx_v_wide, int __pyx_v_tall); /* proto */
@@ -7673,7 +7679,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_542same_line(CYTHON_UNUSED PyOb
 static PyObject *__pyx_pf_14meltygui_imgui_4core_544new_line(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_546spacing(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_548dummy(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_width, PyObject *__pyx_v_height); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_550child_dummy(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_width, PyObject *__pyx_v_height); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_550child_dummy(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_width, PyObject *__pyx_v_height, float __pyx_v_right, float __pyx_v_bottom); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_552indent(CYTHON_UNUSED PyObject *__pyx_self, float __pyx_v_width); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_554unindent(CYTHON_UNUSED PyObject *__pyx_self, float __pyx_v_width); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_556columns(CYTHON_UNUSED PyObject *__pyx_self, int __pyx_v_count, PyObject *__pyx_v_identifier, bool __pyx_v_border); /* proto */
@@ -7892,10 +7898,9 @@ static PyObject *__pyx_int_228825662;
 static PyObject *__pyx_int_238750788;
 static PyObject *__pyx_int_4294967295;
 static PyObject *__pyx_int_neg_1;
-static PyObject *__pyx_k__90;
 static PyObject *__pyx_k__91;
 static PyObject *__pyx_k__92;
-static ImGuiCond __pyx_k__97;
+static PyObject *__pyx_k__93;
 static ImGuiCond __pyx_k__98;
 static ImGuiCond __pyx_k__99;
 static ImGuiCond __pyx_k__100;
@@ -7904,7 +7909,8 @@ static ImGuiCond __pyx_k__102;
 static ImGuiCond __pyx_k__103;
 static ImGuiCond __pyx_k__104;
 static ImGuiCond __pyx_k__105;
-static ImGuiDir __pyx_k__121;
+static ImGuiCond __pyx_k__106;
+static ImGuiDir __pyx_k__122;
 static float __pyx_k__128;
 static float __pyx_k__129;
 static int __pyx_k__130;
@@ -7999,12 +8005,12 @@ static PyObject *__pyx_tuple__86;
 static PyObject *__pyx_tuple__87;
 static PyObject *__pyx_tuple__88;
 static PyObject *__pyx_tuple__89;
-static PyObject *__pyx_tuple__95;
+static PyObject *__pyx_tuple__90;
 static PyObject *__pyx_tuple__96;
+static PyObject *__pyx_tuple__97;
 static PyObject *__pyx_slice__166;
-static PyObject *__pyx_tuple__106;
 static PyObject *__pyx_tuple__107;
-static PyObject *__pyx_tuple__109;
+static PyObject *__pyx_tuple__108;
 static PyObject *__pyx_tuple__110;
 static PyObject *__pyx_tuple__111;
 static PyObject *__pyx_tuple__112;
@@ -8016,7 +8022,7 @@ static PyObject *__pyx_tuple__117;
 static PyObject *__pyx_tuple__118;
 static PyObject *__pyx_tuple__119;
 static PyObject *__pyx_tuple__120;
-static PyObject *__pyx_tuple__122;
+static PyObject *__pyx_tuple__121;
 static PyObject *__pyx_tuple__123;
 static PyObject *__pyx_tuple__124;
 static PyObject *__pyx_tuple__125;
@@ -61621,13 +61627,13 @@ static PyObject *__pyx_f_14meltygui_imgui_4core_11DrawCapture__sides(struct __py
  *             self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls, stops)
  * 
  *     def remargin(self, margin=None, bint scrolls=False):             # <<<<<<<<<<<<<<
- *         """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
- *         bottom)`` in pixels, or a rule for all four sides together, with ``parent`` the margin of the view
+ *         """Signed (left, top, right, bottom) pixels, a rule receiving the parent's
+ *         four sides, or None. Negative sides tighten flow and can overlap items.
  */
 
 /* Python wrapper */
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_19remargin(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_18remargin[] = "DrawCapture.remargin(self, margin=None, bool scrolls=False)\nThe margin of the runs from now on (begin_view): None, four sides ``(left, top, right,\n        bottom)`` in pixels, or a rule for all four sides together, with ``parent`` the margin of the view\n        this one runs in. A margin is around the view and around each item its body lays out: a\n        view that wraps measures that much larger, one called in the flow of a margin keeps what\n        the flow gave it.\n\n        A fill the view's code writes takes the margin too when it holds an item (a widget, a view\n        called on it): it is a container, inset from the fill it sits on, with ``parent`` that\n        fill's margin, and what is drawn on it moves with it (``cascaded``). That needs room: in a\n        view of a fixed height the containers stay as written when they would reach past it,\n        unless the view ``scrolls``.";
+static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_18remargin[] = "DrawCapture.remargin(self, margin=None, bool scrolls=False)\nSigned (left, top, right, bottom) pixels, a rule receiving the parent's\n        four sides, or None. Negative sides tighten flow and can overlap items.\n        Boxes move their contents and subsequent rows. Scrollable views may\n        place boxes beyond the viewport.";
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_19remargin(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_margin = 0;
   int __pyx_v_scrolls;
@@ -61711,16 +61717,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_18remargin(struct
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("remargin", 0);
 
-  /* "meltygui_imgui/core.pyx":5071
- *         view of a fixed height the containers stay as written when they would reach past it,
- *         unless the view ``scrolls``."""
+  /* "meltygui_imgui/core.pyx":5064
+ *         Boxes move their contents and subsequent rows. Scrollable views may
+ *         place boxes beyond the viewport."""
  *         self._sides(margin, False, scrolls)             # <<<<<<<<<<<<<<
  * 
  *     def rescroll(self, float x, float y):
  */
   __pyx_t_2.__pyx_n = 1;
   __pyx_t_2.scrolls = __pyx_v_scrolls;
-  __pyx_t_1 = ((struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self->__pyx_vtab)->_sides(__pyx_v_self, __pyx_v_margin, 0, &__pyx_t_2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 5071, __pyx_L1_error)
+  __pyx_t_1 = ((struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self->__pyx_vtab)->_sides(__pyx_v_self, __pyx_v_margin, 0, &__pyx_t_2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 5064, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
@@ -61728,8 +61734,8 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_18remargin(struct
  *             self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls, stops)
  * 
  *     def remargin(self, margin=None, bint scrolls=False):             # <<<<<<<<<<<<<<
- *         """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
- *         bottom)`` in pixels, or a rule for all four sides together, with ``parent`` the margin of the view
+ *         """Signed (left, top, right, bottom) pixels, a rule receiving the parent's
+ *         four sides, or None. Negative sides tighten flow and can overlap items.
  */
 
   /* function exit code */
@@ -61745,17 +61751,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_18remargin(struct
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5073
+/* "meltygui_imgui/core.pyx":5066
  *         self._sides(margin, False, scrolls)
  * 
  *     def rescroll(self, float x, float y):             # <<<<<<<<<<<<<<
- *         """Where the view's layout is scrolled to, from the next run on. A view that scrolls has
- *         its children laid out in that layout (``child_dummy``) and paints its own fills where they
+ *         """Child layout offset from the drawn boxes, starting with the next run."""
+ *         if self._capture == NULL:
  */
 
 /* Python wrapper */
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_21rescroll(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_20rescroll[] = "DrawCapture.rescroll(self, float x, float y)\nWhere the view's layout is scrolled to, from the next run on. A view that scrolls has\n        its children laid out in that layout (``child_dummy``) and paints its own fills where they\n        are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are\n        containers (``remargin``).";
+static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_20rescroll[] = "DrawCapture.rescroll(self, float x, float y)\nChild layout offset from the drawn boxes, starting with the next run.";
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_21rescroll(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   float __pyx_v_x;
   float __pyx_v_y;
@@ -61788,11 +61794,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_21rescroll(PyObje
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("rescroll", 1, 2, 2, 1); __PYX_ERR(0, 5073, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("rescroll", 1, 2, 2, 1); __PYX_ERR(0, 5066, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "rescroll") < 0)) __PYX_ERR(0, 5073, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "rescroll") < 0)) __PYX_ERR(0, 5066, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -61800,12 +61806,12 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_21rescroll(PyObje
       values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
-    __pyx_v_x = __pyx_PyFloat_AsFloat(values[0]); if (unlikely((__pyx_v_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5073, __pyx_L3_error)
-    __pyx_v_y = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_y == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5073, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsFloat(values[0]); if (unlikely((__pyx_v_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5066, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_y == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5066, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("rescroll", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5073, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("rescroll", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5066, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.rescroll", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -61828,9 +61834,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_20rescroll(struct
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("rescroll", 0);
 
-  /* "meltygui_imgui/core.pyx":5078
- *         are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are
- *         containers (``remargin``)."""
+  /* "meltygui_imgui/core.pyx":5068
+ *     def rescroll(self, float x, float y):
+ *         """Child layout offset from the drawn boxes, starting with the next run."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
  *             raise RuntimeError('Closed DrawCapture')
  *         self._capture.rescroll(x, y)
@@ -61838,29 +61844,29 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_20rescroll(struct
   __pyx_t_1 = ((__pyx_v_self->_capture == NULL) != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":5079
- *         containers (``remargin``)."""
+    /* "meltygui_imgui/core.pyx":5069
+ *         """Child layout offset from the drawn boxes, starting with the next run."""
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')             # <<<<<<<<<<<<<<
  *         self._capture.rescroll(x, y)
  * 
  */
-    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__80, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5079, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__80, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5069, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __Pyx_Raise(__pyx_t_2, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
-    __PYX_ERR(0, 5079, __pyx_L1_error)
+    __PYX_ERR(0, 5069, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":5078
- *         are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are
- *         containers (``remargin``)."""
+    /* "meltygui_imgui/core.pyx":5068
+ *     def rescroll(self, float x, float y):
+ *         """Child layout offset from the drawn boxes, starting with the next run."""
  *         if self._capture == NULL:             # <<<<<<<<<<<<<<
  *             raise RuntimeError('Closed DrawCapture')
  *         self._capture.rescroll(x, y)
  */
   }
 
-  /* "meltygui_imgui/core.pyx":5080
+  /* "meltygui_imgui/core.pyx":5070
  *         if self._capture == NULL:
  *             raise RuntimeError('Closed DrawCapture')
  *         self._capture.rescroll(x, y)             # <<<<<<<<<<<<<<
@@ -61869,12 +61875,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_20rescroll(struct
  */
   __pyx_v_self->_capture->rescroll(__pyx_v_x, __pyx_v_y);
 
-  /* "meltygui_imgui/core.pyx":5073
+  /* "meltygui_imgui/core.pyx":5066
  *         self._sides(margin, False, scrolls)
  * 
  *     def rescroll(self, float x, float y):             # <<<<<<<<<<<<<<
- *         """Where the view's layout is scrolled to, from the next run on. A view that scrolls has
- *         its children laid out in that layout (``child_dummy``) and paints its own fills where they
+ *         """Child layout offset from the drawn boxes, starting with the next run."""
+ *         if self._capture == NULL:
  */
 
   /* function exit code */
@@ -61890,7 +61896,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_20rescroll(struct
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5082
+/* "meltygui_imgui/core.pyx":5072
  *         self._capture.rescroll(x, y)
  * 
  *     def margins(self, margin=None):             # <<<<<<<<<<<<<<
@@ -61931,7 +61937,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_23margins(PyObjec
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "margins") < 0)) __PYX_ERR(0, 5082, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "margins") < 0)) __PYX_ERR(0, 5072, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -61945,7 +61951,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_23margins(PyObjec
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("margins", 0, 0, 1, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5082, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("margins", 0, 0, 1, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5072, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.margins", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -61967,18 +61973,18 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_22margins(struct 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("margins", 0);
 
-  /* "meltygui_imgui/core.pyx":5086
+  /* "meltygui_imgui/core.pyx":5076
  *         ``remargin`` takes it): a style pushed or popped inside the view's body. The view's own
  *         margin stays the one its run began with."""
  *         self._sides(margin, True)             # <<<<<<<<<<<<<<
  * 
  *     def surround(self, DrawCapture above):
  */
-  __pyx_t_1 = ((struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self->__pyx_vtab)->_sides(__pyx_v_self, __pyx_v_margin, 1, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 5086, __pyx_L1_error)
+  __pyx_t_1 = ((struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self->__pyx_vtab)->_sides(__pyx_v_self, __pyx_v_margin, 1, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 5076, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":5082
+  /* "meltygui_imgui/core.pyx":5072
  *         self._capture.rescroll(x, y)
  * 
  *     def margins(self, margin=None):             # <<<<<<<<<<<<<<
@@ -61999,7 +62005,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_22margins(struct 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5088
+/* "meltygui_imgui/core.pyx":5078
  *         self._sides(margin, True)
  * 
  *     def surround(self, DrawCapture above):             # <<<<<<<<<<<<<<
@@ -62017,7 +62023,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_25surround(PyObje
   PyObject *__pyx_r = 0;
   __Pyx_RefNannyDeclarations
   __Pyx_RefNannySetupContext("surround (wrapper)", 0);
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_above), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 1, "above", 0))) __PYX_ERR(0, 5088, __pyx_L1_error)
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_above), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 1, "above", 0))) __PYX_ERR(0, 5078, __pyx_L1_error)
   __pyx_r = __pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self), ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_above));
 
   /* function exit code */
@@ -62036,7 +62042,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
   int __pyx_t_2;
   __Pyx_RefNannySetupContext("surround", 0);
 
-  /* "meltygui_imgui/core.pyx":5092
+  /* "meltygui_imgui/core.pyx":5082
  *         a margin rule is asked with that view's margin as it is now, not as this view's last run
  *         inside it found it."""
  *         self._above = above             # <<<<<<<<<<<<<<
@@ -62049,7 +62055,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
   __Pyx_DECREF(((PyObject *)__pyx_v_self->_above));
   __pyx_v_self->_above = __pyx_v_above;
 
-  /* "meltygui_imgui/core.pyx":5093
+  /* "meltygui_imgui/core.pyx":5083
  *         inside it found it."""
  *         self._above = above
  *         if self._capture != NULL and above._capture != NULL:             # <<<<<<<<<<<<<<
@@ -62067,7 +62073,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
   __pyx_L4_bool_binop_done:;
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":5094
+    /* "meltygui_imgui/core.pyx":5084
  *         self._above = above
  *         if self._capture != NULL and above._capture != NULL:
  *             self._capture.surround(deref(above._capture))             # <<<<<<<<<<<<<<
@@ -62076,7 +62082,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
  */
     __pyx_v_self->_capture->surround((*__pyx_v_above->_capture));
 
-    /* "meltygui_imgui/core.pyx":5093
+    /* "meltygui_imgui/core.pyx":5083
  *         inside it found it."""
  *         self._above = above
  *         if self._capture != NULL and above._capture != NULL:             # <<<<<<<<<<<<<<
@@ -62085,7 +62091,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
  */
   }
 
-  /* "meltygui_imgui/core.pyx":5088
+  /* "meltygui_imgui/core.pyx":5078
  *         self._sides(margin, True)
  * 
  *     def surround(self, DrawCapture above):             # <<<<<<<<<<<<<<
@@ -62100,12 +62106,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_24surround(struct
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5097
+/* "meltygui_imgui/core.pyx":5087
  * 
  *     @property
  *     def cascaded(self):             # <<<<<<<<<<<<<<
- *         """Whether the last finished run drew containers: fills the view's code wrote under a
- *         margin that hold an item. They are inset and what is drawn on them is moved, so a layout
+ *         """Whether the last run moved contents (see remap and unmap)."""
+ *         return self._capture != NULL and self._capture.cascaded
  */
 
 /* Python wrapper */
@@ -62132,9 +62138,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8cascaded___get__
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("__get__", 0);
 
-  /* "meltygui_imgui/core.pyx":5101
- *         margin that hold an item. They are inset and what is drawn on them is moved, so a layout
- *         position is drawn elsewhere (``remap``, ``unmap``)."""
+  /* "meltygui_imgui/core.pyx":5089
+ *     def cascaded(self):
+ *         """Whether the last run moved contents (see remap and unmap)."""
  *         return self._capture != NULL and self._capture.cascaded             # <<<<<<<<<<<<<<
  * 
  *     @property
@@ -62143,13 +62149,13 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8cascaded___get__
   __pyx_t_2 = (__pyx_v_self->_capture != NULL);
   if (__pyx_t_2) {
   } else {
-    __pyx_t_3 = __Pyx_PyBool_FromLong(__pyx_t_2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5101, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyBool_FromLong(__pyx_t_2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5089, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __pyx_t_1 = __pyx_t_3;
     __pyx_t_3 = 0;
     goto __pyx_L3_bool_binop_done;
   }
-  __pyx_t_3 = __Pyx_PyBool_FromLong(__pyx_v_self->_capture->cascaded); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5101, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyBool_FromLong(__pyx_v_self->_capture->cascaded); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5089, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
   __pyx_t_1 = __pyx_t_3;
   __pyx_t_3 = 0;
@@ -62158,12 +62164,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8cascaded___get__
   __pyx_t_1 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":5097
+  /* "meltygui_imgui/core.pyx":5087
  * 
  *     @property
  *     def cascaded(self):             # <<<<<<<<<<<<<<
- *         """Whether the last finished run drew containers: fills the view's code wrote under a
- *         margin that hold an item. They are inset and what is drawn on them is moved, so a layout
+ *         """Whether the last run moved contents (see remap and unmap)."""
+ *         return self._capture != NULL and self._capture.cascaded
  */
 
   /* function exit code */
@@ -62178,11 +62184,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_8cascaded___get__
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5104
+/* "meltygui_imgui/core.pyx":5092
  * 
  *     @property
  *     def grown(self):             # <<<<<<<<<<<<<<
- *         """How many pixels taller the margins of its containers made what the last run drew."""
+ *         """Signed change in vertical flow from the last run's containers."""
  *         return self._capture.grown if self._capture != NULL else 0.0
  */
 
@@ -62209,16 +62215,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_5grown___get__(st
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("__get__", 0);
 
-  /* "meltygui_imgui/core.pyx":5106
+  /* "meltygui_imgui/core.pyx":5094
  *     def grown(self):
- *         """How many pixels taller the margins of its containers made what the last run drew."""
+ *         """Signed change in vertical flow from the last run's containers."""
  *         return self._capture.grown if self._capture != NULL else 0.0             # <<<<<<<<<<<<<<
  * 
- *     def remap(self, float x, float y, float width, float height):
+ *     @property
  */
   __Pyx_XDECREF(__pyx_r);
   if (((__pyx_v_self->_capture != NULL) != 0)) {
-    __pyx_t_2 = PyFloat_FromDouble(__pyx_v_self->_capture->grown); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5106, __pyx_L1_error)
+    __pyx_t_2 = PyFloat_FromDouble(__pyx_v_self->_capture->grown); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5094, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __pyx_t_1 = __pyx_t_2;
     __pyx_t_2 = 0;
@@ -62230,11 +62236,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_5grown___get__(st
   __pyx_t_1 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":5104
+  /* "meltygui_imgui/core.pyx":5092
  * 
  *     @property
  *     def grown(self):             # <<<<<<<<<<<<<<
- *         """How many pixels taller the margins of its containers made what the last run drew."""
+ *         """Signed change in vertical flow from the last run's containers."""
  *         return self._capture.grown if self._capture != NULL else 0.0
  */
 
@@ -62250,17 +62256,244 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_5grown___get__(st
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":5108
- *         return self._capture.grown if self._capture != NULL else 0.0
+/* "meltygui_imgui/core.pyx":5097
+ * 
+ *     @property
+ *     def displacement(self):             # <<<<<<<<<<<<<<
+ *         """Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero."""
+ *         return _cast_ImVec4_tuple(self._capture.displacement) if self._capture != NULL else Vec4(0, 0, 0, 0)
+ */
+
+/* Python wrapper */
+static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_12displacement_1__get__(PyObject *__pyx_v_self); /*proto*/
+static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_12displacement_1__get__(PyObject *__pyx_v_self) {
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("__get__ (wrapper)", 0);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_11DrawCapture_12displacement___get__(((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self));
+
+  /* function exit code */
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_12displacement___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self) {
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  PyObject *__pyx_t_2 = NULL;
+  PyObject *__pyx_t_3 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("__get__", 0);
+
+  /* "meltygui_imgui/core.pyx":5099
+ *     def displacement(self):
+ *         """Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero."""
+ *         return _cast_ImVec4_tuple(self._capture.displacement) if self._capture != NULL else Vec4(0, 0, 0, 0)             # <<<<<<<<<<<<<<
+ * 
+ *     @property
+ */
+  __Pyx_XDECREF(__pyx_r);
+  if (((__pyx_v_self->_capture != NULL) != 0)) {
+    __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_ImVec4_tuple(__pyx_v_self->_capture->displacement); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5099, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+    __pyx_t_1 = __pyx_t_2;
+    __pyx_t_2 = 0;
+  } else {
+    __Pyx_GetModuleGlobalName(__pyx_t_2, __pyx_n_s_Vec4); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5099, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_2);
+    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_t_2, __pyx_tuple__82, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5099, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_3);
+    __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
+    __pyx_t_1 = __pyx_t_3;
+    __pyx_t_3 = 0;
+  }
+  __pyx_r = __pyx_t_1;
+  __pyx_t_1 = 0;
+  goto __pyx_L0;
+
+  /* "meltygui_imgui/core.pyx":5097
+ * 
+ *     @property
+ *     def displacement(self):             # <<<<<<<<<<<<<<
+ *         """Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero."""
+ *         return _cast_ImVec4_tuple(self._capture.displacement) if self._capture != NULL else Vec4(0, 0, 0, 0)
+ */
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_1);
+  __Pyx_XDECREF(__pyx_t_2);
+  __Pyx_XDECREF(__pyx_t_3);
+  __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.displacement.__get__", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "meltygui_imgui/core.pyx":5102
+ * 
+ *     @property
+ *     def outset(self):             # <<<<<<<<<<<<<<
+ *         """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+ *         if self._capture == NULL:
+ */
+
+/* Python wrapper */
+static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_6outset_1__get__(PyObject *__pyx_v_self); /*proto*/
+static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_6outset_1__get__(PyObject *__pyx_v_self) {
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("__get__ (wrapper)", 0);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_11DrawCapture_6outset___get__(((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_self));
+
+  /* function exit code */
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_6outset___get__(struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_self) {
+  ImVec4 __pyx_v_pull;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  int __pyx_t_1;
+  ImVec4 __pyx_t_2;
+  int __pyx_t_3;
+  PyObject *__pyx_t_4 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("__get__", 0);
+
+  /* "meltygui_imgui/core.pyx":5104
+ *     def outset(self):
+ *         """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+ *         if self._capture == NULL:             # <<<<<<<<<<<<<<
+ *             return None
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ */
+  __pyx_t_1 = ((__pyx_v_self->_capture == NULL) != 0);
+  if (__pyx_t_1) {
+
+    /* "meltygui_imgui/core.pyx":5105
+ *         """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+ *         if self._capture == NULL:
+ *             return None             # <<<<<<<<<<<<<<
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ *         if pull.x or pull.y or pull.z or pull.w:
+ */
+    __Pyx_XDECREF(__pyx_r);
+    __pyx_r = Py_None; __Pyx_INCREF(Py_None);
+    goto __pyx_L0;
+
+    /* "meltygui_imgui/core.pyx":5104
+ *     def outset(self):
+ *         """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+ *         if self._capture == NULL:             # <<<<<<<<<<<<<<
+ *             return None
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ */
+  }
+
+  /* "meltygui_imgui/core.pyx":5106
+ *         if self._capture == NULL:
+ *             return None
+ *         cdef cimgui.ImVec4 pull = self._capture.outset             # <<<<<<<<<<<<<<
+ *         if pull.x or pull.y or pull.z or pull.w:
+ *             return _cast_ImVec4_tuple(pull)
+ */
+  __pyx_t_2 = __pyx_v_self->_capture->outset;
+  __pyx_v_pull = __pyx_t_2;
+
+  /* "meltygui_imgui/core.pyx":5107
+ *             return None
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ *         if pull.x or pull.y or pull.z or pull.w:             # <<<<<<<<<<<<<<
+ *             return _cast_ImVec4_tuple(pull)
+ * 
+ */
+  __pyx_t_3 = (__pyx_v_pull.x != 0);
+  if (!__pyx_t_3) {
+  } else {
+    __pyx_t_1 = __pyx_t_3;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_3 = (__pyx_v_pull.y != 0);
+  if (!__pyx_t_3) {
+  } else {
+    __pyx_t_1 = __pyx_t_3;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_3 = (__pyx_v_pull.z != 0);
+  if (!__pyx_t_3) {
+  } else {
+    __pyx_t_1 = __pyx_t_3;
+    goto __pyx_L5_bool_binop_done;
+  }
+  __pyx_t_3 = (__pyx_v_pull.w != 0);
+  __pyx_t_1 = __pyx_t_3;
+  __pyx_L5_bool_binop_done:;
+  if (__pyx_t_1) {
+
+    /* "meltygui_imgui/core.pyx":5108
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ *         if pull.x or pull.y or pull.z or pull.w:
+ *             return _cast_ImVec4_tuple(pull)             # <<<<<<<<<<<<<<
+ * 
+ *     def remap(self, float x, float y, float width, float height):
+ */
+    __Pyx_XDECREF(__pyx_r);
+    __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_ImVec4_tuple(__pyx_v_pull); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 5108, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_4);
+    __pyx_r = __pyx_t_4;
+    __pyx_t_4 = 0;
+    goto __pyx_L0;
+
+    /* "meltygui_imgui/core.pyx":5107
+ *             return None
+ *         cdef cimgui.ImVec4 pull = self._capture.outset
+ *         if pull.x or pull.y or pull.z or pull.w:             # <<<<<<<<<<<<<<
+ *             return _cast_ImVec4_tuple(pull)
+ * 
+ */
+  }
+
+  /* "meltygui_imgui/core.pyx":5102
+ * 
+ *     @property
+ *     def outset(self):             # <<<<<<<<<<<<<<
+ *         """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+ *         if self._capture == NULL:
+ */
+
+  /* function exit code */
+  __pyx_r = Py_None; __Pyx_INCREF(Py_None);
+  goto __pyx_L0;
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_4);
+  __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.outset.__get__", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "meltygui_imgui/core.pyx":5110
+ *             return _cast_ImVec4_tuple(pull)
  * 
  *     def remap(self, float x, float y, float width, float height):             # <<<<<<<<<<<<<<
- *         """Where a rectangle of the view's layout is drawn, ``(x, y, width, height)``: moved with
- *         the fill it begins on, and no wider than that container. For a view the host places by
+ *         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
+ *         if self._capture != NULL:
  */
 
 /* Python wrapper */
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_27remap(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_26remap[] = "DrawCapture.remap(self, float x, float y, float width, float height)\nWhere a rectangle of the view's layout is drawn, ``(x, y, width, height)``: moved with\n        the fill it begins on, and no wider than that container. For a view the host places by\n        position.";
+static char __pyx_doc_14meltygui_imgui_4core_11DrawCapture_26remap[] = "DrawCapture.remap(self, float x, float y, float width, float height)\nDrawn (x, y, width, height) of a layout rectangle, clipped to its container.";
 static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_27remap(PyObject *__pyx_v_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   float __pyx_v_x;
   float __pyx_v_y;
@@ -62299,23 +62532,23 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_27remap(PyObject 
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 1); __PYX_ERR(0, 5108, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 1); __PYX_ERR(0, 5110, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_width)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 2); __PYX_ERR(0, 5108, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 2); __PYX_ERR(0, 5110, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
         if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_height)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 3); __PYX_ERR(0, 5108, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, 3); __PYX_ERR(0, 5110, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "remap") < 0)) __PYX_ERR(0, 5108, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "remap") < 0)) __PYX_ERR(0, 5110, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 4) {
       goto __pyx_L5_argtuple_error;
@@ -62325,14 +62558,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11DrawCapture_27remap(PyObject 
       values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
       values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
     }
-    __pyx_v_x = __pyx_PyFloat_AsFloat(values[0]); if (unlikely((__pyx_v_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5108, __pyx_L3_error)
-    __pyx_v_y = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_y == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5108, __pyx_L3_error)
-    __pyx_v_width = __pyx_PyFloat_AsFloat(values[2]); if (unlikely((__pyx_v_width == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5108, __pyx_L3_error)
-    __pyx_v_height = __pyx_PyFloat_AsFloat(values[3]); if (unlikely((__pyx_v_height == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5108, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsFloat(values[0]); if (unlikely((__pyx_v_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5110, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_y == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5110, __pyx_L3_error)
+    __pyx_v_width = __pyx_PyFloat_AsFloat(values[2]); if (unlikely((__pyx_v_width == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5110, __pyx_L3_error)
+    __pyx_v_height = __pyx_PyFloat_AsFloat(values[3]); if (unlikely((__pyx_v_height == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 5110, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5108, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("remap", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 5110, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core.DrawCapture.remap", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -62360,36 +62593,36 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_26remap(struct __
   __Pyx_RefNannySetupContext("remap", 0);
 
   /* "meltygui_imgui/core.pyx":5112
- *         the fill it begins on, and no wider than that container. For a view the host places by
- *         position."""
+ *     def remap(self, float x, float y, float width, float height):
+ *         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
  *         if self._capture != NULL:             # <<<<<<<<<<<<<<
- *             self._capture.remap(&x, &y, &width)
+ *             self._capture.remap(&x, &y, &width, height)
  *         return x, y, width, height
  */
   __pyx_t_1 = ((__pyx_v_self->_capture != NULL) != 0);
   if (__pyx_t_1) {
 
     /* "meltygui_imgui/core.pyx":5113
- *         position."""
+ *         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
  *         if self._capture != NULL:
- *             self._capture.remap(&x, &y, &width)             # <<<<<<<<<<<<<<
+ *             self._capture.remap(&x, &y, &width, height)             # <<<<<<<<<<<<<<
  *         return x, y, width, height
  * 
  */
-    __pyx_v_self->_capture->remap((&__pyx_v_x), (&__pyx_v_y), (&__pyx_v_width));
+    __pyx_v_self->_capture->remap((&__pyx_v_x), (&__pyx_v_y), (&__pyx_v_width), __pyx_v_height);
 
     /* "meltygui_imgui/core.pyx":5112
- *         the fill it begins on, and no wider than that container. For a view the host places by
- *         position."""
+ *     def remap(self, float x, float y, float width, float height):
+ *         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
  *         if self._capture != NULL:             # <<<<<<<<<<<<<<
- *             self._capture.remap(&x, &y, &width)
+ *             self._capture.remap(&x, &y, &width, height)
  *         return x, y, width, height
  */
   }
 
   /* "meltygui_imgui/core.pyx":5114
  *         if self._capture != NULL:
- *             self._capture.remap(&x, &y, &width)
+ *             self._capture.remap(&x, &y, &width, height)
  *         return x, y, width, height             # <<<<<<<<<<<<<<
  * 
  *     def unmap(self, float x, float y):
@@ -62421,12 +62654,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_26remap(struct __
   __pyx_t_6 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":5108
- *         return self._capture.grown if self._capture != NULL else 0.0
+  /* "meltygui_imgui/core.pyx":5110
+ *             return _cast_ImVec4_tuple(pull)
  * 
  *     def remap(self, float x, float y, float width, float height):             # <<<<<<<<<<<<<<
- *         """Where a rectangle of the view's layout is drawn, ``(x, y, width, height)``: moved with
- *         the fill it begins on, and no wider than that container. For a view the host places by
+ *         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
+ *         if self._capture != NULL:
  */
 
   /* function exit code */
@@ -63446,7 +63679,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_34rules(struct __
  *         cdef int ring = _shape(outline) if callable(outline) else 0
  *         cdef float width = 0.0
  */
-    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__82, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5191, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__83, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 5191, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __Pyx_Raise(__pyx_t_2, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
@@ -64112,7 +64345,7 @@ static int __pyx_pf_14meltygui_imgui_4core_11DrawCapture_38__cinit__(struct __py
  *         key = str(identity if identity is not None else id(self)).encode('utf-8')
  *         self._capture = new RetainedCapture(key)
  */
-    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__83, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5225, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__84, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 5225, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_Raise(__pyx_t_3, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
@@ -66082,7 +66315,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_56__reduce_cython
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__84, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__85, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -66139,7 +66372,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11DrawCapture_58__setstate_cyth
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__85, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__86, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -68949,7 +69182,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_BeginEnd_14__reduce_cython__(
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__86, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__87, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -69006,7 +69239,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_9_BeginEnd_16__setstate_cython_
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__87, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__88, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -70039,7 +70272,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndChild_12__reduce_cyt
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__88, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__89, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -70096,7 +70329,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndChild_14__setstate_c
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__89, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__90, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -70145,9 +70378,9 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_81begin_child(PyObject *__pyx_s
   {
     static PyObject **__pyx_pyargnames[] = {&__pyx_n_s_signatures,&__pyx_n_s_args,&__pyx_n_s_kwargs,&__pyx_n_s_defaults_2,0};
     PyObject* values[4] = {0,0,0,0};
-    values[1] = __pyx_k__90;
-    values[2] = __pyx_k__91;
-    values[3] = __pyx_k__92;
+    values[1] = __pyx_k__91;
+    values[2] = __pyx_k__92;
+    values[3] = __pyx_k__93;
     if (unlikely(__pyx_kwds)) {
       Py_ssize_t kw_args;
       const Py_ssize_t pos_args = PyTuple_GET_SIZE(__pyx_args);
@@ -70413,7 +70646,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
         __Pyx_DECREF_SET(__pyx_t_11, function);
       }
     }
-    __pyx_t_10 = (__pyx_t_12) ? __Pyx_PyObject_Call2Args(__pyx_t_11, __pyx_t_12, __pyx_kp_s__93) : __Pyx_PyObject_CallOneArg(__pyx_t_11, __pyx_kp_s__93);
+    __pyx_t_10 = (__pyx_t_12) ? __Pyx_PyObject_Call2Args(__pyx_t_11, __pyx_t_12, __pyx_kp_s__94) : __Pyx_PyObject_CallOneArg(__pyx_t_11, __pyx_kp_s__94);
     __Pyx_XDECREF(__pyx_t_12); __pyx_t_12 = 0;
     if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 5733, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_10);
@@ -70431,7 +70664,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
         __Pyx_DECREF_SET(__pyx_t_11, function);
       }
     }
-    __pyx_t_1 = (__pyx_t_10) ? __Pyx_PyObject_Call2Args(__pyx_t_11, __pyx_t_10, __pyx_kp_s__94) : __Pyx_PyObject_CallOneArg(__pyx_t_11, __pyx_kp_s__94);
+    __pyx_t_1 = (__pyx_t_10) ? __Pyx_PyObject_Call2Args(__pyx_t_11, __pyx_t_10, __pyx_kp_s__95) : __Pyx_PyObject_CallOneArg(__pyx_t_11, __pyx_kp_s__95);
     __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
     if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 5733, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
@@ -70476,7 +70709,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
   __pyx_t_3 = (PyList_GET_SIZE(__pyx_v_candidates) != 0);
   __pyx_t_2 = ((!__pyx_t_3) != 0);
   if (__pyx_t_2) {
-    __pyx_t_6 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__95, NULL); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 5733, __pyx_L1_error)
+    __pyx_t_6 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__96, NULL); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 5733, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_6);
     __Pyx_Raise(__pyx_t_6, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
@@ -70485,7 +70718,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
   __pyx_t_7 = PyList_GET_SIZE(__pyx_v_candidates); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 5733, __pyx_L1_error)
   __pyx_t_2 = ((__pyx_t_7 > 1) != 0);
   if (__pyx_t_2) {
-    __pyx_t_6 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__96, NULL); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 5733, __pyx_L1_error)
+    __pyx_t_6 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__97, NULL); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 5733, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_6);
     __Pyx_Raise(__pyx_t_6, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
@@ -71813,7 +72046,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_101set_window_size(PyObject *__
     if (values[2]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[2]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 5947, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__97;
+      __pyx_v_condition = __pyx_k__98;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -71960,7 +72193,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_103set_window_size_named(PyObje
     if (values[3]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[3]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 5978, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__98;
+      __pyx_v_condition = __pyx_k__99;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -72645,7 +72878,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_119set_next_window_collapsed(Py
     if (values[1]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[1]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6108, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__99;
+      __pyx_v_condition = __pyx_k__100;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -73376,7 +73609,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_137set_next_window_position(PyO
     if (values[2]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[2]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6260, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__100;
+      __pyx_v_condition = __pyx_k__101;
     }
     if (values[3]) {
       __pyx_v_pivot_x = __pyx_PyFloat_AsFloat(values[3]); if (unlikely((__pyx_v_pivot_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 6260, __pyx_L3_error)
@@ -73524,7 +73757,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_139set_next_window_size(PyObjec
     if (values[2]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[2]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6297, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__101;
+      __pyx_v_condition = __pyx_k__102;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -74097,7 +74330,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_145set_window_position(PyObject
     if (values[2]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[2]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6405, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__102;
+      __pyx_v_condition = __pyx_k__103;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -74244,7 +74477,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_147set_window_position_labeled(
     if (values[3]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[3]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6436, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__103;
+      __pyx_v_condition = __pyx_k__104;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -74401,7 +74634,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_149set_window_collapsed(PyObjec
     if (values[1]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[1]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6473, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__104;
+      __pyx_v_condition = __pyx_k__105;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -74535,7 +74768,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_151set_window_collapsed_labeled
     if (values[2]) {
       __pyx_v_condition = __Pyx_PyInt_As_ImGuiCond(values[2]); if (unlikely((__pyx_v_condition == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6499, __pyx_L3_error)
     } else {
-      __pyx_v_condition = __pyx_k__105;
+      __pyx_v_condition = __pyx_k__106;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -76701,7 +76934,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_16_BeginEndListBox_12__reduce_c
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__106, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__107, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -76758,7 +76991,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_16_BeginEndListBox_14__setstate
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__107, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__108, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -77629,7 +77862,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_16_BeginEndTooltip_4__repr__(st
  * 
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s__108, __pyx_n_s_format); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 7008, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s__109, __pyx_n_s_format); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 7008, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_t_3 = __Pyx_PyObject_GetAttrStr(((PyObject *)__pyx_v_self), __pyx_n_s_class); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 7008, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
@@ -78788,7 +79021,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_20_BeginEndMainMenuBar_12__redu
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__109, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__110, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -78845,7 +79078,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_20_BeginEndMainMenuBar_14__sets
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__110, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__111, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -79708,7 +79941,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_16_BeginEndMenuBar_12__reduce_c
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__111, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__112, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -79765,7 +79998,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_16_BeginEndMenuBar_14__setstate
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__112, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__113, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -80628,7 +80861,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_13_BeginEndMenu_12__reduce_cyth
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__113, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__114, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -80685,7 +80918,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_13_BeginEndMenu_14__setstate_cy
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__114, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__115, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -82271,7 +82504,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndPopup_12__reduce_cyt
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__115, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__116, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -82328,7 +82561,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndPopup_14__setstate_c
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__116, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__117, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -83422,7 +83655,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_19_BeginEndPopupModal_14__reduc
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__117, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__118, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -83479,7 +83712,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_19_BeginEndPopupModal_16__setst
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__118, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__119, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -85483,7 +85716,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndTable_12__reduce_cyt
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__119, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__120, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -85540,7 +85773,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndTable_14__setstate_c
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__120, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_Call(__pyx_builtin_TypeError, __pyx_tuple__121, NULL); if (unlikely(!__pyx_t_1)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_Raise(__pyx_t_1, 0, 0, 0);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
@@ -88431,7 +88664,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_271arrow_button(PyObject *__pyx
     if (values[1]) {
       __pyx_v_direction = __Pyx_PyInt_As_ImGuiDir(values[1]); if (unlikely((__pyx_v_direction == ((ImGuiDir)-1)) && PyErr_Occurred())) __PYX_ERR(0, 8362, __pyx_L3_error)
     } else {
-      __pyx_v_direction = __pyx_k__121;
+      __pyx_v_direction = __pyx_k__122;
     }
   }
   goto __pyx_L4_argument_unpacking_done;
@@ -88493,7 +88726,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_270arrow_button(CYTHON_UNUSED P
  *     return cimgui.ArrowButton(_bytes(label), direction)
  * 
  */
-    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__122, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 8384, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__123, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 8384, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_Raise(__pyx_t_3, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
@@ -89046,7 +89279,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_277image_button(PyObject *__pyx
  *     tuple border_color=(0, 0, 0, 0),
  *     int frame_padding=-1,
  */
-    values[5] = ((PyObject*)__pyx_tuple__123);
+    values[5] = ((PyObject*)__pyx_tuple__124);
 
     /* "meltygui_imgui/core.pyx":8473
  *     tuple uv1=(1, 1),
@@ -89055,7 +89288,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_277image_button(PyObject *__pyx
  *     int frame_padding=-1,
  * ):
  */
-    values[6] = ((PyObject*)__pyx_tuple__124);
+    values[6] = ((PyObject*)__pyx_tuple__82);
     if (unlikely(__pyx_kwds)) {
       Py_ssize_t kw_args;
       const Py_ssize_t pos_args = PyTuple_GET_SIZE(__pyx_args);
@@ -89370,7 +89603,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_279image(PyObject *__pyx_self, 
  *     tuple border_color=(0, 0, 0, 0),
  * ):
  */
-    values[5] = ((PyObject*)__pyx_tuple__123);
+    values[5] = ((PyObject*)__pyx_tuple__124);
 
     /* "meltygui_imgui/core.pyx":8527
  *     tuple uv1=(1, 1),
@@ -89379,7 +89612,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_279image(PyObject *__pyx_self, 
  * ):
  *     """Display image.
  */
-    values[6] = ((PyObject*)__pyx_tuple__124);
+    values[6] = ((PyObject*)__pyx_tuple__82);
     if (unlikely(__pyx_kwds)) {
       Py_ssize_t kw_args;
       const Py_ssize_t pos_args = PyTuple_GET_SIZE(__pyx_args);
@@ -115856,18 +116089,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_548dummy(CYTHON_UNUSED PyObject
 /* "meltygui_imgui/core.pyx":12944
  * 
  * 
- * def child_dummy(width, height):             # <<<<<<<<<<<<<<
- *     """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
- *     is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
+ * def child_dummy(width, height, float right=0, float bottom=0):             # <<<<<<<<<<<<<<
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
  */
 
 /* Python wrapper */
 static PyObject *__pyx_pw_14meltygui_imgui_4core_551child_dummy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_550child_dummy[] = "child_dummy(width, height)\nThe room of a child view in its parent's layout: a ``dummy`` the host lays where the child\n    is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a\n    margin the fill the child is on is found that far before it (``DrawCapture.rescroll``).";
+static char __pyx_doc_14meltygui_imgui_4core_550child_dummy[] = "child_dummy(width, height, float right=0, float bottom=0)\nMeasure a full child. The trailing pulls reduce only the following advance.";
 static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_551child_dummy = {"child_dummy", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_551child_dummy, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_550child_dummy};
 static PyObject *__pyx_pw_14meltygui_imgui_4core_551child_dummy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_width = 0;
   PyObject *__pyx_v_height = 0;
+  float __pyx_v_right;
+  float __pyx_v_bottom;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
@@ -115875,12 +116110,16 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_551child_dummy(PyObject *__pyx_
   __Pyx_RefNannyDeclarations
   __Pyx_RefNannySetupContext("child_dummy (wrapper)", 0);
   {
-    static PyObject **__pyx_pyargnames[] = {&__pyx_n_s_width,&__pyx_n_s_height,0};
-    PyObject* values[2] = {0,0};
+    static PyObject **__pyx_pyargnames[] = {&__pyx_n_s_width,&__pyx_n_s_height,&__pyx_n_s_right,&__pyx_n_s_bottom,0};
+    PyObject* values[4] = {0,0,0,0};
     if (unlikely(__pyx_kwds)) {
       Py_ssize_t kw_args;
       const Py_ssize_t pos_args = PyTuple_GET_SIZE(__pyx_args);
       switch (pos_args) {
+        case  4: values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
+        CYTHON_FALLTHROUGH;
+        case  3: values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
+        CYTHON_FALLTHROUGH;
         case  2: values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
         CYTHON_FALLTHROUGH;
         case  1: values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
@@ -115897,88 +116136,182 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_551child_dummy(PyObject *__pyx_
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_height)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("child_dummy", 1, 2, 2, 1); __PYX_ERR(0, 12944, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("child_dummy", 0, 2, 4, 1); __PYX_ERR(0, 12944, __pyx_L3_error)
+        }
+        CYTHON_FALLTHROUGH;
+        case  2:
+        if (kw_args > 0) {
+          PyObject* value = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_right);
+          if (value) { values[2] = value; kw_args--; }
+        }
+        CYTHON_FALLTHROUGH;
+        case  3:
+        if (kw_args > 0) {
+          PyObject* value = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_bottom);
+          if (value) { values[3] = value; kw_args--; }
         }
       }
       if (unlikely(kw_args > 0)) {
         if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "child_dummy") < 0)) __PYX_ERR(0, 12944, __pyx_L3_error)
       }
-    } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
-      goto __pyx_L5_argtuple_error;
     } else {
-      values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
-      values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
+      switch (PyTuple_GET_SIZE(__pyx_args)) {
+        case  4: values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
+        CYTHON_FALLTHROUGH;
+        case  3: values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
+        CYTHON_FALLTHROUGH;
+        case  2: values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
+        values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
+        break;
+        default: goto __pyx_L5_argtuple_error;
+      }
     }
     __pyx_v_width = values[0];
     __pyx_v_height = values[1];
+    if (values[2]) {
+      __pyx_v_right = __pyx_PyFloat_AsFloat(values[2]); if (unlikely((__pyx_v_right == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12944, __pyx_L3_error)
+    } else {
+      __pyx_v_right = ((float)0.0);
+    }
+    if (values[3]) {
+      __pyx_v_bottom = __pyx_PyFloat_AsFloat(values[3]); if (unlikely((__pyx_v_bottom == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12944, __pyx_L3_error)
+    } else {
+      __pyx_v_bottom = ((float)0.0);
+    }
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("child_dummy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 12944, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("child_dummy", 0, 2, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 12944, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core.child_dummy", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_550child_dummy(__pyx_self, __pyx_v_width, __pyx_v_height);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_550child_dummy(__pyx_self, __pyx_v_width, __pyx_v_height, __pyx_v_right, __pyx_v_bottom);
 
   /* function exit code */
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_550child_dummy(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_width, PyObject *__pyx_v_height) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_550child_dummy(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_width, PyObject *__pyx_v_height, float __pyx_v_right, float __pyx_v_bottom) {
+  ImVec2 __pyx_v_size;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   float __pyx_t_1;
   float __pyx_t_2;
   ImVec2 __pyx_t_3;
+  int __pyx_t_4;
+  int __pyx_t_5;
+  char const *__pyx_t_6;
+  PyObject *__pyx_t_7 = NULL;
+  PyObject *__pyx_t_8 = NULL;
+  PyObject *__pyx_t_9 = NULL;
+  PyObject *__pyx_t_10 = NULL;
+  PyObject *__pyx_t_11 = NULL;
+  PyObject *__pyx_t_12 = NULL;
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("child_dummy", 0);
 
-  /* "meltygui_imgui/core.pyx":12948
- *     is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
- *     margin the fill the child is on is found that far before it (``DrawCapture.rescroll``)."""
- *     style_child_set(True)             # <<<<<<<<<<<<<<
- *     cimgui.Dummy(_cast_args_ImVec2(width, height))
- *     style_child_set(False)
+  /* "meltygui_imgui/core.pyx":12946
+ * def child_dummy(width, height, float right=0, float bottom=0):
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)             # <<<<<<<<<<<<<<
+ *     style_child_set(True, right, bottom)
+ *     try:
  */
-  meltygui::style_child_set(1);
+  __pyx_t_1 = __pyx_PyFloat_AsFloat(__pyx_v_width); if (unlikely((__pyx_t_1 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12946, __pyx_L1_error)
+  __pyx_t_2 = __pyx_PyFloat_AsFloat(__pyx_v_height); if (unlikely((__pyx_t_2 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12946, __pyx_L1_error)
+  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_t_1, __pyx_t_2); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 12946, __pyx_L1_error)
+  __pyx_v_size = __pyx_t_3;
 
-  /* "meltygui_imgui/core.pyx":12949
- *     margin the fill the child is on is found that far before it (``DrawCapture.rescroll``)."""
- *     style_child_set(True)
- *     cimgui.Dummy(_cast_args_ImVec2(width, height))             # <<<<<<<<<<<<<<
- *     style_child_set(False)
+  /* "meltygui_imgui/core.pyx":12947
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
+ *     style_child_set(True, right, bottom)             # <<<<<<<<<<<<<<
+ *     try:
+ *         cimgui.Dummy(size)
+ */
+  meltygui::style_child_set(1, __pyx_v_right, __pyx_v_bottom);
+
+  /* "meltygui_imgui/core.pyx":12948
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
+ *     style_child_set(True, right, bottom)
+ *     try:             # <<<<<<<<<<<<<<
+ *         cimgui.Dummy(size)
+ *     finally: style_child_set(False, 0, 0)
+ */
+  /*try:*/ {
+
+    /* "meltygui_imgui/core.pyx":12949
+ *     style_child_set(True, right, bottom)
+ *     try:
+ *         cimgui.Dummy(size)             # <<<<<<<<<<<<<<
+ *     finally: style_child_set(False, 0, 0)
  * 
  */
-  __pyx_t_1 = __pyx_PyFloat_AsFloat(__pyx_v_width); if (unlikely((__pyx_t_1 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12949, __pyx_L1_error)
-  __pyx_t_2 = __pyx_PyFloat_AsFloat(__pyx_v_height); if (unlikely((__pyx_t_2 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 12949, __pyx_L1_error)
-  __pyx_t_3 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_t_1, __pyx_t_2); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 12949, __pyx_L1_error)
-  try {
-    ImGui::Dummy(__pyx_t_3);
-  } catch(...) {
-    __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 12949, __pyx_L1_error)
+    try {
+      ImGui::Dummy(__pyx_v_size);
+    } catch(...) {
+      __Pyx_CppExn2PyErr();
+      __PYX_ERR(0, 12949, __pyx_L4_error)
+    }
   }
 
   /* "meltygui_imgui/core.pyx":12950
- *     style_child_set(True)
- *     cimgui.Dummy(_cast_args_ImVec2(width, height))
- *     style_child_set(False)             # <<<<<<<<<<<<<<
+ *     try:
+ *         cimgui.Dummy(size)
+ *     finally: style_child_set(False, 0, 0)             # <<<<<<<<<<<<<<
  * 
  * 
  */
-  meltygui::style_child_set(0);
+  /*finally:*/ {
+    /*normal exit:*/{
+      meltygui::style_child_set(0, 0.0, 0.0);
+      goto __pyx_L5;
+    }
+    __pyx_L4_error:;
+    /*exception exit:*/{
+      __Pyx_PyThreadState_declare
+      __Pyx_PyThreadState_assign
+      __pyx_t_7 = 0; __pyx_t_8 = 0; __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_11 = 0; __pyx_t_12 = 0;
+      if (PY_MAJOR_VERSION >= 3) __Pyx_ExceptionSwap(&__pyx_t_10, &__pyx_t_11, &__pyx_t_12);
+      if ((PY_MAJOR_VERSION < 3) || unlikely(__Pyx_GetException(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9) < 0)) __Pyx_ErrFetch(&__pyx_t_7, &__pyx_t_8, &__pyx_t_9);
+      __Pyx_XGOTREF(__pyx_t_7);
+      __Pyx_XGOTREF(__pyx_t_8);
+      __Pyx_XGOTREF(__pyx_t_9);
+      __Pyx_XGOTREF(__pyx_t_10);
+      __Pyx_XGOTREF(__pyx_t_11);
+      __Pyx_XGOTREF(__pyx_t_12);
+      __pyx_t_4 = __pyx_lineno; __pyx_t_5 = __pyx_clineno; __pyx_t_6 = __pyx_filename;
+      {
+        meltygui::style_child_set(0, 0.0, 0.0);
+      }
+      if (PY_MAJOR_VERSION >= 3) {
+        __Pyx_XGIVEREF(__pyx_t_10);
+        __Pyx_XGIVEREF(__pyx_t_11);
+        __Pyx_XGIVEREF(__pyx_t_12);
+        __Pyx_ExceptionReset(__pyx_t_10, __pyx_t_11, __pyx_t_12);
+      }
+      __Pyx_XGIVEREF(__pyx_t_7);
+      __Pyx_XGIVEREF(__pyx_t_8);
+      __Pyx_XGIVEREF(__pyx_t_9);
+      __Pyx_ErrRestore(__pyx_t_7, __pyx_t_8, __pyx_t_9);
+      __pyx_t_7 = 0; __pyx_t_8 = 0; __pyx_t_9 = 0; __pyx_t_10 = 0; __pyx_t_11 = 0; __pyx_t_12 = 0;
+      __pyx_lineno = __pyx_t_4; __pyx_clineno = __pyx_t_5; __pyx_filename = __pyx_t_6;
+      goto __pyx_L1_error;
+    }
+    __pyx_L5:;
+  }
 
   /* "meltygui_imgui/core.pyx":12944
  * 
  * 
- * def child_dummy(width, height):             # <<<<<<<<<<<<<<
- *     """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
- *     is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
+ * def child_dummy(width, height, float right=0, float bottom=0):             # <<<<<<<<<<<<<<
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
  */
 
   /* function exit code */
@@ -122457,7 +122790,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndGroup_4__repr__(stru
  *         )
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s__108, __pyx_n_s_format); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 13806, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s__109, __pyx_n_s_format); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 13806, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
 
   /* "meltygui_imgui/core.pyx":13807
@@ -145361,6 +145694,14 @@ static PyObject *__pyx_getprop_14meltygui_imgui_4core_11DrawCapture_grown(PyObje
   return __pyx_pw_14meltygui_imgui_4core_11DrawCapture_5grown_1__get__(o);
 }
 
+static PyObject *__pyx_getprop_14meltygui_imgui_4core_11DrawCapture_displacement(PyObject *o, CYTHON_UNUSED void *x) {
+  return __pyx_pw_14meltygui_imgui_4core_11DrawCapture_12displacement_1__get__(o);
+}
+
+static PyObject *__pyx_getprop_14meltygui_imgui_4core_11DrawCapture_outset(PyObject *o, CYTHON_UNUSED void *x) {
+  return __pyx_pw_14meltygui_imgui_4core_11DrawCapture_6outset_1__get__(o);
+}
+
 static PyObject *__pyx_getprop_14meltygui_imgui_4core_11DrawCapture_tint(PyObject *o, CYTHON_UNUSED void *x) {
   return __pyx_pw_14meltygui_imgui_4core_11DrawCapture_4tint_1__get__(o);
 }
@@ -145418,8 +145759,10 @@ static PyMethodDef __pyx_methods_14meltygui_imgui_4core_DrawCapture[] = {
 };
 
 static struct PyGetSetDef __pyx_getsets_14meltygui_imgui_4core_DrawCapture[] = {
-  {(char *)"cascaded", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_cascaded, 0, (char *)"Whether the last finished run drew containers: fills the view's code wrote under a\n        margin that hold an item. They are inset and what is drawn on them is moved, so a layout\n        position is drawn elsewhere (``remap``, ``unmap``).", 0},
-  {(char *)"grown", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_grown, 0, (char *)"How many pixels taller the margins of its containers made what the last run drew.", 0},
+  {(char *)"cascaded", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_cascaded, 0, (char *)"Whether the last run moved contents (see remap and unmap).", 0},
+  {(char *)"grown", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_grown, 0, (char *)"Signed change in vertical flow from the last run's containers.", 0},
+  {(char *)"displacement", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_displacement, 0, (char *)"Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero.", 0},
+  {(char *)"outset", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_outset, 0, (char *)"Positive left, top, right, bottom pulls beyond the caller's flow, or None.", 0},
   {(char *)"tint", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_tint, 0, (char *)"The view's own background as the last run styled it, extended sRGB ``(r, g, b, a)``; None without one.", 0},
   {(char *)"moved", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_moved, 0, (char *)"Whether the last styled run drew other levels than the run before it.", 0},
   {(char *)"draw_list", __pyx_getprop_14meltygui_imgui_4core_11DrawCapture_draw_list, 0, (char *)0, 0},
@@ -150263,15 +150606,15 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_WINDOW_NO_TITLE_BAR, __pyx_k_WINDOW_NO_TITLE_BAR, sizeof(__pyx_k_WINDOW_NO_TITLE_BAR), 0, 0, 1, 1},
   {&__pyx_n_s_WINDOW_UNSAVED_DOCUMENT, __pyx_k_WINDOW_UNSAVED_DOCUMENT, sizeof(__pyx_k_WINDOW_UNSAVED_DOCUMENT), 0, 0, 1, 1},
   {&__pyx_n_s_ZeroDivisionError, __pyx_k_ZeroDivisionError, sizeof(__pyx_k_ZeroDivisionError), 0, 0, 1, 1},
-  {&__pyx_kp_s__108, __pyx_k__108, sizeof(__pyx_k__108), 0, 0, 1, 0},
+  {&__pyx_kp_s__109, __pyx_k__109, sizeof(__pyx_k__109), 0, 0, 1, 0},
   {&__pyx_kp_s__127, __pyx_k__127, sizeof(__pyx_k__127), 0, 0, 1, 0},
   {&__pyx_n_s__191, __pyx_k__191, sizeof(__pyx_k__191), 0, 0, 1, 1},
   {&__pyx_kp_b__42, __pyx_k__42, sizeof(__pyx_k__42), 0, 0, 0, 0},
   {&__pyx_kp_s__42, __pyx_k__42, sizeof(__pyx_k__42), 0, 0, 1, 0},
   {&__pyx_kp_s__65, __pyx_k__65, sizeof(__pyx_k__65), 0, 0, 1, 0},
   {&__pyx_kp_u__66, __pyx_k__66, sizeof(__pyx_k__66), 0, 1, 0, 0},
-  {&__pyx_kp_s__93, __pyx_k__93, sizeof(__pyx_k__93), 0, 0, 1, 0},
   {&__pyx_kp_s__94, __pyx_k__94, sizeof(__pyx_k__94), 0, 0, 1, 0},
+  {&__pyx_kp_s__95, __pyx_k__95, sizeof(__pyx_k__95), 0, 0, 1, 0},
   {&__pyx_n_s_a, __pyx_k_a, sizeof(__pyx_k_a), 0, 0, 1, 1},
   {&__pyx_kp_s_a_font_file_is_under_2_GB, __pyx_k_a_font_file_is_under_2_GB, sizeof(__pyx_k_a_font_file_is_under_2_GB), 0, 0, 1, 0},
   {&__pyx_kp_s_a_glyph_range_holds_codepoints_0, __pyx_k_a_glyph_range_holds_codepoints_0, sizeof(__pyx_k_a_glyph_range_holds_codepoints_0), 0, 0, 1, 0},
@@ -150337,6 +150680,7 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_begin_tooltip, __pyx_k_begin_tooltip, sizeof(__pyx_k_begin_tooltip), 0, 0, 1, 1},
   {&__pyx_n_s_border, __pyx_k_border, sizeof(__pyx_k_border), 0, 0, 1, 1},
   {&__pyx_n_s_border_color, __pyx_k_border_color, sizeof(__pyx_k_border_color), 0, 0, 1, 1},
+  {&__pyx_n_s_bottom, __pyx_k_bottom, sizeof(__pyx_k_bottom), 0, 0, 1, 1},
   {&__pyx_n_s_box, __pyx_k_box, sizeof(__pyx_k_box), 0, 0, 1, 1},
   {&__pyx_n_s_box_text, __pyx_k_box_text, sizeof(__pyx_k_box_text), 0, 0, 1, 1},
   {&__pyx_n_s_buffer_length, __pyx_k_buffer_length, sizeof(__pyx_k_buffer_length), 0, 0, 1, 1},
@@ -150875,6 +151219,7 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_require_pointer, __pyx_k_require_pointer, sizeof(__pyx_k_require_pointer), 0, 0, 1, 1},
   {&__pyx_n_s_reset_mouse_drag_delta, __pyx_k_reset_mouse_drag_delta, sizeof(__pyx_k_reset_mouse_drag_delta), 0, 0, 1, 1},
   {&__pyx_n_s_resolver, __pyx_k_resolver, sizeof(__pyx_k_resolver), 0, 0, 1, 1},
+  {&__pyx_n_s_right, __pyx_k_right, sizeof(__pyx_k_right), 0, 0, 1, 1},
   {&__pyx_n_s_rounding, __pyx_k_rounding, sizeof(__pyx_k_rounding), 0, 0, 1, 1},
   {&__pyx_n_s_row_flags, __pyx_k_row_flags, sizeof(__pyx_k_row_flags), 0, 0, 1, 1},
   {&__pyx_n_s_rows, __pyx_k_rows, sizeof(__pyx_k_rows), 0, 0, 1, 1},
@@ -151944,6 +152289,17 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GOTREF(__pyx_tuple__81);
   __Pyx_GIVEREF(__pyx_tuple__81);
 
+  /* "meltygui_imgui/core.pyx":5099
+ *     def displacement(self):
+ *         """Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero."""
+ *         return _cast_ImVec4_tuple(self._capture.displacement) if self._capture != NULL else Vec4(0, 0, 0, 0)             # <<<<<<<<<<<<<<
+ * 
+ *     @property
+ */
+  __pyx_tuple__82 = PyTuple_Pack(4, __pyx_int_0, __pyx_int_0, __pyx_int_0, __pyx_int_0); if (unlikely(!__pyx_tuple__82)) __PYX_ERR(0, 5099, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__82);
+  __Pyx_GIVEREF(__pyx_tuple__82);
+
   /* "meltygui_imgui/core.pyx":5191
  *             raise RuntimeError('Closed DrawCapture')
  *         if rule is None:
@@ -151951,9 +152307,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  *         cdef int ring = _shape(outline) if callable(outline) else 0
  *         cdef float width = 0.0
  */
-  __pyx_tuple__82 = PyTuple_Pack(1, __pyx_kp_s_rules_takes_a_rule); if (unlikely(!__pyx_tuple__82)) __PYX_ERR(0, 5191, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__82);
-  __Pyx_GIVEREF(__pyx_tuple__82);
+  __pyx_tuple__83 = PyTuple_Pack(1, __pyx_kp_s_rules_takes_a_rule); if (unlikely(!__pyx_tuple__83)) __PYX_ERR(0, 5191, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__83);
+  __Pyx_GIVEREF(__pyx_tuple__83);
 
   /* "meltygui_imgui/core.pyx":5225
  *         cdef bytes key
@@ -151962,47 +152318,47 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  *         key = str(identity if identity is not None else id(self)).encode('utf-8')
  *         self._capture = new RetainedCapture(key)
  */
-  __pyx_tuple__83 = PyTuple_Pack(1, __pyx_kp_s_DrawCapture_requires_the_host_Im); if (unlikely(!__pyx_tuple__83)) __PYX_ERR(0, 5225, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__83);
-  __Pyx_GIVEREF(__pyx_tuple__83);
-
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- */
-  __pyx_tuple__84 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__84)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__84 = PyTuple_Pack(1, __pyx_kp_s_DrawCapture_requires_the_host_Im); if (unlikely(!__pyx_tuple__84)) __PYX_ERR(0, 5225, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__84);
   __Pyx_GIVEREF(__pyx_tuple__84);
 
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__85 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__85)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__85 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__85)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__85);
   __Pyx_GIVEREF(__pyx_tuple__85);
 
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__86 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__86)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__86 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__86)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__86);
   __Pyx_GIVEREF(__pyx_tuple__86);
 
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ */
+  __pyx_tuple__87 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__87)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__87);
+  __Pyx_GIVEREF(__pyx_tuple__87);
+
   /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__87 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__87)) __PYX_ERR(2, 4, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__87);
-  __Pyx_GIVEREF(__pyx_tuple__87);
+  __pyx_tuple__88 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__88)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__88);
+  __Pyx_GIVEREF(__pyx_tuple__88);
 
   /* "(tree fragment)":2
  * def __reduce_cython__(self):
@@ -152010,18 +152366,18 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__88 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__88)) __PYX_ERR(2, 2, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__88);
-  __Pyx_GIVEREF(__pyx_tuple__88);
+  __pyx_tuple__89 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__89)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__89);
+  __Pyx_GIVEREF(__pyx_tuple__89);
 
   /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__89 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__89)) __PYX_ERR(2, 4, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__89);
-  __Pyx_GIVEREF(__pyx_tuple__89);
+  __pyx_tuple__90 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__90)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__90);
+  __Pyx_GIVEREF(__pyx_tuple__90);
 
   /* "meltygui_imgui/core.pyx":5733
  * 
@@ -152030,12 +152386,12 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  *     child_id label, float width = 0, float height = 0, bool border = False,
  *     cimgui.ImGuiWindowFlags flags = 0
  */
-  __pyx_tuple__95 = PyTuple_Pack(1, __pyx_kp_s_No_matching_signature_found); if (unlikely(!__pyx_tuple__95)) __PYX_ERR(0, 5733, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__95);
-  __Pyx_GIVEREF(__pyx_tuple__95);
-  __pyx_tuple__96 = PyTuple_Pack(1, __pyx_kp_s_Function_call_with_ambiguous_arg); if (unlikely(!__pyx_tuple__96)) __PYX_ERR(0, 5733, __pyx_L1_error)
+  __pyx_tuple__96 = PyTuple_Pack(1, __pyx_kp_s_No_matching_signature_found); if (unlikely(!__pyx_tuple__96)) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__96);
   __Pyx_GIVEREF(__pyx_tuple__96);
+  __pyx_tuple__97 = PyTuple_Pack(1, __pyx_kp_s_Function_call_with_ambiguous_arg); if (unlikely(!__pyx_tuple__97)) __PYX_ERR(0, 5733, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__97);
+  __Pyx_GIVEREF(__pyx_tuple__97);
 
   /* "(tree fragment)":2
  * def __reduce_cython__(self):
@@ -152043,113 +152399,113 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__106 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__106)) __PYX_ERR(2, 2, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__106);
-  __Pyx_GIVEREF(__pyx_tuple__106);
-
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- */
-  __pyx_tuple__107 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__107)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__107 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__107)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__107);
   __Pyx_GIVEREF(__pyx_tuple__107);
 
+  /* "(tree fragment)":4
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ */
+  __pyx_tuple__108 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__108)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__108);
+  __Pyx_GIVEREF(__pyx_tuple__108);
+
   /* "(tree fragment)":2
  * def __reduce_cython__(self):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__109 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__109)) __PYX_ERR(2, 2, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__109);
-  __Pyx_GIVEREF(__pyx_tuple__109);
-
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- */
-  __pyx_tuple__110 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__110)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__110 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__110)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__110);
   __Pyx_GIVEREF(__pyx_tuple__110);
 
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__111 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__111)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__111 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__111)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__111);
   __Pyx_GIVEREF(__pyx_tuple__111);
 
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__112 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__112)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__112 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__112)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__112);
   __Pyx_GIVEREF(__pyx_tuple__112);
 
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__113 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__113)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__113 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__113)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__113);
   __Pyx_GIVEREF(__pyx_tuple__113);
 
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__114 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__114)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__114 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__114)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__114);
   __Pyx_GIVEREF(__pyx_tuple__114);
 
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__115 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__115)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__115 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__115)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__115);
   __Pyx_GIVEREF(__pyx_tuple__115);
 
-  /* "(tree fragment)":4
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__116 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__116)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __pyx_tuple__116 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__116)) __PYX_ERR(2, 2, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__116);
   __Pyx_GIVEREF(__pyx_tuple__116);
 
-  /* "(tree fragment)":2
- * def __reduce_cython__(self):
- *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
- * def __setstate_cython__(self, __pyx_state):
+  /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__117 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__117)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __pyx_tuple__117 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__117)) __PYX_ERR(2, 4, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__117);
   __Pyx_GIVEREF(__pyx_tuple__117);
 
+  /* "(tree fragment)":2
+ * def __reduce_cython__(self):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
+ * def __setstate_cython__(self, __pyx_state):
+ *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
+ */
+  __pyx_tuple__118 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__118)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__118);
+  __Pyx_GIVEREF(__pyx_tuple__118);
+
   /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__118 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__118)) __PYX_ERR(2, 4, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__118);
-  __Pyx_GIVEREF(__pyx_tuple__118);
+  __pyx_tuple__119 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__119)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__119);
+  __Pyx_GIVEREF(__pyx_tuple__119);
 
   /* "(tree fragment)":2
  * def __reduce_cython__(self):
@@ -152157,18 +152513,18 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  */
-  __pyx_tuple__119 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__119)) __PYX_ERR(2, 2, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__119);
-  __Pyx_GIVEREF(__pyx_tuple__119);
+  __pyx_tuple__120 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__120)) __PYX_ERR(2, 2, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__120);
+  __Pyx_GIVEREF(__pyx_tuple__120);
 
   /* "(tree fragment)":4
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")
  * def __setstate_cython__(self, __pyx_state):
  *     raise TypeError("no default __reduce__ due to non-trivial __cinit__")             # <<<<<<<<<<<<<<
  */
-  __pyx_tuple__120 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__120)) __PYX_ERR(2, 4, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__120);
-  __Pyx_GIVEREF(__pyx_tuple__120);
+  __pyx_tuple__121 = PyTuple_Pack(1, __pyx_kp_s_no_default___reduce___due_to_non); if (unlikely(!__pyx_tuple__121)) __PYX_ERR(2, 4, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__121);
+  __Pyx_GIVEREF(__pyx_tuple__121);
 
   /* "meltygui_imgui/core.pyx":8384
  *     """
@@ -152177,9 +152533,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  *     return cimgui.ArrowButton(_bytes(label), direction)
  * 
  */
-  __pyx_tuple__122 = PyTuple_Pack(1, __pyx_kp_s_Direction_wasn_t_specified); if (unlikely(!__pyx_tuple__122)) __PYX_ERR(0, 8384, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__122);
-  __Pyx_GIVEREF(__pyx_tuple__122);
+  __pyx_tuple__123 = PyTuple_Pack(1, __pyx_kp_s_Direction_wasn_t_specified); if (unlikely(!__pyx_tuple__123)) __PYX_ERR(0, 8384, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__123);
+  __Pyx_GIVEREF(__pyx_tuple__123);
 
   /* "meltygui_imgui/core.pyx":8472
  *     tuple uv0=(0, 0),
@@ -152188,18 +152544,7 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  *     tuple border_color=(0, 0, 0, 0),
  *     int frame_padding=-1,
  */
-  __pyx_tuple__123 = PyTuple_Pack(4, __pyx_int_1, __pyx_int_1, __pyx_int_1, __pyx_int_1); if (unlikely(!__pyx_tuple__123)) __PYX_ERR(0, 8472, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__123);
-  __Pyx_GIVEREF(__pyx_tuple__123);
-
-  /* "meltygui_imgui/core.pyx":8473
- *     tuple uv1=(1, 1),
- *     tuple tint_color=(1, 1, 1, 1),
- *     tuple border_color=(0, 0, 0, 0),             # <<<<<<<<<<<<<<
- *     int frame_padding=-1,
- * ):
- */
-  __pyx_tuple__124 = PyTuple_Pack(4, __pyx_int_0, __pyx_int_0, __pyx_int_0, __pyx_int_0); if (unlikely(!__pyx_tuple__124)) __PYX_ERR(0, 8473, __pyx_L1_error)
+  __pyx_tuple__124 = PyTuple_Pack(4, __pyx_int_1, __pyx_int_1, __pyx_int_1, __pyx_int_1); if (unlikely(!__pyx_tuple__124)) __PYX_ERR(0, 8472, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__124);
   __Pyx_GIVEREF(__pyx_tuple__124);
 
@@ -155348,14 +155693,14 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   /* "meltygui_imgui/core.pyx":12944
  * 
  * 
- * def child_dummy(width, height):             # <<<<<<<<<<<<<<
- *     """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
- *     is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
+ * def child_dummy(width, height, float right=0, float bottom=0):             # <<<<<<<<<<<<<<
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
  */
-  __pyx_tuple__599 = PyTuple_Pack(2, __pyx_n_s_width, __pyx_n_s_height); if (unlikely(!__pyx_tuple__599)) __PYX_ERR(0, 12944, __pyx_L1_error)
+  __pyx_tuple__599 = PyTuple_Pack(5, __pyx_n_s_width, __pyx_n_s_height, __pyx_n_s_right, __pyx_n_s_bottom, __pyx_n_s_size); if (unlikely(!__pyx_tuple__599)) __PYX_ERR(0, 12944, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__599);
   __Pyx_GIVEREF(__pyx_tuple__599);
-  __pyx_codeobj__600 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__599, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_child_dummy, 12944, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__600)) __PYX_ERR(0, 12944, __pyx_L1_error)
+  __pyx_codeobj__600 = (PyObject*)__Pyx_PyCode_New(4, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__599, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_child_dummy, 12944, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__600)) __PYX_ERR(0, 12944, __pyx_L1_error)
 
   /* "meltygui_imgui/core.pyx":12953
  * 
@@ -163629,17 +163974,17 @@ if (!__Pyx_RefNanny) {
  */
   __pyx_t_9 = __Pyx_PyInt_From_long(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 5734, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  __pyx_k__90 = __pyx_t_9;
+  __pyx_k__91 = __pyx_t_9;
   __Pyx_GIVEREF(__pyx_t_9);
   __pyx_t_9 = 0;
   __pyx_t_9 = __Pyx_PyInt_From_long(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 5734, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  __pyx_k__91 = __pyx_t_9;
+  __pyx_k__92 = __pyx_t_9;
   __Pyx_GIVEREF(__pyx_t_9);
   __pyx_t_9 = 0;
   __pyx_t_9 = __Pyx_PyBool_FromLong(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 5734, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  __pyx_k__92 = __pyx_t_9;
+  __pyx_k__93 = __pyx_t_9;
   __Pyx_GIVEREF(__pyx_t_9);
   __pyx_t_9 = 0;
 
@@ -163803,7 +164148,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 5947, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__97 = __pyx_t_15;
+  __pyx_k__98 = __pyx_t_15;
 
   /* "meltygui_imgui/core.pyx":5946
  *     cimgui.SetWindowFocus(_bytes(label))
@@ -163828,7 +164173,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 5978, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__98 = __pyx_t_15;
+  __pyx_k__99 = __pyx_t_15;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_103set_window_size_named, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 5978, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_set_window_size_named, __pyx_t_8) < 0) __PYX_ERR(0, 5978, __pyx_L1_error)
@@ -163929,7 +164274,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6108, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__99 = __pyx_t_15;
+  __pyx_k__100 = __pyx_t_15;
 
   /* "meltygui_imgui/core.pyx":6107
  * 
@@ -164050,7 +164395,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6260, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__100 = __pyx_t_15;
+  __pyx_k__101 = __pyx_t_15;
 
   /* "meltygui_imgui/core.pyx":6259
  * 
@@ -164075,7 +164420,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6297, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__101 = __pyx_t_15;
+  __pyx_k__102 = __pyx_t_15;
 
   /* "meltygui_imgui/core.pyx":6296
  * 
@@ -164138,7 +164483,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6405, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__102 = __pyx_t_15;
+  __pyx_k__103 = __pyx_t_15;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_145set_window_position, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 6405, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_set_window_position, __pyx_t_8) < 0) __PYX_ERR(0, 6405, __pyx_L1_error)
@@ -164155,7 +164500,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6436, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__103 = __pyx_t_15;
+  __pyx_k__104 = __pyx_t_15;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_147set_window_position_labeled, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 6436, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_set_window_position_labeled, __pyx_t_8) < 0) __PYX_ERR(0, 6436, __pyx_L1_error)
@@ -164172,7 +164517,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6473, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__104 = __pyx_t_15;
+  __pyx_k__105 = __pyx_t_15;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_149set_window_collapsed, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 6473, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_set_window_collapsed, __pyx_t_8) < 0) __PYX_ERR(0, 6473, __pyx_L1_error)
@@ -164189,7 +164534,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_15 = __Pyx_PyInt_As_ImGuiCond(__pyx_t_8); if (unlikely((__pyx_t_15 == ((ImGuiCond)-1)) && PyErr_Occurred())) __PYX_ERR(0, 6499, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__105 = __pyx_t_15;
+  __pyx_k__106 = __pyx_t_15;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_151set_window_collapsed_labeled, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 6499, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_set_window_collapsed_labeled, __pyx_t_8) < 0) __PYX_ERR(0, 6499, __pyx_L1_error)
@@ -164914,7 +165259,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_GOTREF(__pyx_t_8);
   __pyx_t_16 = __Pyx_PyInt_As_ImGuiDir(__pyx_t_8); if (unlikely((__pyx_t_16 == ((ImGuiDir)-1)) && PyErr_Occurred())) __PYX_ERR(0, 8362, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
-  __pyx_k__121 = __pyx_t_16;
+  __pyx_k__122 = __pyx_t_16;
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_271arrow_button, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 8362, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_arrow_button, __pyx_t_8) < 0) __PYX_ERR(0, 8362, __pyx_L1_error)
@@ -166463,9 +166808,9 @@ if (!__Pyx_RefNanny) {
   /* "meltygui_imgui/core.pyx":12944
  * 
  * 
- * def child_dummy(width, height):             # <<<<<<<<<<<<<<
- *     """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
- *     is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
+ * def child_dummy(width, height, float right=0, float bottom=0):             # <<<<<<<<<<<<<<
+ *     """Measure a full child. The trailing pulls reduce only the following advance."""
+ *     cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
  */
   __pyx_t_8 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_551child_dummy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 12944, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_8);
@@ -170377,39 +170722,6 @@ bad:
     return (double)-1;
 }
 
-/* DelItemInt */
-static int __Pyx_DelItem_Generic(PyObject *o, PyObject *j) {
-    int r;
-    if (!j) return -1;
-    r = PyObject_DelItem(o, j);
-    Py_DECREF(j);
-    return r;
-}
-static CYTHON_INLINE int __Pyx_DelItemInt_Fast(PyObject *o, Py_ssize_t i,
-                                               CYTHON_UNUSED int is_list, CYTHON_NCP_UNUSED int wraparound) {
-#if !CYTHON_USE_TYPE_SLOTS
-    if (is_list || PySequence_Check(o)) {
-        return PySequence_DelItem(o, i);
-    }
-#else
-    PySequenceMethods *m = Py_TYPE(o)->tp_as_sequence;
-    if (likely(m && m->sq_ass_item)) {
-        if (wraparound && unlikely(i < 0) && likely(m->sq_length)) {
-            Py_ssize_t l = m->sq_length(o);
-            if (likely(l >= 0)) {
-                i += l;
-            } else {
-                if (!PyErr_ExceptionMatches(PyExc_OverflowError))
-                    return -1;
-                PyErr_Clear();
-            }
-        }
-        return m->sq_ass_item(o, i, (PyObject *)NULL);
-    }
-#endif
-    return __Pyx_DelItem_Generic(o, PyInt_FromSsize_t(i));
-}
-
 /* SwapException */
 #if CYTHON_FAST_THREAD_STATE
 static CYTHON_INLINE void __Pyx__ExceptionSwap(PyThreadState *tstate, PyObject **type, PyObject **value, PyObject **tb) {
@@ -170444,6 +170756,39 @@ static CYTHON_INLINE void __Pyx_ExceptionSwap(PyObject **type, PyObject **value,
     *tb = tmp_tb;
 }
 #endif
+
+/* DelItemInt */
+static int __Pyx_DelItem_Generic(PyObject *o, PyObject *j) {
+    int r;
+    if (!j) return -1;
+    r = PyObject_DelItem(o, j);
+    Py_DECREF(j);
+    return r;
+}
+static CYTHON_INLINE int __Pyx_DelItemInt_Fast(PyObject *o, Py_ssize_t i,
+                                               CYTHON_UNUSED int is_list, CYTHON_NCP_UNUSED int wraparound) {
+#if !CYTHON_USE_TYPE_SLOTS
+    if (is_list || PySequence_Check(o)) {
+        return PySequence_DelItem(o, i);
+    }
+#else
+    PySequenceMethods *m = Py_TYPE(o)->tp_as_sequence;
+    if (likely(m && m->sq_ass_item)) {
+        if (wraparound && unlikely(i < 0) && likely(m->sq_length)) {
+            Py_ssize_t l = m->sq_length(o);
+            if (likely(l >= 0)) {
+                i += l;
+            } else {
+                if (!PyErr_ExceptionMatches(PyExc_OverflowError))
+                    return -1;
+                PyErr_Clear();
+            }
+        }
+        return m->sq_ass_item(o, i, (PyObject *)NULL);
+    }
+#endif
+    return __Pyx_DelItem_Generic(o, PyInt_FromSsize_t(i));
+}
 
 /* Import */
 static PyObject *__Pyx_Import(PyObject *name, PyObject *from_list, int level) {

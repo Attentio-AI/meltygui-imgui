@@ -53,10 +53,17 @@ struct Radii {
     bool operator==(const Radii& o) const { return tl == o.tl && tr == o.tr && br == o.br && bl == o.bl; }
     bool sharp() const { return tl <= 0.0f && tr <= 0.0f && br <= 0.0f && bl <= 0.0f; }
 };
+// A box can clip one axis. A decoration at the same origin, smaller
+// on both axes, cannot own the item or change its input transform.
+inline bool holds_item(ImVec2 lo, ImVec2 hi, ImVec2 start, ImVec2 end) {
+    return start.x >= lo.x - STYLE_EDGE && start.y >= lo.y - STYLE_EDGE &&
+           start.x < hi.x && start.y < hi.y &&
+           (end.x <= hi.x + STYLE_EDGE || end.y <= hi.y + STYLE_EDGE);
+}
 // The margins of a box, in pixels.
 struct Sides {
     float l, t, r, b;
-    Sides pixels() const { return {fmaxf(l, 0), fmaxf(t, 0), fmaxf(r, 0), fmaxf(b, 0)}; }
+    bool negative() const { return l < 0 || t < 0 || r < 0 || b < 0; }
     bool none() const { return l == 0.0f && t == 0.0f && r == 0.0f && b == 0.0f; }
     bool operator==(const Sides& o) const { return l == o.l && t == o.t && r == o.r && b == o.b; }
 };
@@ -74,7 +81,20 @@ struct MarginDepth {
 // The margin around each item that the view which draws lays out in `window`, or none (`sides`
 // null): ImGui::ItemSize and ImGui::SameLine put it between two items. A RetainedCapture sets it
 // for its run (margin_enter) and gives it back as it ends.
-struct ItemMargin { const Sides* sides = nullptr; const void* window = nullptr; };
+struct ItemHit { ImGuiID id; ImVec2 min, max, start, end; };
+struct ItemMargin {
+    const Sides* sides = nullptr;
+    const void* window = nullptr;
+    float right = 0;     // the previous item, even across a style pop
+    bool child = false;
+    ImVec2 pull;         // trailing sides of a child view
+    std::vector<ItemHit>* hits = nullptr;
+    ImGuiID front = 0;
+    const void* outside = nullptr;   // pointer outside this capture's painted clip
+    bool behind(const void* owner, ImGuiID id) const {
+        return front && id && id != front && owner == window;
+    }
+};
 inline ItemMargin& style_margin() { static thread_local ItemMargin value; return value; }
 // The shape being added was written by the view's code, not by an ImGui widget (core.pyx sets it
 // around ImDrawList.add_rect_filled): only such a fill takes a margin.
@@ -82,8 +102,11 @@ inline bool& style_own() { static thread_local bool value = false; return value;
 inline void style_own_set(bool own) { style_own() = own; }
 // The item being laid out is the room of a child view, which the host lays where the child is
 // declared (core.pyx: child_dummy): in a view that scrolls that is not where it is drawn.
-inline bool& style_child() { static thread_local bool value = false; return value; }
-inline void style_child_set(bool child) { style_child() = child; }
+inline void style_child_set(bool child, float right, float bottom) {
+    ItemMargin& margin = style_margin();
+    margin.child = child;
+    margin.pull = ImVec2(right, bottom);
+}
 // A font in force: its family, its size and weight as the code wrote them, and as styled
 // (`faced`: the family it is drawn in), and its place on the stops.
 // `family` -1: no font the host told. `size` 0: nothing is known of what is around.
@@ -97,7 +120,8 @@ struct FontRun;
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
-// code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line). `holds`: an
+// code wrote under a margin; 2: any other; 3: a thin one of the view's (Style::line); 4: a
+// separate draw list, styled in place without a placement pass. `holds`: an
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
@@ -305,6 +329,25 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
 }
 
 struct Style {
+    static constexpr int separate_list = 4;
+    ImDrawList* canvas = nullptr;   // the only list moved by cascade()
+    bool separate = false;
+    // ImGui child windows share IO with this capture, but their vertices
+    // stay where written. Swap once at each crossing of the canvas boundary.
+    struct Pointer {
+        ImVec2 pos, previous, clicks[5];
+        void swap(ImGuiIO& io) {
+            std::swap(pos, io.MousePos);
+            std::swap(previous, io.MousePosPrev);
+            for (int i = 0; i < 5; ++i) std::swap(clicks[i], io.MouseClickedPos[i]);
+        }
+    };
+    Pointer* alternate = nullptr;
+    void select(ImDrawList* list, ImGuiIO& io) {
+        const bool other = canvas && list != canvas;
+        if (separate != other && alternate) alternate->swap(io);
+        separate = other;
+    }
     void* rule = nullptr;           // the rule of colours, borrowed from the capture that owns this Style
     void* round = nullptr;          // the rule of corner radii, or null: corners are drawn as written
     int rule_shape = 0, round_shape = 0;    // the arguments each rule names (STYLE_ARGUMENTS)
@@ -464,14 +507,18 @@ struct Style {
     struct Span {
         float cx = 0, left = 0, right = FLT_MAX;
         void inset(float from, float to, const Sides& edge) {
+            // Expand into spare room, stopping at the enclosing span.
+            const float outer_left = left, outer_right = right;
             right = fminf(to + cx, right);
             left = fminf(from + cx, right);
             const float room = fmaxf(right - left - STYLE_LEAST, 0.0f);
-            const float sides = edge.l + edge.r;
+            const float l = fmaxf(edge.l, fminf(0, outer_left - left));
+            const float r = fmaxf(edge.r, fminf(0, right - outer_right));
+            const float sides = l + r;
             const float scale = sides > room ? room / sides : 1.0f;
-            cx += edge.l * scale;
-            left += edge.l * scale;
-            right -= edge.r * scale;
+            cx += l * scale;
+            left += l * scale;
+            right -= r * scale;
         }
     };
     MarginDepth inner;
@@ -479,14 +526,14 @@ struct Style {
         Sides edge = {};
         if (gap && room(gap->rule, gap->shape, gap->fixed, chain, kind, depth, gap->stops, edge))
             chain = edge;
-        edge = edge.pixels();
+        if (span.right == FLT_MAX) { span.left = -scrolled.x; span.right = whole.x; }
         span.inset(levels[i].min.x, levels[i].max.x, edge);
         return edge;
     }
     // A flow item makes its enclosing fills boxes. Other fills can wait for cascade().
     std::vector<int> ancestors;
     float wrap(int at, float x, float width) {
-        if (!at || !levels[at].kind) return width;
+        if (separate || !at || !levels[at].kind) return width;
         if (gaps.empty()) return fmaxf(1.0f, fminf(width, levels[at].max.x - x));
         ancestors.clear();
         for (int i = at; i && levels[i].kind; i = levels[i].on) ancestors.push_back(i);
@@ -505,7 +552,7 @@ struct Style {
     struct Extent { int level; float bottom; };
     std::vector<Extent> overflow;
     void fit(int at, float bottom) {
-        if (at && bottom > levels[at].max.y) {
+        if (!separate && at && bottom > levels[at].max.y) {
             overflow.push_back({at, bottom});
             cascades = true;
         }
@@ -514,10 +561,16 @@ struct Style {
     // container (RetainedCapture::cascade finds it as the run ends). `scrolled` is how far the
     // view's layout is scrolled (RetainedCapture::rescroll): the room of a child is laid out that
     // much further than the body paints its fills. What the body lays out itself is where it is drawn.
-    std::vector<ImVec2> laid;
+    struct Item { ImVec2 min, max; };
+    std::vector<Item> laid;
     ImVec2 scrolled = ImVec2(0.0f, 0.0f);
-    void item(const ImVec2& p) {
-        if (gap_on) laid.push_back(style_child() ? ImVec2(p.x - scrolled.x, p.y - scrolled.y) : p);
+    void item(ImVec2 p, ImVec2 end) {
+        if (!gap_on || separate) return;
+        if (style_margin().child) {
+            p.x -= scrolled.x; p.y -= scrolled.y;
+            end.x -= scrolled.x; end.y -= scrolled.y;
+        }
+        laid.push_back({p, end});
     }
 
     // The rules of what is drawn from here on, each with its shape.
@@ -548,22 +601,29 @@ struct Style {
     int under(const ImVec2& p) const {
         for (int i = (int)levels.size() - 1; i > 0; --i) {
             const Level& l = levels[i];
+            if (!separate && l.kind == separate_list) continue;
             if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x <= l.max.x + STYLE_EDGE && p.y <= l.max.y + STYLE_EDGE)
                 return i;
         }
         return 0;
     }
-    int under(const ImVec2& a, const ImVec2& c) const {
+    int under(const ImVec2& a, const ImVec2& c, bool widget = false) const {
         for (int i = (int)levels.size() - 1; i > 0; --i) {
             const Level& l = levels[i];
-            if (a.x >= l.min.x - STYLE_EDGE && a.y >= l.min.y - STYLE_EDGE && c.x <= l.max.x + STYLE_EDGE && c.y <= l.max.y + STYLE_EDGE)
-                return i;
+            if (!separate && l.kind == separate_list) continue;
+            if (a.x < l.min.x - STYLE_EDGE || a.y < l.min.y - STYLE_EDGE) continue;
+            if (c.x <= l.max.x + STYLE_EDGE && c.y <= l.max.y + STYLE_EDGE) return i;
+            // A widget can extend past its box. Its opaque hover frame must
+            // stay on the same box as the item, which is placed by its start.
+            if (widget && l.kind == 1 && holds_item(l.min, l.max, a, c)) return i;
         }
         return 0;
     }
     // A new level over the one that holds it: its colour and its corners are the rules'.
-    const Level& add(const ImVec2& a, const ImVec2& c, Tone written, Radii corners) {
-        const int on = under(a, c);
+    const Level& add(const ImVec2& a, const ImVec2& c, Tone written, Radii corners, bool detached = false) {
+        const bool widget = gap_on && !style_own() && !laid.empty() &&
+                            a.x == laid.back().min.x && a.y == laid.back().min.y;
+        const int on = under(a, c, widget);
         const Level below = levels[on];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         offset.a = written.a - below.written.a;
@@ -596,7 +656,9 @@ struct Style {
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
                        (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
                        below.stroke_rule, below.stroke_depth};
-        if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
+        if (detached)
+            level.kind = separate_list;
+        else if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
             level.kind = 0;
         else if (gap_on && style_own()) {
             level.kind = 1;
@@ -628,8 +690,8 @@ struct Style {
         cascades = true;
     }
     // The colour of a fill that is a level; `corners` come in as written and go out as drawn.
-    ImU32 fill(const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
-        const Level& level = add(a, c, unpack_tone(col), corners);
+    ImU32 fill(ImDrawList* list, const ImVec2& a, const ImVec2& c, ImU32 col, Radii& corners) {
+        const Level& level = add(a, c, unpack_tone(col), corners, canvas && list != canvas);
         // Level retains signed values for descendants. Limit only the drawing inputs.
         const Radii& r = level.rounded;
         corners = {fmaxf(r.tl, 0), fmaxf(r.tr, 0), fmaxf(r.br, 0), fmaxf(r.bl, 0)};

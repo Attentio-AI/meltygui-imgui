@@ -1439,7 +1439,7 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         meltygui::Radii corners = WrittenCorners(rounding, flags);
         if (level)
         {
-            col = style->fill(p_min, p_max, col, corners);
+            col = style->fill(this, p_min, p_max, col, corners);
             if (style->look)
                 looked = style->looked(this, p_min, p_max, col, corners);
         }
@@ -1447,7 +1447,7 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
         {
             col = style->mark(p_min, col);
             corners = style->turned(p_min, p_max, corners);
-            style->line(p_min, p_max);
+            if (style->canvas == this) style->line(p_min, p_max);
         }
         style->busy = true;
         if (style->round)

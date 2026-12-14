@@ -2996,6 +2996,8 @@ static void SetCurrentWindow(ImGuiWindow* window)
 {
     ImGuiContext& g = *GImGui;
     g.CurrentWindow = window;
+    if (meltygui::Style* style = meltygui::style_top())
+        style->select(window ? window->DrawList : NULL, g.IO);
     g.CurrentTable = window && window->DC.CurrentTableIdx != -1 ? g.Tables.GetByIndex(window->DC.CurrentTableIdx) : NULL;
     if (window)
         g.FontSize = g.DrawListSharedData.FontSize = window->CalcFontSize();
@@ -3190,7 +3192,7 @@ bool ImGui::ItemHoverable(const ImRect& bb, ImGuiID id)
         return false;
     if (g.ActiveId != 0 && g.ActiveId != id && !g.ActiveIdAllowOverlap)
         return false;
-    if (!IsMouseHoveringRect(bb.Min, bb.Max))
+    if (!IsMouseHoveringRect(bb.Min, bb.Max) || (id != g.ActiveId && meltygui::style_margin().behind(window, id)))
         return false;
     if (g.NavDisableMouseHover)
         return false;
@@ -4592,7 +4594,7 @@ bool ImGui::IsMouseHoveringRect(const ImVec2& r_min, const ImVec2& r_max, bool c
 
     // Expand for touch input
     const ImRect rect_for_touch(rect_clipped.Min - g.Style.TouchExtraPadding, rect_clipped.Max + g.Style.TouchExtraPadding);
-    if (!rect_for_touch.Contains(g.IO.MousePos))
+    if (!rect_for_touch.Contains(g.IO.MousePos) || meltygui::style_margin().outside == g.CurrentWindow)
         return false;
     return true;
 }
@@ -7320,11 +7322,24 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     window->DC.CursorPosPrevLine.y = window->DC.CursorPos.y;
     window->DC.CursorPos.x = window->Pos.x + window->DC.Indent.x + window->DC.ColumnsOffset.x;    // Next line
     // MeltyGUI: under a margin (relative_style.h) the next line is this item's bottom margin and the next one's top margin further.
-    const meltygui::ItemMargin& margin = meltygui::style_margin();
-    const float spacing_y = g.Style.ItemSpacing.y + (margin.sides && margin.window == window ? margin.sides->t + margin.sides->b : 0.0f);
-    window->DC.CursorPos.y = window->DC.CursorPos.y + line_height + spacing_y;        // Next line
+    meltygui::ItemMargin& margin = meltygui::style_margin();
+    float spacing_y = g.Style.ItemSpacing.y;
+    const float bottom = window->DC.CursorPos.y + line_height;
+    if (margin.window == window)
+    {
+        margin.right = margin.sides->r;
+        spacing_y += margin.sides->t + margin.sides->b;
+        if (spacing_y < 0.0f) spacing_y = ImMax(spacing_y, -line_height);
+    }
+    window->DC.CursorPos.y = bottom + spacing_y;
     window->DC.CursorMaxPos.x = ImMax(window->DC.CursorMaxPos.x, window->DC.CursorPosPrevLine.x);
-    window->DC.CursorMaxPos.y = ImMax(window->DC.CursorMaxPos.y, window->DC.CursorPos.y - spacing_y);
+    window->DC.CursorMaxPos.y = ImMax(window->DC.CursorMaxPos.y, bottom);
+    // Measure the entire child, then pull only the next item closer.
+    if (margin.child)
+    {
+        window->DC.CursorPosPrevLine.x -= ImMin(margin.pull.x, size.x);
+        window->DC.CursorPos.y -= ImMin(margin.pull.y, ImMax(0.0f, line_height + spacing_y));
+    }
     //if (g.IO.KeyAlt) window->DrawList->AddCircle(window->DC.CursorMaxPos, 3.0f, IM_COL32(255,0,0,255), 4); // [DEBUG]
 
     window->DC.PrevLineSize.y = line_height;
@@ -7350,8 +7365,16 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
     ImGuiContext& g = *GImGui;
     ImGuiWindow* window = g.CurrentWindow;
     // MeltyGUI: a fill that holds an item is a container of the margin (relative_style.h: Style::item).
-    if (meltygui::Style* style = meltygui::style_top())
-        style->item(bb.Min);
+    meltygui::Style* style = meltygui::style_top();
+    if (style && !g.WithinEndChild && style->canvas == window->DrawList)
+        style->item(bb.Min, bb.Max);
+    const meltygui::ItemMargin& margin = meltygui::style_margin();
+    if (id && margin.hits && !g.WithinEndChild && margin.window == window && !(window->DC.ItemFlags & ImGuiItemFlags_Disabled))
+    {
+        ImRect hit = bb;
+        hit.ClipWith(window->ClipRect);
+        margin.hits->push_back({id, hit.Min, hit.Max, bb.Min, bb.Max});
+    }
 
     if (id != 0)
     {
@@ -7398,7 +7421,7 @@ bool ImGui::ItemAdd(const ImRect& bb, ImGuiID id, const ImRect* nav_bb_arg)
     //if (g.IO.KeyAlt) window->DrawList->AddRect(bb.Min, bb.Max, IM_COL32(255,255,0,120)); // [DEBUG]
 
     // We need to calculate this now to take account of the current clipping rectangle (as items like Selectable may change them)
-    if (IsMouseHoveringRect(bb.Min, bb.Max))
+    if (IsMouseHoveringRect(bb.Min, bb.Max) && (id == g.ActiveId || !margin.behind(window, id)))
         window->DC.LastItemStatusFlags |= ImGuiItemStatusFlags_HoveredRect;
     return true;
 }
@@ -7425,7 +7448,12 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
     {
         // MeltyGUI: under a margin the next item is the last one's right margin and its own left margin further.
         const meltygui::ItemMargin& margin = meltygui::style_margin();
-        if (spacing_w < 0.0f) spacing_w = g.Style.ItemSpacing.x + (margin.sides && margin.window == window ? margin.sides->l + margin.sides->r : 0.0f);
+        if (spacing_w < 0.0f)
+        {
+            spacing_w = g.Style.ItemSpacing.x;
+            if (margin.window == window)
+                spacing_w = ImMax(spacing_w + margin.sides->l + margin.right, -window->DC.CursorPosPrevLine.x);
+        }
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;
     }

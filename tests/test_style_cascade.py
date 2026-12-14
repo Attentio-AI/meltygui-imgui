@@ -230,6 +230,73 @@ def test_the_frames_imgui_draws_are_no_containers(frame):
     assert not capture.cascaded and capture.grown == 0
 
 
+@pytest.mark.parametrize('other_box', [False, True])
+def test_later_decoration_cannot_own_a_larger_child(frame, other_box):
+    capture = frame('decoration')
+    capture.remargin((-22, -4, 13, 6))
+    capture.begin_view(800, 300, 0, 0, b'root')
+    draw = imgui.get_window_draw_list()
+    first = draw.vtx_buffer_size
+    draw.push_clip_rect(0, 0, 610, 166, True)
+    draw.add_image(7, (0, 0), (610, 166))
+    draw.pop_clip_rect()
+    imgui.set_cursor_screen_pos((0, 0))
+    imgui.child_dummy(610, 166)
+    draw.add_rect_filled(0, 0, 20, 20, (1., 0., 0.))
+    if other_box:
+        # Keep placement active so remap has to choose a fill independently.
+        draw.add_rect_filled(640, 40, 760, 90, GREY)
+        imgui.set_cursor_screen_pos((650, 45))
+        imgui.child_dummy(40, 20)
+    capture.end_view(True)
+    assert box(capture, first, first + 4) == (0, 0, 610, 166)
+    assert (0, 0, 610, 166) in [tuple(cmd.clip_rect) for cmd in draw.commands]
+    assert capture.remap(0, 0, 610, 166) == (0, 0, 610, 166)
+    assert box(capture, first + 4, first + 8) == (0, 0, 20, 20)
+    assert capture.cascaded == other_box
+    if other_box:
+        assert capture.remap(650, 45, 40, 20) == (628, 41, 40, 20)
+
+
+def test_child_list_keeps_style_without_claiming_parent_items(frame):
+    capture = frame('separate')
+    capture.restyle(lambda: (0.6, 0.6, 0.6, 1.0))
+    capture.remargin((-22, -4, 13, 6))
+    capture.begin_view(240, 180, 0, 0, b'panel')
+    imgui.set_cursor_screen_pos((0, 0))
+    imgui.begin_child('guest', 200, 120, False)
+    draw = imgui.get_window_draw_list()
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(20, 20, 160, 80, GREY)
+    imgui.end_child()
+    imgui.set_cursor_screen_pos((27, 40))
+    imgui.dummy(80, 20)
+    capture.end_view(True)
+    child = capture.draw_lists[-1]
+    vertex = child.vtx_buffer_data + first * 20
+    assert tuple((ctypes.c_float * 2).from_address(vertex)) == (20, 20)
+    assert ctypes.c_uint32.from_address(vertex + 16).value & 0xffffff == 0x999999
+    assert not capture.cascaded
+    assert capture.remap(27, 40, 80, 20) == (27, 40, 80, 20)
+
+
+def test_child_items_and_text_do_not_move_parent_fill(frame):
+    capture = frame('separate text')
+    capture.remargin((-22, -4, 13, 6))
+    capture.begin_view(240, 180, 0, 0, b'panel')
+    imgui.get_window_draw_list().add_rect_filled(20, 20, 160, 80, GREY)
+    imgui.set_cursor_screen_pos((0, 0))
+    imgui.begin_child('guest', 200, 120, False)
+    imgui.set_cursor_screen_pos((27, 40))
+    imgui.child_dummy(80, 20)
+    imgui.set_cursor_screen_pos((27, 75))
+    imgui.text('another row')
+    imgui.end_child()
+    capture.end_view(True)
+    assert not capture.cascaded
+    assert capture.displacement == (0, 0, 0, 0)
+
+
 def test_a_fill_drawn_over_an_item_holds_it(frame):
     capture = frame('after')
     capture.remargin(FOUR)
@@ -810,6 +877,107 @@ def cards(*spans):
         draw.add_rect_filled(20, 90, 30, 96, 0x40FFFFFF)
         return marks
     return body
+
+
+def test_negative_block_wraps_text_in_the_expanded_box(frame):
+    capture = frame('pushed')
+    text = 'AA BB CC DD EE FF GG HH'
+    expected = imgui.calc_text_size(text, wrap_width=84)
+    for _ in range(3):
+        capture.begin_view(180, 8192, 0, 0, b'wrap')
+        capture.margins((-7, 0, -7, 0))
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(15, 10, 85, 60, GREY)
+        imgui.set_cursor_screen_pos((15, 10))
+        imgui.text_wrapped(text)
+        actual = imgui.get_item_rect_size()
+        capture.margins(None)
+        capture.end_view(True)
+        assert actual == expected
+        assert capture.remap(15, 10, 84, 10) == (8, 10, 84, 10)
+
+
+def test_negative_stack_wraps_last_row_without_clipping_it(frame):
+    capture = frame('shorter')
+    capture.remargin(lambda kind: (0, -4, 0, -4) if kind == 'box' else None)
+    for _ in range(3):
+        capture.begin_view(200, 8192, 0, 0, b'view')
+        draw = imgui.get_window_draw_list()
+        for y in (10, 30, 50):
+            draw.add_rect_filled(10, y, 70, y + 20, GREY)
+            imgui.set_cursor_screen_pos((10, y))
+            imgui.dummy(60, 20)
+        assert capture.end_view(True)[:2] == (70, 50)
+        assert capture.grown == -24
+
+
+def test_negative_pushed_box_reveals_inline_child_in_fixed_view(frame):
+    capture = frame('inline')
+    rule = lambda kind: (-6, -8, 0, 0) if kind == 'box' else None
+    capture.begin_view(200, 100, 0, 0, b'view')
+    capture.margins(rule)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(10, 80, 190, 140, GREY)
+    first = draw.vtx_buffer_size
+    draw.push_clip_rect(20, 102, 84, 122, True)
+    draw.add_image(7, (20, 102), (84, 122))
+    draw.pop_clip_rect()
+    imgui.set_cursor_screen_pos((20, 102))
+    imgui.child_dummy(64, 20)
+    capture.margins(None)
+    capture.end_view(True)
+    assert box(capture, first, first + 4) == (14, 94, 78, 114)
+    assert tuple(draw.commands[-1].clip_rect) == (14, 94, 78, 100)
+    assert capture.remap(20, 102, 64, 20) == (14, 94, 64, 20)
+    assert capture.unmap(16, 99) == (22, 107)
+
+
+def test_negative_box_pulls_offscreen_text_and_clip_into_view(frame):
+    capture = frame('revealed')
+    capture.remargin(lambda kind: (0, -12, 0, -8) if kind == 'box' else None)
+    capture.begin_view(160, 100, 0, 0, b'view')
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(10, 16, 130, 60, GREY)
+    imgui.set_cursor_screen_pos((14, 18))
+    imgui.dummy(10, 10)
+    start = draw.vtx_buffer_size
+    draw.push_clip_rect(10, 102, 100, 120, True)
+    imgui.set_cursor_screen_pos((14, 102))
+    imgui.text('pulled up')
+    draw.pop_clip_rect()
+    capture.end_view(True)
+    assert capture.remap(14, 102, 30, 13) == (14, 82, 30, 13)
+    assert draw.vtx_buffer_size > start
+    assert tuple(draw.commands[-1].clip_rect) == (10, 82, 100, 100)
+    assert 82 <= box(capture, start, draw.vtx_buffer_size)[1] < 96
+
+
+def test_negative_stack_moves_clips_and_hits_once(frame):
+    capture = frame('stack')
+    capture.remargin(lambda kind: (-3, -4, -2, -4) if kind == 'box' else None)
+    for _ in range(3):
+        first, second, mark = run(capture, cards((10, 20, 96, 50), (10, 50, 96, 80)))
+        assert box(capture, first, first + 4) == (7, 16, 98, 46)
+        assert box(capture, second, second + 4) == (7, 38, 98, 68)
+        assert box(capture, mark, mark + 4) == (20, 74, 30, 80)
+        assert capture.grown == -16
+        assert capture.displacement == (-3, -16, 0, 0)
+        assert capture.remap(14, 54, 100, 4) == (11, 42, 87, 4)
+        assert capture.unmap(11, 42) == (14, 54)
+        assert capture.unmap(100, 76) == (100, 92)
+    capture.remargin(None)
+    run(capture, boxes)
+    assert capture.displacement == (0, 0, 0, 0)
+
+
+def test_negative_boxes_share_a_row_and_stop_at_edges(frame):
+    capture = frame('edges')
+    capture.remargin((-4,) * 4)
+    left, right, mark = run(capture, cards((0, 0, 96, 40), (104, 0, WIDE, 40)))
+    assert box(capture, left, left + 4) == (0, 0, 100, 40)
+    assert box(capture, right, right + 4) == (100, 0, WIDE, 40)
+    assert capture.grown == -4
+    assert box(capture, mark, mark + 4) == (20, 86, 30, 92)
 
 
 def test_boxes_beside_each_other_push_what_is_under_them_once(frame):

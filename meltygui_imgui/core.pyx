@@ -123,11 +123,11 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         bool retone() except +
         int row_count()
         const LookRow* row_at(int at)
-        bool moved
-        bool cascaded
+        bool moved, cascaded
         float grown
+        cimgui.ImVec4 displacement, outset
         RetainedCapture* above
-        void remap(float* x, float* y, float* wide)
+        void remap(float* x, float* y, float* wide, float height)
         bool unmap(cimgui.ImVec2& p)
 
 cdef extern from "relative_style.h" namespace "meltygui":
@@ -139,7 +139,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
     void style_forget()
     void style_forget_rule(void* rule)
     void style_own_set(bool own)
-    void style_child_set(bool child)
+    void style_child_set(bool child, float right, float bottom)
     bool style_recheck(void* rule, int shape, int frame)
 
 # A colour packed into the vertex colour (pack_color.h).
@@ -5057,24 +5057,14 @@ cdef class DrawCapture:
             self._capture.remargin(rule, shape, left, top, right, bottom, margin is not None, scrolls, stops)
 
     def remargin(self, margin=None, bint scrolls=False):
-        """The margin of the runs from now on (begin_view): None, four sides ``(left, top, right,
-        bottom)`` in pixels, or a rule for all four sides together, with ``parent`` the margin of the view
-        this one runs in. A margin is around the view and around each item its body lays out: a
-        view that wraps measures that much larger, one called in the flow of a margin keeps what
-        the flow gave it.
-
-        A fill the view's code writes takes the margin too when it holds an item (a widget, a view
-        called on it): it is a container, inset from the fill it sits on, with ``parent`` that
-        fill's margin, and what is drawn on it moves with it (``cascaded``). That needs room: in a
-        view of a fixed height the containers stay as written when they would reach past it,
-        unless the view ``scrolls``."""
+        """Signed (left, top, right, bottom) pixels, a rule receiving the parent's
+        four sides, or None. Negative sides tighten flow and can overlap items.
+        Boxes move their contents and subsequent rows. Scrollable views may
+        place boxes beyond the viewport."""
         self._sides(margin, False, scrolls)
 
     def rescroll(self, float x, float y):
-        """Where the view's layout is scrolled to, from the next run on. A view that scrolls has
-        its children laid out in that layout (``child_dummy``) and paints its own fills where they
-        are drawn, so a child is on the fill painted ``(x, y)`` before its room: which fills are
-        containers (``remargin``)."""
+        """Child layout offset from the drawn boxes, starting with the next run."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
         self._capture.rescroll(x, y)
@@ -5095,22 +5085,32 @@ cdef class DrawCapture:
 
     @property
     def cascaded(self):
-        """Whether the last finished run drew containers: fills the view's code wrote under a
-        margin that hold an item. They are inset and what is drawn on them is moved, so a layout
-        position is drawn elsewhere (``remap``, ``unmap``)."""
+        """Whether the last run moved contents (see remap and unmap)."""
         return self._capture != NULL and self._capture.cascaded
 
     @property
     def grown(self):
-        """How many pixels taller the margins of its containers made what the last run drew."""
+        """Signed change in vertical flow from the last run's containers."""
         return self._capture.grown if self._capture != NULL else 0.0
 
+    @property
+    def displacement(self):
+        """Bounds on remap offsets (min_dx, min_dy, max_dx, max_dy), including zero."""
+        return _cast_ImVec4_tuple(self._capture.displacement) if self._capture != NULL else Vec4(0, 0, 0, 0)
+
+    @property
+    def outset(self):
+        """Positive left, top, right, bottom pulls beyond the caller's flow, or None."""
+        if self._capture == NULL:
+            return None
+        cdef cimgui.ImVec4 pull = self._capture.outset
+        if pull.x or pull.y or pull.z or pull.w:
+            return _cast_ImVec4_tuple(pull)
+
     def remap(self, float x, float y, float width, float height):
-        """Where a rectangle of the view's layout is drawn, ``(x, y, width, height)``: moved with
-        the fill it begins on, and no wider than that container. For a view the host places by
-        position."""
+        """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
         if self._capture != NULL:
-            self._capture.remap(&x, &y, &width)
+            self._capture.remap(&x, &y, &width, height)
         return x, y, width, height
 
     def unmap(self, float x, float y):
@@ -12941,13 +12941,13 @@ def dummy(width, height):
     cimgui.Dummy(_cast_args_ImVec2(width, height))
 
 
-def child_dummy(width, height):
-    """The room of a child view in its parent's layout: a ``dummy`` the host lays where the child
-    is declared. In a view that scrolls that is where it scrolls, not where it is drawn: under a
-    margin the fill the child is on is found that far before it (``DrawCapture.rescroll``)."""
-    style_child_set(True)
-    cimgui.Dummy(_cast_args_ImVec2(width, height))
-    style_child_set(False)
+def child_dummy(width, height, float right=0, float bottom=0):
+    """Measure a full child. The trailing pulls reduce only the following advance."""
+    cdef cimgui.ImVec2 size = _cast_args_ImVec2(width, height)
+    style_child_set(True, right, bottom)
+    try:
+        cimgui.Dummy(size)
+    finally: style_child_set(False, 0, 0)
 
 
 def indent(float width=0.0):
