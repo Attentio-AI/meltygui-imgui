@@ -72,9 +72,19 @@ cdef extern from "relative_style.h" namespace "meltygui":
         bool under
         float reach
         vector[LookValue] values
+    ctypedef void (*TextureRule)(void*, int, const float*, const float*, float*)
+    cdef cppclass TextureBinding:
+        int count
+        int ids[7]
+        bool reset
+        bool written
+        float values[7]
+        void* rule
+        TextureRule ask
     cdef cppclass Look:
         unsigned int id
         vector[LookPart] parts
+        TextureBinding texture
     cdef cppclass LookRow:
         pass
     int look_row_bytes()
@@ -4365,7 +4375,7 @@ cdef class StyleValue:
     `abs(delta)` is each value's; `clip(low, high)` bounds each. It is false when every value is 0.
     A rule answers one, a plain tuple of as many, or a number for all of them.
     The operators are the methods here (`_style_each` does the work): one more is one line."""
-    cdef double values[4]
+    cdef double values[7]
     cdef int count
     cdef bint colour
 
@@ -4381,8 +4391,8 @@ cdef class StyleValue:
 
     def __cinit__(self, values=()):
         values = tuple(values)
-        if len(values) > 4:
-            raise TypeError(f'a style value holds at most 4 numbers: got {len(values)}')
+        if len(values) > 7:
+            raise TypeError(f'a style value holds at most 7 numbers: got {len(values)}')
         self.count = len(values)
         for at in range(self.count):
             self.values[at] = values[at]
@@ -4432,8 +4442,8 @@ cdef class StyleValue:
     def clip(self, low=None, high=None):
         """Each value no lower than `low` and no higher than `high`: a number, one per value, or None."""
         cdef StyleValue out = _style_value(NULL, self.count, self.colour)
-        cdef double least[4]
-        cdef double most[4]
+        cdef double least[7]
+        cdef double most[7]
         cdef int lower = _channels(self, low)
         cdef int upper = _channels(self, high)
         cdef bint floor = low is not None and _style_read(low, lower, least)
@@ -4501,8 +4511,8 @@ cdef object _style_each(a, b, int op):
     cdef StyleValue value = b if isinstance(b, StyleValue) and (<StyleValue>b).colour else a if isinstance(a, StyleValue) else b
     cdef int count = _channels(value, b if value is a else a)
     cdef int at
-    cdef double x[4]
-    cdef double y[4]
+    cdef double x[7]
+    cdef double y[7]
     cdef StyleValue out
     if not _style_read(a, value.count if value is a else count, x) or not _style_read(b, value.count if value is b else count, y):
         return NotImplemented
@@ -4606,6 +4616,24 @@ STYLE_FACE = True
 STYLE_STROKE = True
 # A level is drawn by effects of the host's (DrawCapture.relook, looks, retone, rows).
 STYLE_EFFECT = True
+STYLE_TEXTURE = True
+
+
+cdef void _texture_answer(void* rule, int count, const float* parent, const float* delta, float* out) with gil:
+    global _style_error
+    cdef double values[7]
+    cdef int i
+    try:
+        result = (<object>rule)(_style_value(parent, count), _style_value(delta, count))
+        if not _style_read(result, count, values):
+            raise TypeError(f'texture needs {count} coordinates')
+        for i in range(count):
+            if not -FLT_MAX <= values[i] <= FLT_MAX:
+                raise ValueError('texture needs finite coordinates')
+        for i in range(count):
+            out[i] = values[i]
+    except BaseException as error:
+        _style_error = error
 
 
 cdef int _look_told(look, Look* told) except -1:
@@ -4618,6 +4646,19 @@ cdef int _look_told(look, Look* told) except -1:
     cdef int at, held
     told.id = look[0]
     told.parts.clear()
+    if len(look) == 3:
+        ids, entering, texture_rule, reset = look[2]
+        if not 1 <= len(ids) <= 7 or any(i not in range(7) for i in ids):
+            raise ValueError('unknown texture generator')
+        told.texture.count = len(ids)
+        told.texture.reset = reset
+        told.texture.written = entering is not None
+        told.texture.rule = <void*>texture_rule if texture_rule is not None else NULL
+        told.texture.ask = _texture_answer
+        for at in range(len(ids)):
+            told.texture.ids[at] = ids[at]
+            if entering is not None:
+                told.texture.values[at] = entering[at]
     for program, under, reach, values in look[1]:
         part.program = program
         part.under = under
@@ -4947,12 +4988,13 @@ cdef class DrawCapture:
         outside it, and no run draws for that. Returns ``rows()`` when a value moved (the host hands
         them to its raster), else None. Not while the view draws."""
         global _style_error
-        if self._capture == NULL or not self._capture.retone():
+        if self._capture == NULL:
             return None
+        moved = self._capture.retone()
         if _style_error is not None:
             error, _style_error = _style_error, None
             raise error
-        return self.rows()
+        return self.rows() if moved else None
 
     def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None, face=None, level=None, place=None):
         """The font of the runs from now on (begin_view). ``font`` is its size in authored points,

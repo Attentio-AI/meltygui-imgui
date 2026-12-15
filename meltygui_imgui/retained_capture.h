@@ -543,6 +543,7 @@ struct RetainedCapture {
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
+            && l.texture == child.ground.texture
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
                 && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth))) return 0;
         child.ground = l;

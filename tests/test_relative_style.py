@@ -901,6 +901,16 @@ def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it
     ring(child, 10, 10)                                     # its next run, alone, measures from it
     assert asked == [(3.0, 0.0), (5.0, -2.0)]
 
+@pytest.mark.parametrize('n', (1, 5, 7))
+def test_texture_arithmetic(n):
+    zero = imgui.StyleValue((0.0,) * n)
+    step = (0.0,) * (n - 1) + (0.4,)
+    a = zero + step
+    assert tuple(a + a + step - step) == pytest.approx(tuple(2 * a))
+    assert tuple(step - a) == tuple(zero)
+    assert a[-1] == 0.4 and len(a.clip(0, 1)) == n
+
+
 def test_style_values_do_arithmetic_value_by_value():
     value, other = imgui.StyleValue((0.1, 0.2, 0.4)), imgui.StyleValue((0.1, 0.0, -0.1))
     near = lambda got, *wanted: type(got) is imgui.StyleValue and got == pytest.approx(wanted)

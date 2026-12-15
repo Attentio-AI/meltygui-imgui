@@ -125,10 +125,39 @@ struct FontRun;
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
+// A7 indexes the seven fixture generators by identity, independently of local palette order.
+struct Texture {
+    float entering[7], resolved[7];
+    bool operator==(const Texture& other) const { return memcmp(this, &other, sizeof(Texture)) == 0; }
+};
+typedef void (*TextureRule)(void*, int, const float*, const float*, float*);
+struct TextureBinding {
+    int count = 0, ids[7] = {};
+    bool reset = false, written = false;
+    float values[7] = {};
+    void* rule = nullptr;
+    TextureRule ask = nullptr;
+
+    void resolve(const Texture& below, Texture& here, float* weights) const {
+        float parent[7], delta[7];
+        here = {};
+        for (int i = 0; i < count; ++i) {
+            int id = ids[i];
+            float before = reset ? 0 : below.entering[id];
+            here.entering[id] = written ? values[i] : before;
+            parent[i] = reset ? 0 : below.resolved[id];
+            delta[i] = here.entering[id] - before;
+            weights[i] = parent[i] + delta[i];
+        }
+        if (rule) ask(rule, count, parent, delta, weights);
+        for (int i = 0; i < count; ++i) here.resolved[ids[i]] = weights[i];
+    }
+};
 struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; void* rounding; int depth, radius_depth;
     // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
     void* stroke_rule;
     int stroke_depth;
+    Texture texture;
 };
 
 // --- Effects ---------------------------------------------------------------------------------------
@@ -157,7 +186,7 @@ struct LookValue { int count; float fixed[4], written[4]; void* rule; int shape;
 struct LookPart { unsigned program; bool under; float reach; std::vector<LookValue> values; };
 // The effects of a style, as the host told them: the parts under the shape, then the one inside it
 // (at most one). `id` is the host's number for them: two tellings of one are the same effects.
-struct Look { unsigned id = 0; std::vector<LookPart> parts; };
+struct Look { unsigned id = 0; std::vector<LookPart> parts; TextureBinding texture; };
 inline ImTextureID look_tag(const LookRow* row) { return (ImTextureID)((uintptr_t)row | 1); }
 
 // The arguments a rule can name: X(name, value). `parent` and `delta` are per value (a channel, a
@@ -376,10 +405,21 @@ struct Style {
     std::vector<RowOf> row_of;
     // The values of one row. A rule is asked with the value around it: through the kept answers as a
     // shape is drawn (`kept`), else itself, now (retone). True when a value is another one.
-    bool look_values(const LookPart& by, const LookRow* parent, LookRow& row, bool kept) {
+    bool look_values(const LookPart& by, const LookRow* parent, LookRow& row, bool kept,
+                     const TextureBinding& texture, int level) {
         int at = 0;
         bool changed = false;
+        // The first uniforms inside the shape carry a single logical texture vector.
+        if (!by.under && texture.count) {
+            Level& here = levels[level];
+            float weights[7];
+            texture.resolve(levels[here.on].texture, here.texture, weights);
+            for (int i = 0; i < texture.count; ++i) {
+                if (row.values[i] != weights[i]) { row.values[i] = weights[i]; changed = true; }
+            }
+        }
         for (const LookValue& value : by.values) {
+            if (!by.under && at < texture.count) { at += value.count; continue; }
             float got[4] = {value.fixed[0], value.fixed[1], value.fixed[2], value.fixed[3]};
             if (value.rule) {
                 const float* around = parent && at + value.count <= LOOK_VALUES ? parent->values + at : value.written;
@@ -418,7 +458,7 @@ struct Style {
             row.rect[0] = a.x; row.rect[1] = a.y; row.rect[2] = c.x; row.rect[3] = c.y;
             row.radii[0] = corners.tl; row.radii[1] = corners.tr; row.radii[2] = corners.br; row.radii[3] = corners.bl;
             row.reach = by.reach;
-            look_values(by, around >= 0 ? &rows[around + part] : nullptr, row, true);
+            look_values(by, around >= 0 ? &rows[around + part] : nullptr, row, true, look->texture, at);
             rows.push_back(row);
             row_of.push_back(RowOf{look, part, at, around >= 0 ? around + part : -1});
         }
@@ -453,9 +493,9 @@ struct Style {
         for (size_t i = 0; i < rows.size(); ++i) {
             const RowOf& of = row_of[i];
             const LookPart& by = of.look->parts[of.part];
-            bool ruled = false;
+            bool ruled = of.look->texture.count && !by.under;
             for (const LookValue& value : by.values) ruled = ruled || value.rule;
-            if (ruled && look_values(by, of.parent >= 0 ? &rows[of.parent] : nullptr, rows[i], false)) {
+            if (ruled && look_values(by, of.parent >= 0 ? &rows[of.parent] : nullptr, rows[i], false, of.look->texture, of.level)) {
                 moved = true;
                 for (const LookValue& value : by.values) if (value.rule) style_forget_rule(value.rule);
             }
@@ -785,6 +825,11 @@ struct Style {
         for (const Level& l : levels) {
             ImU32 words[bytes / sizeof(ImU32)];
             memcpy(words, &l, sizeof words);
+            if (l.look || &l == &levels.front()) {
+                ImU32 coords[sizeof(Texture) / sizeof(ImU32)];
+                memcpy(coords, &l.texture, sizeof coords);
+                for (ImU32 coord : coords) h = (h ^ coord) * 1099511628211ull;
+            }
             for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
         }
         for (const FontLevel& font : type) {
