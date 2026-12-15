@@ -205,6 +205,63 @@ def test_replay_joint_product_clamp_and_division():
     assert tape.at(height=0).records[0].values[2] is None
 
 
+@pytest.mark.parametrize("value", [0, 30, -2.5])
+def test_seed_truth_preserves_the_draw_and_tracks_the_decision(value):
+    with Recorder() as tape:
+        height = tape.seed("height", value)
+        assert bool(height) == bool(value)
+        ui.dummy(20, height or 40)
+    assert tape.records[0].values[3] - tape.records[0].values[1] == (value or 40)
+    assert tape.at(height=0 if value else 12).records[0].values[-1] is None
+
+
+def test_measured_label_uses_the_original_integer():
+    with Recorder() as tape:
+        amount = tape.seed("amount", 25)
+        assert str(amount) == "25"
+        assert f"{amount + 2:03d}" == "027"
+        assert str(tape.seed("fraction", 25.0)) == "25.0"
+        ui.dummy(40, amount)
+    assert tape.at(amount=26).records[0].values[-1] is None
+
+
+def test_strict_prediction_distinguishes_a_fixed_value_from_a_lost_one():
+    with Recorder() as tape:
+        h = tape.seed("height", 30)
+        lost = tape.unknown(18)
+        if h > 10:
+            end = h + 2
+    assert tape.at(height=11)._known_value(end) == 13
+    assert tape.at(height=9)._known_value(end) is None
+    assert tape.at()._known_value(lost) is None
+    assert tape.at()._value(lost) == 18
+
+
+def test_horizontal_scrollbar_boundary_invalidates_available_height():
+    with Recorder() as tape:
+        with ui.begin_child("wide", 200, 80, False, ui.WINDOW_HORIZONTAL_SCROLLING_BAR):
+            ui.get_content_region_available()
+            ui.dummy(tape.seed("width", 199), 30)
+    assert tape.at(width=201).records[0].values[1] is None
+    assert tape.at(width=200).records[0].values[1] == 80
+
+
+def test_scrollbar_boundary_invalidates_an_earlier_available_width():
+    with Recorder() as tape:
+        with ui.begin_child("exact", 200, 80):
+            ui.get_content_region_available()
+            ui.dummy(20, tape.seed("height", 80))
+    assert tape.forward(height=1)[0].values[0] is None
+    assert tape.at(height=81).records[0].values[0] is None
+    assert tape.at(height=60).records[0].values[0] == 200
+    with Recorder() as fixed:
+        with ui.begin_child("fixed", 200, 80, False, ui.WINDOW_NO_SCROLLBAR):
+            ui.get_content_region_available()
+            ui.dummy(20, fixed.seed("height", 80))
+    assert fixed.forward(height=1)[0].values[0] == 0
+    assert fixed.at(height=81).records[0].values[0] == 200
+
+
 def test_replay_guarded_python_branch_and_loss():
     with Recorder() as tape:
         h = tape.seed("h", 10)

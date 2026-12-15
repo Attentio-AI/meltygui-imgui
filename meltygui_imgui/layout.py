@@ -32,10 +32,14 @@ class _Point:
         """
         return self._recorder._tape.boundaries(edges, self._changes, self._recorder._direction(weights))
 
-    def _value(self, scalar):
+    def _value(self, scalar, *, strict=False):
         if scalar.tape is not self._recorder._tape:
             raise ValueError("Measurement belongs to another submission")
-        return scalar.tape.predicted(scalar.node, scalar.value, self._changes)
+        return scalar.tape.predicted(scalar.node, scalar.value, self._changes, strict)
+
+    def _known_value(self, scalar):
+        """Verification needs to distinguish a stationary edge from a lost measurement."""
+        return self._value(scalar, strict=True)
 
     def forward(self, **weights):
         return self._recorder._tape.results(Record, self._recorder._direction(weights), self._changes)
@@ -72,8 +76,8 @@ class Recorder:
         self._seeds[name] = node
         self._base[name] = value.value if isinstance(value, _Scalar) else float(value)
         if isinstance(value, _Scalar):
-            return value + _Scalar(self._tape, 0., node)
-        return _Scalar(self._tape, self._base[name], node)
+            return value + _Scalar(self._tape, 0, node)
+        return _Scalar(self._tape, value if type(value) is int else self._base[name], node)
 
     def maximum(self, a, b):
         """Keep both operands even when the smaller one has no influence yet."""
@@ -213,7 +217,8 @@ class _Scalar:
         return self.value == self._compare(other)
 
     def __bool__(self):
-        return bool(self._compare(0))
+        self._compare(0)
+        return bool(self.value)
 
     def __float__(self):
         self.tape.lost(self.node, "float conversion or unsupported binding")

@@ -31,6 +31,7 @@ struct Sample {
 struct State {
     Pair origin, size, cursor, previous, maximum, start, end, extent;
     int indent = 0, line = 0, previous_line = 0;
+    int first_room = -1;
 };
 struct Tape;
 inline Tape*& active() {
@@ -224,6 +225,8 @@ struct Tape {
             case ItemSize: p = s.extent; break;
             case Measure: p.x = p.y = lost(wrap); break;
         }
+        if ((op == Available || op == Region) && s.first_room < 0)
+            s.first_room = int(samples.size());
         record(names[op], value, p);
         return p;
     }
@@ -330,8 +333,30 @@ struct Tape {
         if (w->BeginCount != 1 || w->Pos.x != parent->DC.CursorPos.x || w->Pos.y != parent->DC.CursorPos.y)
             gap();
     }
+    // A scrollbar depends on the completed child, but on the next frame
+    // it changes available space even at the first read inside the child.
+    void scrollbar(ImGuiWindow* w, const State& s, int axis, int far, int origin, int span) {
+        if (w->ContentSizeExplicit[axis]) return;
+        int content = linear(far, origin, 1, -1);
+        if (content == span) return;
+        float used = w->DC.CursorMaxPos[axis] - w->DC.CursorStartPos[axis];
+        if (content > 1) content = add_node({Node::Snap, content, 0, used, 0});
+        float need = std::trunc(used) + 2 * w->WindowPadding[axis];
+        float room = w->InnerRect.GetSize()[axis];
+        int limit = maximum(need, room, content, span);
+        int check = add_node({Node::Check, limit, span, ImMax(need, room), room});
+        for (size_t i = s.first_room; i < samples.size(); ++i)
+            samples[i].guard = linear(samples[i].guard, check);
+    }
     void finish_child(ImGuiWindow* w) {
-        supplied = windows[w].size;
+        const State& s = windows[w];
+        if (s.first_room >= 0 && !(w->Flags & ImGuiWindowFlags_NoScrollbar)) {
+            if (!(w->Flags & ImGuiWindowFlags_AlwaysVerticalScrollbar))
+                scrollbar(w, s, 1, s.maximum.y, s.origin.y, s.size.y);
+            if (w->Flags & ImGuiWindowFlags_HorizontalScrollbar && !(w->Flags & ImGuiWindowFlags_AlwaysHorizontalScrollbar))
+                scrollbar(w, s, 0, s.maximum.x, s.origin.x, s.size.x);
+        }
+        supplied = s.size;
         pending = "child";
     }
     void group(ImGuiWindow* w) {
@@ -345,7 +370,9 @@ struct Tape {
         if (groups.empty()) { gap(); return; }
         State& s = windows[w];
         Pair far = s.maximum;
+        int room = s.first_room;
         s = groups.back();
+        s.first_room = room;
         groups.pop_back();
         ImVec2 a = data.BackupCursorMaxPos, b = w->DC.CursorMaxPos;
         s.maximum.x = maximum(a.x, b.x, s.maximum.x, far.x);

@@ -14409,7 +14409,7 @@ def _show_hierarchy(DrawCapture capture not None, bint on):
 # One opt-in tape on the submitting thread. Keep the owner alive while native
 # ImGui can reach it. Python numbers belong to exactly one submission.
 from cpython.ref cimport Py_INCREF, Py_DECREF
-from libc.math cimport isnan
+from libc.math cimport isfinite, isnan
 
 cdef extern from "layout.h" namespace "meltygui::layout":
     cdef enum Input:
@@ -14547,11 +14547,13 @@ cdef class _LayoutTape:
                 self.tape.input(node, amount, True)
         self.tape.forward(order)
 
-    def predicted(self, int node, double value, changes):
+    def predicted(self, int node, double value, changes, bint strict=False):
         """A returned measurement after placement, without another drawing call."""
         cdef double delta
         self.evaluate(changes, None, NULL)
         delta = self.tape.shift.at(node)
+        if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):
+            return None
         return value if isnan(delta) else value + delta
 
     def results(self, record, direction=None, changes=()):
