@@ -14288,6 +14288,13 @@ def _push_grid_font(key):
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     cimgui.ImVec2 box_text(const char* text, int fills) except +
+    cimgui.ImVec2 fit_text(const char*, float, int, float, float, float*) except +
+
+
+def _fit_text(str text, float wrap, int fills, float x, float y):
+    cdef float metrics[4]
+    cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+    return _cast_ImVec2_tuple(size), metrics[0], metrics[1], metrics[2], metrics[3]
 
 
 def _box_text(str text='', int fills=1):

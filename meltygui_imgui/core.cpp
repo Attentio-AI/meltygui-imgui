@@ -1320,7 +1320,7 @@ struct __pyx_opt_args_14meltygui_imgui_4core_pop_style_color {
   unsigned int count;
 };
 
-/* "meltygui_imgui/core.pyx":14705
+/* "meltygui_imgui/core.pyx":14712
  * 
  * 
  * cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):             # <<<<<<<<<<<<<<
@@ -1906,7 +1906,7 @@ struct __pyx_obj_14meltygui_imgui_4core__BeginEndGroup {
 };
 
 
-/* "meltygui_imgui/core.pyx":14318
+/* "meltygui_imgui/core.pyx":14325
  * 
  * 
  * cdef class _VisualTree:             # <<<<<<<<<<<<<<
@@ -1919,7 +1919,7 @@ struct __pyx_obj_14meltygui_imgui_4core__VisualTree {
 };
 
 
-/* "meltygui_imgui/core.pyx":14485
+/* "meltygui_imgui/core.pyx":14492
  * 
  * 
  * cdef class _LayoutTape:             # <<<<<<<<<<<<<<
@@ -2014,7 +2014,7 @@ struct __pyx_obj_14meltygui_imgui_4core___pyx_scope_struct_4__py_scoped {
 };
 
 
-/* "meltygui_imgui/core.pyx":14351
+/* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
@@ -2027,7 +2027,7 @@ struct __pyx_obj_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins {
 };
 
 
-/* "meltygui_imgui/core.pyx":14361
+/* "meltygui_imgui/core.pyx":14368
  *         leaves.push_back(leaf)
  *     margins = layout_margins(capture._capture, leaves)
  *     return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)             # <<<<<<<<<<<<<<
@@ -2421,7 +2421,7 @@ struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture {
 static struct __pyx_vtabstruct_14meltygui_imgui_4core_DrawCapture *__pyx_vtabptr_14meltygui_imgui_4core_DrawCapture;
 
 
-/* "meltygui_imgui/core.pyx":14485
+/* "meltygui_imgui/core.pyx":14492
  * 
  * 
  * cdef class _LayoutTape:             # <<<<<<<<<<<<<<
@@ -4297,6 +4297,7 @@ static const char __pyx_k_uv_b[] = "uv_b";
 static const char __pyx_k_view[] = "view";
 static const char __pyx_k_warn[] = "warn";
 static const char __pyx_k_wide[] = "wide";
+static const char __pyx_k_wrap[] = "wrap";
 static const char __pyx_k_ASCII[] = "ASCII";
 static const char __pyx_k_KEY_A[] = "KEY_A";
 static const char __pyx_k_KEY_C[] = "KEY_C";
@@ -4473,6 +4474,7 @@ static const char __pyx_k_local_x[] = "local_x";
 static const char __pyx_k_local_y[] = "local_y";
 static const char __pyx_k_margins[] = "margins";
 static const char __pyx_k_memview[] = "memview";
+static const char __pyx_k_metrics[] = "metrics";
 static const char __pyx_k_octaves[] = "octaves";
 static const char __pyx_k_outline[] = "outline";
 static const char __pyx_k_overlay[] = "overlay";
@@ -4519,6 +4521,7 @@ static const char __pyx_k_end_menu[] = "end_menu";
 static const char __pyx_k_exc_type[] = "exc_type";
 static const char __pyx_k_expanded[] = "expanded";
 static const char __pyx_k_filename[] = "filename";
+static const char __pyx_k_fit_text[] = "_fit_text";
 static const char __pyx_k_fmt_data[] = "fmt_data";
 static const char __pyx_k_fraction[] = "fraction";
 static const char __pyx_k_fsencode[] = "fsencode";
@@ -6405,6 +6408,7 @@ static PyObject *__pyx_n_s_family;
 static PyObject *__pyx_n_s_filename;
 static PyObject *__pyx_n_s_fills;
 static PyObject *__pyx_n_s_fillvalue;
+static PyObject *__pyx_n_s_fit_text;
 static PyObject *__pyx_n_s_flags;
 static PyObject *__pyx_n_s_flags_value;
 static PyObject *__pyx_kp_u_floats_at_most;
@@ -6654,6 +6658,7 @@ static PyObject *__pyx_n_s_memoryview;
 static PyObject *__pyx_n_s_memview;
 static PyObject *__pyx_n_s_menu_item;
 static PyObject *__pyx_n_s_merge_mode;
+static PyObject *__pyx_n_s_metrics;
 static PyObject *__pyx_n_s_min_row_height;
 static PyObject *__pyx_n_s_min_value;
 static PyObject *__pyx_n_s_mode;
@@ -7054,6 +7059,7 @@ static PyObject *__pyx_n_s_weight;
 static PyObject *__pyx_n_s_weights;
 static PyObject *__pyx_n_s_wide;
 static PyObject *__pyx_n_s_width;
+static PyObject *__pyx_n_s_wrap;
 static PyObject *__pyx_n_s_wrap_pos_x;
 static PyObject *__pyx_n_s_wrap_width;
 static PyObject *__pyx_n_s_written;
@@ -7581,10 +7587,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndChild_7visible___get
 static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndChild_12__reduce_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__BeginEndChild *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_14_BeginEndChild_14__setstate_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__BeginEndChild *__pyx_v_self, CYTHON_UNUSED PyObject *__pyx_v___pyx_state); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_signatures, PyObject *__pyx_v_args, PyObject *__pyx_v_kwargs, CYTHON_UNUSED PyObject *__pyx_v_defaults); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_711__defaults__(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_697begin_child(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_713__defaults__(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_699begin_child(CYTHON_UNUSED PyObject *__pyx_self, ImGuiID __pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_699begin_child(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_715__defaults__(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_701begin_child(CYTHON_UNUSED PyObject *__pyx_self, ImGuiID __pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_82end_child(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_84get_content_region_max(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_86get_content_region_available(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
@@ -8003,18 +8009,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_671_py_vertex_buffer_vertex_siz
 static PyObject *__pyx_pf_14meltygui_imgui_4core_673_py_index_buffer_index_size(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_675_grid_font(CYTHON_UNUSED PyObject *__pyx_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_677_push_grid_font(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_key); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_679_box_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, int __pyx_v_fills); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_679_fit_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, float __pyx_v_wrap, int __pyx_v_fills, float __pyx_v_x, float __pyx_v_y); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_681_box_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, int __pyx_v_fills); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree___reduce_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree_2__setstate_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_self, CYTHON_UNUSED PyObject *__pyx_v___pyx_state); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_records, struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_previous); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_683_visual_groups(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_records, struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_previous); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_15_layout_margins_genexpr(PyObject *__pyx_self); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, PyObject *__pyx_v_records); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_enter); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, float __pyx_v_bottom); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis, PyObject *__pyx_v_records); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_on); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_margins(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, PyObject *__pyx_v_records); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_space(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_row(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_enter); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_panel(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, float __pyx_v_bottom); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_take(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_695_layout_commit(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis, PyObject *__pyx_v_records); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_697_show_hierarchy(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_on); /* proto */
 static int __pyx_pf_14meltygui_imgui_4core_11_LayoutTape___cinit__(struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self, PyObject *__pyx_v_scalar); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_2start(struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self); /* proto */
@@ -8032,8 +8039,8 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_6losses___get__(struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_28__reduce_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self); /* proto */
 static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_30__setstate_cython__(CYTHON_UNUSED struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *__pyx_v_self, CYTHON_UNUSED PyObject *__pyx_v___pyx_state); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_703__pyx_unpickle__BeginEndTooltip(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state); /* proto */
-static PyObject *__pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndGroup(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndTooltip(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state); /* proto */
+static PyObject *__pyx_pf_14meltygui_imgui_4core_707__pyx_unpickle__BeginEndGroup(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state); /* proto */
 static int __pyx_array___pyx_pf_15View_dot_MemoryView_5array___cinit__(struct __pyx_array_obj *__pyx_v_self, PyObject *__pyx_v_shape, Py_ssize_t __pyx_v_itemsize, PyObject *__pyx_v_format, PyObject *__pyx_v_mode, int __pyx_v_allocate_buffer); /* proto */
 static int __pyx_array___pyx_pf_15View_dot_MemoryView_5array_2__getbuffer__(struct __pyx_array_obj *__pyx_v_self, Py_buffer *__pyx_v_info, int __pyx_v_flags); /* proto */
 static void __pyx_array___pyx_pf_15View_dot_MemoryView_5array_4__dealloc__(struct __pyx_array_obj *__pyx_v_self); /* proto */
@@ -8536,11 +8543,12 @@ static PyObject *__pyx_tuple__714;
 static PyObject *__pyx_tuple__716;
 static PyObject *__pyx_tuple__718;
 static PyObject *__pyx_tuple__720;
-static PyObject *__pyx_tuple__721;
 static PyObject *__pyx_tuple__722;
 static PyObject *__pyx_tuple__723;
 static PyObject *__pyx_tuple__724;
 static PyObject *__pyx_tuple__725;
+static PyObject *__pyx_tuple__726;
+static PyObject *__pyx_tuple__727;
 static PyObject *__pyx_codeobj__146;
 static PyObject *__pyx_codeobj__147;
 static PyObject *__pyx_codeobj__148;
@@ -8869,7 +8877,8 @@ static PyObject *__pyx_codeobj__713;
 static PyObject *__pyx_codeobj__715;
 static PyObject *__pyx_codeobj__717;
 static PyObject *__pyx_codeobj__719;
-static PyObject *__pyx_codeobj__726;
+static PyObject *__pyx_codeobj__721;
+static PyObject *__pyx_codeobj__728;
 /* Late includes */
 PyObject *ImGuiError = 0;
 
@@ -71173,26 +71182,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
   }
   __pyx_L6:;
   while (1) {
-    __pyx_t_3 = PyInt_Check(__pyx_v_arg); 
-    __pyx_t_4 = (__pyx_t_3 != 0);
-    if (!__pyx_t_4) {
-    } else {
-      __pyx_t_2 = __pyx_t_4;
-      goto __pyx_L12_bool_binop_done;
-    }
-    __pyx_t_4 = PyLong_Check(__pyx_v_arg); 
-    __pyx_t_3 = (__pyx_t_4 != 0);
-    __pyx_t_2 = __pyx_t_3;
-    __pyx_L12_bool_binop_done:;
+    __pyx_t_2 = PyString_Check(__pyx_v_arg); 
     __pyx_t_3 = (__pyx_t_2 != 0);
     if (__pyx_t_3) {
-      if (unlikely(__Pyx_SetItemInt(__pyx_v_dest_sig, 0, __pyx_n_s_ImGuiID, long, 1, __Pyx_PyInt_From_long, 1, 0, 1) < 0)) __PYX_ERR(0, 5733, __pyx_L1_error)
+      if (unlikely(__Pyx_SetItemInt(__pyx_v_dest_sig, 0, __pyx_n_s_str, long, 1, __Pyx_PyInt_From_long, 1, 0, 1) < 0)) __PYX_ERR(0, 5733, __pyx_L1_error)
       goto __pyx_L10_break;
     }
-    __pyx_t_3 = PyString_Check(__pyx_v_arg); 
+    __pyx_t_2 = PyInt_Check(__pyx_v_arg); 
+    __pyx_t_4 = (__pyx_t_2 != 0);
+    if (!__pyx_t_4) {
+    } else {
+      __pyx_t_3 = __pyx_t_4;
+      goto __pyx_L13_bool_binop_done;
+    }
+    __pyx_t_4 = PyLong_Check(__pyx_v_arg); 
+    __pyx_t_2 = (__pyx_t_4 != 0);
+    __pyx_t_3 = __pyx_t_2;
+    __pyx_L13_bool_binop_done:;
     __pyx_t_2 = (__pyx_t_3 != 0);
     if (__pyx_t_2) {
-      if (unlikely(__Pyx_SetItemInt(__pyx_v_dest_sig, 0, __pyx_n_s_str, long, 1, __Pyx_PyInt_From_long, 1, 0, 1) < 0)) __PYX_ERR(0, 5733, __pyx_L1_error)
+      if (unlikely(__Pyx_SetItemInt(__pyx_v_dest_sig, 0, __pyx_n_s_ImGuiID, long, 1, __Pyx_PyInt_From_long, 1, 0, 1) < 0)) __PYX_ERR(0, 5733, __pyx_L1_error)
       goto __pyx_L10_break;
     }
     if (unlikely(__Pyx_SetItemInt(__pyx_v_dest_sig, 0, Py_None, long, 1, __Pyx_PyInt_From_long, 1, 0, 1) < 0)) __PYX_ERR(0, 5733, __pyx_L1_error)
@@ -71350,7 +71359,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_80begin_child(CYTHON_UNUSED PyO
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_711__defaults__(CYTHON_UNUSED PyObject *__pyx_self) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_713__defaults__(CYTHON_UNUSED PyObject *__pyx_self) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   PyObject *__pyx_t_1 = NULL;
@@ -71405,9 +71414,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_711__defaults__(CYTHON_UNUSED P
 }
 
 /* Python wrapper */
-static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_698begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static PyMethodDef __pyx_fuse_0__pyx_mdef_14meltygui_imgui_4core_698begin_child = {"__pyx_fuse_0begin_child", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_698begin_child, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_80begin_child};
-static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_698begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_700begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static PyMethodDef __pyx_fuse_0__pyx_mdef_14meltygui_imgui_4core_700begin_child = {"__pyx_fuse_0begin_child", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_700begin_child, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_80begin_child};
+static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_700begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_label = 0;
   PyObject *__pyx_v_width = 0;
   PyObject *__pyx_v_height = 0;
@@ -71513,7 +71522,7 @@ static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_698begin_child(PyOb
   return NULL;
   __pyx_L4_argument_unpacking_done:;
   if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_label), (&PyString_Type), 1, "label", 1))) __PYX_ERR(0, 5734, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_697begin_child(__pyx_self, __pyx_v_label, __pyx_v_width, __pyx_v_height, __pyx_v_border, __pyx_v_flags);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_699begin_child(__pyx_self, __pyx_v_label, __pyx_v_width, __pyx_v_height, __pyx_v_border, __pyx_v_flags);
 
   /* function exit code */
   goto __pyx_L0;
@@ -71524,7 +71533,7 @@ static PyObject *__pyx_fuse_0__pyx_pw_14meltygui_imgui_4core_698begin_child(PyOb
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_697begin_child(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_699begin_child(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   PyObject *__pyx_t_1 = NULL;
@@ -71618,7 +71627,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_697begin_child(CYTHON_UNUSED Py
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_713__defaults__(CYTHON_UNUSED PyObject *__pyx_self) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_715__defaults__(CYTHON_UNUSED PyObject *__pyx_self) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   PyObject *__pyx_t_1 = NULL;
@@ -71673,9 +71682,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_713__defaults__(CYTHON_UNUSED P
 }
 
 /* Python wrapper */
-static PyObject *__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_700begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static PyMethodDef __pyx_fuse_1__pyx_mdef_14meltygui_imgui_4core_700begin_child = {"__pyx_fuse_1begin_child", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_700begin_child, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_80begin_child};
-static PyObject *__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_700begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_702begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static PyMethodDef __pyx_fuse_1__pyx_mdef_14meltygui_imgui_4core_702begin_child = {"__pyx_fuse_1begin_child", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_702begin_child, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_80begin_child};
+static PyObject *__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_702begin_child(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   ImGuiID __pyx_v_label;
   PyObject *__pyx_v_width = 0;
   PyObject *__pyx_v_height = 0;
@@ -71780,14 +71789,14 @@ static PyObject *__pyx_fuse_1__pyx_pw_14meltygui_imgui_4core_700begin_child(PyOb
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_699begin_child(__pyx_self, __pyx_v_label, __pyx_v_width, __pyx_v_height, __pyx_v_border, __pyx_v_flags);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_701begin_child(__pyx_self, __pyx_v_label, __pyx_v_width, __pyx_v_height, __pyx_v_border, __pyx_v_flags);
 
   /* function exit code */
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_699begin_child(CYTHON_UNUSED PyObject *__pyx_self, ImGuiID __pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_701begin_child(CYTHON_UNUSED PyObject *__pyx_self, ImGuiID __pyx_v_label, PyObject *__pyx_v_width, PyObject *__pyx_v_height, bool __pyx_v_border, ImGuiWindowFlags __pyx_v_flags) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   PyObject *__pyx_t_1 = NULL;
@@ -127984,7 +127993,223 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_677_push_grid_font(CYTHON_UNUSE
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14293
+/* "meltygui_imgui/core.pyx":14294
+ * 
+ * 
+ * def _fit_text(str text, float wrap, int fills, float x, float y):             # <<<<<<<<<<<<<<
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+ */
+
+/* Python wrapper */
+static PyObject *__pyx_pw_14meltygui_imgui_4core_680_fit_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_679_fit_text[] = "_fit_text(str text, float wrap, int fills, float x, float y)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_680_fit_text = {"_fit_text", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_680_fit_text, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_679_fit_text};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_680_fit_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+  PyObject *__pyx_v_text = 0;
+  float __pyx_v_wrap;
+  int __pyx_v_fills;
+  float __pyx_v_x;
+  float __pyx_v_y;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  PyObject *__pyx_r = 0;
+  __Pyx_RefNannyDeclarations
+  __Pyx_RefNannySetupContext("_fit_text (wrapper)", 0);
+  {
+    static PyObject **__pyx_pyargnames[] = {&__pyx_n_s_text,&__pyx_n_s_wrap,&__pyx_n_s_fills,&__pyx_n_s_x,&__pyx_n_s_y,0};
+    PyObject* values[5] = {0,0,0,0,0};
+    if (unlikely(__pyx_kwds)) {
+      Py_ssize_t kw_args;
+      const Py_ssize_t pos_args = PyTuple_GET_SIZE(__pyx_args);
+      switch (pos_args) {
+        case  5: values[4] = PyTuple_GET_ITEM(__pyx_args, 4);
+        CYTHON_FALLTHROUGH;
+        case  4: values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
+        CYTHON_FALLTHROUGH;
+        case  3: values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
+        CYTHON_FALLTHROUGH;
+        case  2: values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
+        CYTHON_FALLTHROUGH;
+        case  1: values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
+        CYTHON_FALLTHROUGH;
+        case  0: break;
+        default: goto __pyx_L5_argtuple_error;
+      }
+      kw_args = PyDict_Size(__pyx_kwds);
+      switch (pos_args) {
+        case  0:
+        if (likely((values[0] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_text)) != 0)) kw_args--;
+        else goto __pyx_L5_argtuple_error;
+        CYTHON_FALLTHROUGH;
+        case  1:
+        if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_wrap)) != 0)) kw_args--;
+        else {
+          __Pyx_RaiseArgtupleInvalid("_fit_text", 1, 5, 5, 1); __PYX_ERR(0, 14294, __pyx_L3_error)
+        }
+        CYTHON_FALLTHROUGH;
+        case  2:
+        if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_fills)) != 0)) kw_args--;
+        else {
+          __Pyx_RaiseArgtupleInvalid("_fit_text", 1, 5, 5, 2); __PYX_ERR(0, 14294, __pyx_L3_error)
+        }
+        CYTHON_FALLTHROUGH;
+        case  3:
+        if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_x)) != 0)) kw_args--;
+        else {
+          __Pyx_RaiseArgtupleInvalid("_fit_text", 1, 5, 5, 3); __PYX_ERR(0, 14294, __pyx_L3_error)
+        }
+        CYTHON_FALLTHROUGH;
+        case  4:
+        if (likely((values[4] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
+        else {
+          __Pyx_RaiseArgtupleInvalid("_fit_text", 1, 5, 5, 4); __PYX_ERR(0, 14294, __pyx_L3_error)
+        }
+      }
+      if (unlikely(kw_args > 0)) {
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_fit_text") < 0)) __PYX_ERR(0, 14294, __pyx_L3_error)
+      }
+    } else if (PyTuple_GET_SIZE(__pyx_args) != 5) {
+      goto __pyx_L5_argtuple_error;
+    } else {
+      values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
+      values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
+      values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
+      values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
+      values[4] = PyTuple_GET_ITEM(__pyx_args, 4);
+    }
+    __pyx_v_text = ((PyObject*)values[0]);
+    __pyx_v_wrap = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_wrap == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14294, __pyx_L3_error)
+    __pyx_v_fills = __Pyx_PyInt_As_int(values[2]); if (unlikely((__pyx_v_fills == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14294, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsFloat(values[3]); if (unlikely((__pyx_v_x == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14294, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsFloat(values[4]); if (unlikely((__pyx_v_y == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14294, __pyx_L3_error)
+  }
+  goto __pyx_L4_argument_unpacking_done;
+  __pyx_L5_argtuple_error:;
+  __Pyx_RaiseArgtupleInvalid("_fit_text", 1, 5, 5, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14294, __pyx_L3_error)
+  __pyx_L3_error:;
+  __Pyx_AddTraceback("meltygui_imgui.core._fit_text", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __Pyx_RefNannyFinishContext();
+  return NULL;
+  __pyx_L4_argument_unpacking_done:;
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_text), (&PyString_Type), 1, "text", 1))) __PYX_ERR(0, 14294, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_679_fit_text(__pyx_self, __pyx_v_text, __pyx_v_wrap, __pyx_v_fills, __pyx_v_x, __pyx_v_y);
+
+  /* function exit code */
+  goto __pyx_L0;
+  __pyx_L1_error:;
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+static PyObject *__pyx_pf_14meltygui_imgui_4core_679_fit_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, float __pyx_v_wrap, int __pyx_v_fills, float __pyx_v_x, float __pyx_v_y) {
+  float __pyx_v_metrics[4];
+  ImVec2 __pyx_v_size;
+  PyObject *__pyx_r = NULL;
+  __Pyx_RefNannyDeclarations
+  PyObject *__pyx_t_1 = NULL;
+  char const *__pyx_t_2;
+  ImVec2 __pyx_t_3;
+  PyObject *__pyx_t_4 = NULL;
+  PyObject *__pyx_t_5 = NULL;
+  PyObject *__pyx_t_6 = NULL;
+  PyObject *__pyx_t_7 = NULL;
+  PyObject *__pyx_t_8 = NULL;
+  int __pyx_lineno = 0;
+  const char *__pyx_filename = NULL;
+  int __pyx_clineno = 0;
+  __Pyx_RefNannySetupContext("_fit_text", 0);
+
+  /* "meltygui_imgui/core.pyx":14296
+ * def _fit_text(str text, float wrap, int fills, float x, float y):
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)             # <<<<<<<<<<<<<<
+ *     return _cast_ImVec2_tuple(size), metrics[0], metrics[1], metrics[2], metrics[3]
+ * 
+ */
+  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__bytes(__pyx_v_text); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14296, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_1);
+  if (unlikely(__pyx_t_1 == Py_None)) {
+    PyErr_SetString(PyExc_TypeError, "expected bytes, NoneType found");
+    __PYX_ERR(0, 14296, __pyx_L1_error)
+  }
+  __pyx_t_2 = __Pyx_PyBytes_AsString(__pyx_t_1); if (unlikely((!__pyx_t_2) && PyErr_Occurred())) __PYX_ERR(0, 14296, __pyx_L1_error)
+  try {
+    __pyx_t_3 = meltygui::fit_text(__pyx_t_2, __pyx_v_wrap, __pyx_v_fills, __pyx_v_x, __pyx_v_y, __pyx_v_metrics);
+  } catch(...) {
+    __Pyx_CppExn2PyErr();
+    __PYX_ERR(0, 14296, __pyx_L1_error)
+  }
+  __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+  __pyx_v_size = __pyx_t_3;
+
+  /* "meltygui_imgui/core.pyx":14297
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+ *     return _cast_ImVec2_tuple(size), metrics[0], metrics[1], metrics[2], metrics[3]             # <<<<<<<<<<<<<<
+ * 
+ * 
+ */
+  __Pyx_XDECREF(__pyx_r);
+  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_ImVec2_tuple(__pyx_v_size); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_1);
+  __pyx_t_4 = PyFloat_FromDouble((__pyx_v_metrics[0])); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_4);
+  __pyx_t_5 = PyFloat_FromDouble((__pyx_v_metrics[1])); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_5);
+  __pyx_t_6 = PyFloat_FromDouble((__pyx_v_metrics[2])); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_6);
+  __pyx_t_7 = PyFloat_FromDouble((__pyx_v_metrics[3])); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_7);
+  __pyx_t_8 = PyTuple_New(5); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14297, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_8);
+  __Pyx_GIVEREF(__pyx_t_1);
+  PyTuple_SET_ITEM(__pyx_t_8, 0, __pyx_t_1);
+  __Pyx_GIVEREF(__pyx_t_4);
+  PyTuple_SET_ITEM(__pyx_t_8, 1, __pyx_t_4);
+  __Pyx_GIVEREF(__pyx_t_5);
+  PyTuple_SET_ITEM(__pyx_t_8, 2, __pyx_t_5);
+  __Pyx_GIVEREF(__pyx_t_6);
+  PyTuple_SET_ITEM(__pyx_t_8, 3, __pyx_t_6);
+  __Pyx_GIVEREF(__pyx_t_7);
+  PyTuple_SET_ITEM(__pyx_t_8, 4, __pyx_t_7);
+  __pyx_t_1 = 0;
+  __pyx_t_4 = 0;
+  __pyx_t_5 = 0;
+  __pyx_t_6 = 0;
+  __pyx_t_7 = 0;
+  __pyx_r = __pyx_t_8;
+  __pyx_t_8 = 0;
+  goto __pyx_L0;
+
+  /* "meltygui_imgui/core.pyx":14294
+ * 
+ * 
+ * def _fit_text(str text, float wrap, int fills, float x, float y):             # <<<<<<<<<<<<<<
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+ */
+
+  /* function exit code */
+  __pyx_L1_error:;
+  __Pyx_XDECREF(__pyx_t_1);
+  __Pyx_XDECREF(__pyx_t_4);
+  __Pyx_XDECREF(__pyx_t_5);
+  __Pyx_XDECREF(__pyx_t_6);
+  __Pyx_XDECREF(__pyx_t_7);
+  __Pyx_XDECREF(__pyx_t_8);
+  __Pyx_AddTraceback("meltygui_imgui.core._fit_text", __pyx_clineno, __pyx_lineno, __pyx_filename);
+  __pyx_r = NULL;
+  __pyx_L0:;
+  __Pyx_XGIVEREF(__pyx_r);
+  __Pyx_RefNannyFinishContext();
+  return __pyx_r;
+}
+
+/* "meltygui_imgui/core.pyx":14300
  * 
  * 
  * def _box_text(str text='', int fills=1):             # <<<<<<<<<<<<<<
@@ -127993,10 +128218,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_677_push_grid_font(CYTHON_UNUSE
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_680_box_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_679_box_text[] = "_box_text(str text='', int fills=1)\nMeasure a label over the given number of nested fills, before their layout.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_680_box_text = {"_box_text", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_680_box_text, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_679_box_text};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_680_box_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_682_box_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_681_box_text[] = "_box_text(str text='', int fills=1)\nMeasure a label over the given number of nested fills, before their layout.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_682_box_text = {"_box_text", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_682_box_text, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_681_box_text};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_682_box_text(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_text = 0;
   int __pyx_v_fills;
   int __pyx_lineno = 0;
@@ -128035,7 +128260,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_680_box_text(PyObject *__pyx_se
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_box_text") < 0)) __PYX_ERR(0, 14293, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_box_text") < 0)) __PYX_ERR(0, 14300, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -128049,21 +128274,21 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_680_box_text(PyObject *__pyx_se
     }
     __pyx_v_text = ((PyObject*)values[0]);
     if (values[1]) {
-      __pyx_v_fills = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_fills == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14293, __pyx_L3_error)
+      __pyx_v_fills = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_fills == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14300, __pyx_L3_error)
     } else {
       __pyx_v_fills = ((int)1);
     }
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_box_text", 0, 0, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14293, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_box_text", 0, 0, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14300, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._box_text", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_text), (&PyString_Type), 1, "text", 1))) __PYX_ERR(0, 14293, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_679_box_text(__pyx_self, __pyx_v_text, __pyx_v_fills);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_text), (&PyString_Type), 1, "text", 1))) __PYX_ERR(0, 14300, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_681_box_text(__pyx_self, __pyx_v_text, __pyx_v_fills);
 
   /* function exit code */
   goto __pyx_L0;
@@ -128074,7 +128299,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_680_box_text(PyObject *__pyx_se
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_679_box_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, int __pyx_v_fills) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_681_box_text(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_text, int __pyx_v_fills) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   PyObject *__pyx_t_1 = NULL;
@@ -128085,7 +128310,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_679_box_text(CYTHON_UNUSED PyOb
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_box_text", 0);
 
-  /* "meltygui_imgui/core.pyx":14295
+  /* "meltygui_imgui/core.pyx":14302
  * def _box_text(str text='', int fills=1):
  *     """Measure a label over the given number of nested fills, before their layout."""
  *     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))             # <<<<<<<<<<<<<<
@@ -128093,27 +128318,27 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_679_box_text(CYTHON_UNUSED PyOb
  * cdef extern from "retained_capture.h" namespace "meltygui":
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__bytes(__pyx_v_text); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14295, __pyx_L1_error)
+  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__bytes(__pyx_v_text); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14302, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   if (unlikely(__pyx_t_1 == Py_None)) {
     PyErr_SetString(PyExc_TypeError, "expected bytes, NoneType found");
-    __PYX_ERR(0, 14295, __pyx_L1_error)
+    __PYX_ERR(0, 14302, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyBytes_AsString(__pyx_t_1); if (unlikely((!__pyx_t_2) && PyErr_Occurred())) __PYX_ERR(0, 14295, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyBytes_AsString(__pyx_t_1); if (unlikely((!__pyx_t_2) && PyErr_Occurred())) __PYX_ERR(0, 14302, __pyx_L1_error)
   try {
     __pyx_t_3 = meltygui::box_text(__pyx_t_2, __pyx_v_fills);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14295, __pyx_L1_error)
+    __PYX_ERR(0, 14302, __pyx_L1_error)
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
-  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_ImVec2_tuple(__pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14295, __pyx_L1_error)
+  __pyx_t_1 = __pyx_f_14meltygui_imgui_4core__cast_ImVec2_tuple(__pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14302, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_r = __pyx_t_1;
   __pyx_t_1 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14293
+  /* "meltygui_imgui/core.pyx":14300
  * 
  * 
  * def _box_text(str text='', int fills=1):             # <<<<<<<<<<<<<<
@@ -128247,7 +128472,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree_2__setstate_cytho
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14322
+/* "meltygui_imgui/core.pyx":14329
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -128256,10 +128481,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_VisualTree_2__setstate_cytho
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_681_visual_groups[] = "_visual_groups(records, _VisualTree previous=None)\nOne snapshot of (stable integer id, kind, left, top, right, bottom) records.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_682_visual_groups = {"_visual_groups", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_682_visual_groups, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_681_visual_groups};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_684_visual_groups(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_683_visual_groups[] = "_visual_groups(records, _VisualTree previous=None)\nOne snapshot of (stable integer id, kind, left, top, right, bottom) records.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_684_visual_groups = {"_visual_groups", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_684_visual_groups, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_683_visual_groups};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_684_visual_groups(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v_records = 0;
   struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_previous = 0;
   int __pyx_lineno = 0;
@@ -128296,7 +128521,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14322, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_visual_groups") < 0)) __PYX_ERR(0, 14329, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -128312,14 +128537,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14322, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_visual_groups", 0, 1, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14329, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._visual_groups", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14322, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_681_visual_groups(__pyx_self, __pyx_v_records, __pyx_v_previous);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_previous), __pyx_ptype_14meltygui_imgui_4core__VisualTree, 1, "previous", 0))) __PYX_ERR(0, 14329, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_683_visual_groups(__pyx_self, __pyx_v_records, __pyx_v_previous);
 
   /* function exit code */
   goto __pyx_L0;
@@ -128330,7 +128555,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_682_visual_groups(PyObject *__p
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_records, struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_previous) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_683_visual_groups(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v_records, struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_previous) {
   struct __pyx_obj_14meltygui_imgui_4core__VisualTree *__pyx_v_result = 0;
   std::vector<meltygui::visual::Leaf>  __pyx_v_leaves;
   meltygui::visual::Leaf __pyx_v_leaf;
@@ -128369,19 +128594,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_visual_groups", 0);
 
-  /* "meltygui_imgui/core.pyx":14324
+  /* "meltygui_imgui/core.pyx":14331
  * def _visual_groups(records, _VisualTree previous=None):
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()             # <<<<<<<<<<<<<<
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  */
-  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14324, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyObject_CallNoArg(((PyObject *)__pyx_ptype_14meltygui_imgui_4core__VisualTree)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14331, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_v_result = ((struct __pyx_obj_14meltygui_imgui_4core__VisualTree *)__pyx_t_1);
   __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14327
+  /* "meltygui_imgui/core.pyx":14334
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -128392,7 +128617,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_3 = (__pyx_t_2 != 0);
   if (__pyx_t_3) {
 
-    /* "meltygui_imgui/core.pyx":14328
+    /* "meltygui_imgui/core.pyx":14335
  *     cdef Leaf leaf
  *     if previous is not None:
  *         result.tree = previous.tree             # <<<<<<<<<<<<<<
@@ -128402,7 +128627,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_4 = __pyx_v_previous->tree;
     __pyx_v_result->tree = __pyx_t_4;
 
-    /* "meltygui_imgui/core.pyx":14327
+    /* "meltygui_imgui/core.pyx":14334
  *     cdef vector[Leaf] leaves
  *     cdef Leaf leaf
  *     if previous is not None:             # <<<<<<<<<<<<<<
@@ -128411,7 +128636,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14329
+  /* "meltygui_imgui/core.pyx":14336
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -128422,26 +128647,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_1 = __pyx_v_records; __Pyx_INCREF(__pyx_t_1); __pyx_t_5 = 0;
     __pyx_t_6 = NULL;
   } else {
-    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14329, __pyx_L1_error)
+    __pyx_t_5 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14336, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14329, __pyx_L1_error)
+    __pyx_t_6 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14336, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_6)) {
       if (likely(PyList_CheckExact(__pyx_t_1))) {
         if (__pyx_t_5 >= PyList_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14329, __pyx_L1_error)
+        __pyx_t_7 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14336, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14329, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14336, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       } else {
         if (__pyx_t_5 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14329, __pyx_L1_error)
+        __pyx_t_7 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_5); __Pyx_INCREF(__pyx_t_7); __pyx_t_5++; if (unlikely(0 < 0)) __PYX_ERR(0, 14336, __pyx_L1_error)
         #else
-        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14329, __pyx_L1_error)
+        __pyx_t_7 = PySequence_ITEM(__pyx_t_1, __pyx_t_5); __pyx_t_5++; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14336, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         #endif
       }
@@ -128451,7 +128676,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14329, __pyx_L1_error)
+          else __PYX_ERR(0, 14336, __pyx_L1_error)
         }
         break;
       }
@@ -128463,7 +128688,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       if (unlikely(size != 6)) {
         if (size > 6) __Pyx_RaiseTooManyValuesError(6);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14329, __pyx_L1_error)
+        __PYX_ERR(0, 14336, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -128492,7 +128717,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         Py_ssize_t i;
         PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
         for (i=0; i < 6; i++) {
-          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14329, __pyx_L1_error)
+          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14336, __pyx_L1_error)
           __Pyx_GOTREF(item);
           *(temps[i]) = item;
         }
@@ -128502,7 +128727,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     } else {
       Py_ssize_t index = -1;
       PyObject** temps[6] = {&__pyx_t_8,&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12,&__pyx_t_13};
-      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14329, __pyx_L1_error)
+      __pyx_t_14 = PyObject_GetIter(__pyx_t_7); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14336, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_14);
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __pyx_t_15 = Py_TYPE(__pyx_t_14)->tp_iternext;
@@ -128511,7 +128736,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
         __Pyx_GOTREF(item);
         *(temps[index]) = item;
       }
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14329, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_15(__pyx_t_14), 6) < 0) __PYX_ERR(0, 14336, __pyx_L1_error)
       __pyx_t_15 = NULL;
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       goto __pyx_L7_unpacking_done;
@@ -128519,7 +128744,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       __pyx_t_15 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14329, __pyx_L1_error)
+      __PYX_ERR(0, 14336, __pyx_L1_error)
       __pyx_L7_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_uid, __pyx_t_8);
@@ -128535,22 +128760,22 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __Pyx_XDECREF_SET(__pyx_v_b, __pyx_t_13);
     __pyx_t_13 = 0;
 
-    /* "meltygui_imgui/core.pyx":14330
+    /* "meltygui_imgui/core.pyx":14337
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)             # <<<<<<<<<<<<<<
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  */
-    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
-    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
-    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
-    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
-    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
-    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14330, __pyx_L1_error)
+    __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
+    __pyx_t_17 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_17 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
+    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
+    __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
+    __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
+    __pyx_t_21 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_21 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14337, __pyx_L1_error)
     __pyx_v_leaf.set(__pyx_t_16, __pyx_t_17, __pyx_t_18, __pyx_t_19, __pyx_t_20, __pyx_t_21);
 
-    /* "meltygui_imgui/core.pyx":14331
+    /* "meltygui_imgui/core.pyx":14338
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -128561,10 +128786,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
       __pyx_v_leaves.push_back(__pyx_v_leaf);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14331, __pyx_L1_error)
+      __PYX_ERR(0, 14338, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14329
+    /* "meltygui_imgui/core.pyx":14336
  *     if previous is not None:
  *         result.tree = previous.tree
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -128574,7 +128799,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14332
+  /* "meltygui_imgui/core.pyx":14339
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)             # <<<<<<<<<<<<<<
@@ -128585,10 +128810,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_v_result->tree.update(__pyx_v_leaves);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14332, __pyx_L1_error)
+    __PYX_ERR(0, 14339, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14333
+  /* "meltygui_imgui/core.pyx":14340
  *         leaves.push_back(leaf)
  *     result.tree.update(leaves)
  *     return result, result.tree.members()             # <<<<<<<<<<<<<<
@@ -128600,11 +128825,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
     __pyx_t_22 = __pyx_v_result->tree.members();
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14333, __pyx_L1_error)
+    __PYX_ERR(0, 14340, __pyx_L1_error)
   }
-  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14333, __pyx_L1_error)
+  __pyx_t_1 = __pyx_convert_vector_to_py_std_3a__3a_vector_3c_int_3e___(__pyx_t_22); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14340, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14333, __pyx_L1_error)
+  __pyx_t_7 = PyTuple_New(2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14340, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_7);
   __Pyx_INCREF(((PyObject *)__pyx_v_result));
   __Pyx_GIVEREF(((PyObject *)__pyx_v_result));
@@ -128616,7 +128841,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   __pyx_t_7 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14322
+  /* "meltygui_imgui/core.pyx":14329
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
@@ -128650,7 +128875,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14351
+/* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
@@ -128659,10 +128884,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_681_visual_groups(CYTHON_UNUSED
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_684_layout_margins(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_683_layout_margins[] = "_layout_margins(DrawCapture capture, records)\nResolve the active margin on unstyled leaves, including shared edges.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_684_layout_margins = {"_layout_margins", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_684_layout_margins, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_683_layout_margins};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_684_layout_margins(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_686_layout_margins(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_685_layout_margins[] = "_layout_margins(DrawCapture capture, records)\nResolve the active margin on unstyled leaves, including shared edges.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_686_layout_margins = {"_layout_margins", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_686_layout_margins, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_685_layout_margins};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_686_layout_margins(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   PyObject *__pyx_v_records = 0;
   int __pyx_lineno = 0;
@@ -128694,11 +128919,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_layout_margins(PyObject *__
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_records)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_margins", 1, 2, 2, 1); __PYX_ERR(0, 14351, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_margins", 1, 2, 2, 1); __PYX_ERR(0, 14358, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_margins") < 0)) __PYX_ERR(0, 14351, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_margins") < 0)) __PYX_ERR(0, 14358, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -128711,14 +128936,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_layout_margins(PyObject *__
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_layout_margins", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14351, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_layout_margins", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14358, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._layout_margins", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14351, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_683_layout_margins(__pyx_self, __pyx_v_capture, __pyx_v_records);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14358, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_685_layout_margins(__pyx_self, __pyx_v_capture, __pyx_v_records);
 
   /* function exit code */
   goto __pyx_L0;
@@ -128730,7 +128955,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_684_layout_margins(PyObject *__
 }
 static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(__pyx_CoroutineObject *__pyx_generator, CYTHON_UNUSED PyThreadState *__pyx_tstate, PyObject *__pyx_sent_value); /* proto */
 
-/* "meltygui_imgui/core.pyx":14361
+/* "meltygui_imgui/core.pyx":14368
  *         leaves.push_back(leaf)
  *     margins = layout_margins(capture._capture, leaves)
  *     return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)             # <<<<<<<<<<<<<<
@@ -128750,7 +128975,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_15_layout_margins_genexpr(PyObj
   if (unlikely(!__pyx_cur_scope)) {
     __pyx_cur_scope = ((struct __pyx_obj_14meltygui_imgui_4core___pyx_scope_struct_6_genexpr *)Py_None);
     __Pyx_INCREF(Py_None);
-    __PYX_ERR(0, 14361, __pyx_L1_error)
+    __PYX_ERR(0, 14368, __pyx_L1_error)
   } else {
     __Pyx_GOTREF(__pyx_cur_scope);
   }
@@ -128758,7 +128983,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_15_layout_margins_genexpr(PyObj
   __Pyx_INCREF(((PyObject *)__pyx_cur_scope->__pyx_outer_scope));
   __Pyx_GIVEREF(__pyx_cur_scope->__pyx_outer_scope);
   {
-    __pyx_CoroutineObject *gen = __Pyx_Generator_New((__pyx_coroutine_body_t) __pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5, NULL, (PyObject *) __pyx_cur_scope, __pyx_n_s_genexpr, __pyx_n_s_layout_margins_locals_genexpr, __pyx_n_s_meltygui_imgui_core); if (unlikely(!gen)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_CoroutineObject *gen = __Pyx_Generator_New((__pyx_coroutine_body_t) __pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5, NULL, (PyObject *) __pyx_cur_scope, __pyx_n_s_genexpr, __pyx_n_s_layout_margins_locals_genexpr, __pyx_n_s_meltygui_imgui_core); if (unlikely(!gen)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_DECREF(__pyx_cur_scope);
     __Pyx_RefNannyFinishContext();
     return (PyObject *) gen;
@@ -128800,26 +129025,26 @@ static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(_
     return NULL;
   }
   __pyx_L3_first_run:;
-  if (unlikely(!__pyx_sent_value)) __PYX_ERR(0, 14361, __pyx_L1_error)
+  if (unlikely(!__pyx_sent_value)) __PYX_ERR(0, 14368, __pyx_L1_error)
   __pyx_t_1 = __pyx_cur_scope->__pyx_outer_scope->__pyx_v_margins.begin();
   for (;;) {
     if (!(__pyx_t_1 != __pyx_cur_scope->__pyx_outer_scope->__pyx_v_margins.end())) break;
     __pyx_t_2 = *__pyx_t_1;
     ++__pyx_t_1;
     __pyx_cur_scope->__pyx_v_m = __pyx_t_2;
-    __pyx_t_3 = __Pyx_PyInt_From_unsigned_PY_LONG_LONG(__pyx_cur_scope->__pyx_v_m.leaf); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyInt_From_unsigned_PY_LONG_LONG(__pyx_cur_scope->__pyx_v_m.leaf); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
-    __pyx_t_4 = __Pyx_PyInt_From_int(__pyx_cur_scope->__pyx_v_m.parent); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_4 = __Pyx_PyInt_From_int(__pyx_cur_scope->__pyx_v_m.parent); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
-    __pyx_t_5 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.l); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_5 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.l); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_6 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.t); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_6 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.t); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_7 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.r); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_7 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.r); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_7);
-    __pyx_t_8 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.b); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_8 = PyFloat_FromDouble(__pyx_cur_scope->__pyx_v_m.sides.b); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_8);
-    __pyx_t_9 = PyTuple_New(4); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_9 = PyTuple_New(4); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_GIVEREF(__pyx_t_5);
     PyTuple_SET_ITEM(__pyx_t_9, 0, __pyx_t_5);
@@ -128833,7 +129058,7 @@ static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(_
     __pyx_t_6 = 0;
     __pyx_t_7 = 0;
     __pyx_t_8 = 0;
-    __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    __pyx_t_8 = PyTuple_New(3); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14368, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_8);
     __Pyx_GIVEREF(__pyx_t_3);
     PyTuple_SET_ITEM(__pyx_t_8, 0, __pyx_t_3);
@@ -128855,7 +129080,7 @@ static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(_
     return __pyx_r;
     __pyx_L6_resume_from_yield:;
     __pyx_t_1 = __pyx_cur_scope->__pyx_t_0;
-    if (unlikely(!__pyx_sent_value)) __PYX_ERR(0, 14361, __pyx_L1_error)
+    if (unlikely(!__pyx_sent_value)) __PYX_ERR(0, 14368, __pyx_L1_error)
   }
   CYTHON_MAYBE_UNUSED_VAR(__pyx_cur_scope);
 
@@ -128882,7 +129107,7 @@ static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(_
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14351
+/* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
@@ -128890,7 +129115,7 @@ static PyObject *__pyx_gb_14meltygui_imgui_4core_15_layout_margins_2generator5(_
  *     cdef vector[Leaf] leaves
  */
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, PyObject *__pyx_v_records) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_margins(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, PyObject *__pyx_v_records) {
   struct __pyx_obj_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins *__pyx_cur_scope;
   std::vector<meltygui::visual::Leaf>  __pyx_v_leaves;
   meltygui::visual::Leaf __pyx_v_leaf;
@@ -128930,12 +129155,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
   if (unlikely(!__pyx_cur_scope)) {
     __pyx_cur_scope = ((struct __pyx_obj_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins *)Py_None);
     __Pyx_INCREF(Py_None);
-    __PYX_ERR(0, 14351, __pyx_L1_error)
+    __PYX_ERR(0, 14358, __pyx_L1_error)
   } else {
     __Pyx_GOTREF(__pyx_cur_scope);
   }
 
-  /* "meltygui_imgui/core.pyx":14357
+  /* "meltygui_imgui/core.pyx":14364
  *     cdef LayoutMargin m
  *     cdef Leaf leaf
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -128946,26 +129171,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
     __pyx_t_1 = __pyx_v_records; __Pyx_INCREF(__pyx_t_1); __pyx_t_2 = 0;
     __pyx_t_3 = NULL;
   } else {
-    __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14357, __pyx_L1_error)
+    __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14364, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14357, __pyx_L1_error)
+    __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14364, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_3)) {
       if (likely(PyList_CheckExact(__pyx_t_1))) {
         if (__pyx_t_2 >= PyList_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14357, __pyx_L1_error)
+        __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14364, __pyx_L1_error)
         #else
-        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14357, __pyx_L1_error)
+        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14364, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_4);
         #endif
       } else {
         if (__pyx_t_2 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14357, __pyx_L1_error)
+        __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14364, __pyx_L1_error)
         #else
-        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14357, __pyx_L1_error)
+        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14364, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_4);
         #endif
       }
@@ -128975,7 +129200,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14357, __pyx_L1_error)
+          else __PYX_ERR(0, 14364, __pyx_L1_error)
         }
         break;
       }
@@ -128987,7 +129212,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
       if (unlikely(size != 6)) {
         if (size > 6) __Pyx_RaiseTooManyValuesError(6);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14357, __pyx_L1_error)
+        __PYX_ERR(0, 14364, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -129016,7 +129241,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
         Py_ssize_t i;
         PyObject** temps[6] = {&__pyx_t_5,&__pyx_t_6,&__pyx_t_7,&__pyx_t_8,&__pyx_t_9,&__pyx_t_10};
         for (i=0; i < 6; i++) {
-          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14357, __pyx_L1_error)
+          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14364, __pyx_L1_error)
           __Pyx_GOTREF(item);
           *(temps[i]) = item;
         }
@@ -129026,7 +129251,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
     } else {
       Py_ssize_t index = -1;
       PyObject** temps[6] = {&__pyx_t_5,&__pyx_t_6,&__pyx_t_7,&__pyx_t_8,&__pyx_t_9,&__pyx_t_10};
-      __pyx_t_11 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14357, __pyx_L1_error)
+      __pyx_t_11 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14364, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_11);
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       __pyx_t_12 = Py_TYPE(__pyx_t_11)->tp_iternext;
@@ -129035,7 +129260,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
         __Pyx_GOTREF(item);
         *(temps[index]) = item;
       }
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_12(__pyx_t_11), 6) < 0) __PYX_ERR(0, 14357, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_12(__pyx_t_11), 6) < 0) __PYX_ERR(0, 14364, __pyx_L1_error)
       __pyx_t_12 = NULL;
       __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
       goto __pyx_L6_unpacking_done;
@@ -129043,7 +129268,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
       __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
       __pyx_t_12 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14357, __pyx_L1_error)
+      __PYX_ERR(0, 14364, __pyx_L1_error)
       __pyx_L6_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_uid, __pyx_t_5);
@@ -129059,22 +129284,22 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
     __Pyx_XDECREF_SET(__pyx_v_b, __pyx_t_10);
     __pyx_t_10 = 0;
 
-    /* "meltygui_imgui/core.pyx":14358
+    /* "meltygui_imgui/core.pyx":14365
  *     cdef Leaf leaf
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)             # <<<<<<<<<<<<<<
  *         leaves.push_back(leaf)
  *     margins = layout_margins(capture._capture, leaves)
  */
-    __pyx_t_13 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_13 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
-    __pyx_t_14 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_14 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
-    __pyx_t_15 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_15 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
-    __pyx_t_16 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_16 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
-    __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
-    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14358, __pyx_L1_error)
+    __pyx_t_13 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_v_uid); if (unlikely((__pyx_t_13 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
+    __pyx_t_14 = __Pyx_PyInt_As_int(__pyx_v_kind); if (unlikely((__pyx_t_14 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
+    __pyx_t_15 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_15 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
+    __pyx_t_16 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_16 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
+    __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
+    __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14365, __pyx_L1_error)
     __pyx_v_leaf.set(__pyx_t_13, __pyx_t_14, __pyx_t_15, __pyx_t_16, __pyx_t_17, __pyx_t_18);
 
-    /* "meltygui_imgui/core.pyx":14359
+    /* "meltygui_imgui/core.pyx":14366
  *     for uid, kind, x, y, r, b in records:
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -129085,10 +129310,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
       __pyx_v_leaves.push_back(__pyx_v_leaf);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14359, __pyx_L1_error)
+      __PYX_ERR(0, 14366, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14357
+    /* "meltygui_imgui/core.pyx":14364
  *     cdef LayoutMargin m
  *     cdef Leaf leaf
  *     for uid, kind, x, y, r, b in records:             # <<<<<<<<<<<<<<
@@ -129098,7 +129323,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14360
+  /* "meltygui_imgui/core.pyx":14367
  *         leaf.set(uid, kind, x, y, r, b)
  *         leaves.push_back(leaf)
  *     margins = layout_margins(capture._capture, leaves)             # <<<<<<<<<<<<<<
@@ -129109,11 +129334,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
     __pyx_t_19 = meltygui::layout_margins(__pyx_v_capture->_capture, __pyx_v_leaves);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14360, __pyx_L1_error)
+    __PYX_ERR(0, 14367, __pyx_L1_error)
   }
   __pyx_cur_scope->__pyx_v_margins = __pyx_t_19;
 
-  /* "meltygui_imgui/core.pyx":14361
+  /* "meltygui_imgui/core.pyx":14368
  *         leaves.push_back(leaf)
  *     margins = layout_margins(capture._capture, leaves)
  *     return tuple((m.leaf, m.parent, (m.sides.l, m.sides.t, m.sides.r, m.sides.b)) for m in margins)             # <<<<<<<<<<<<<<
@@ -129121,16 +129346,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
  * 
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_1 = __pyx_pf_14meltygui_imgui_4core_15_layout_margins_genexpr(((PyObject*)__pyx_cur_scope)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14361, __pyx_L1_error)
+  __pyx_t_1 = __pyx_pf_14meltygui_imgui_4core_15_layout_margins_genexpr(((PyObject*)__pyx_cur_scope)); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14368, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  __pyx_t_4 = __Pyx_PySequence_Tuple(__pyx_t_1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14361, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_PySequence_Tuple(__pyx_t_1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14368, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
   __pyx_r = __pyx_t_4;
   __pyx_t_4 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14351
+  /* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
@@ -129165,7 +129390,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14364
+/* "meltygui_imgui/core.pyx":14371
  * 
  * 
  * def _layout_space(DrawCapture capture not None):             # <<<<<<<<<<<<<<
@@ -129174,18 +129399,18 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_683_layout_margins(CYTHON_UNUSE
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_686_layout_space(PyObject *__pyx_self, PyObject *__pyx_v_capture); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_685_layout_space[] = "_layout_space(DrawCapture capture)";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_686_layout_space = {"_layout_space", (PyCFunction)__pyx_pw_14meltygui_imgui_4core_686_layout_space, METH_O, __pyx_doc_14meltygui_imgui_4core_685_layout_space};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_686_layout_space(PyObject *__pyx_self, PyObject *__pyx_v_capture) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_space(PyObject *__pyx_self, PyObject *__pyx_v_capture); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_687_layout_space[] = "_layout_space(DrawCapture capture)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_688_layout_space = {"_layout_space", (PyCFunction)__pyx_pw_14meltygui_imgui_4core_688_layout_space, METH_O, __pyx_doc_14meltygui_imgui_4core_687_layout_space};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_space(PyObject *__pyx_self, PyObject *__pyx_v_capture) {
   int __pyx_lineno = 0;
   const char *__pyx_filename = NULL;
   int __pyx_clineno = 0;
   PyObject *__pyx_r = 0;
   __Pyx_RefNannyDeclarations
   __Pyx_RefNannySetupContext("_layout_space (wrapper)", 0);
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14364, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_685_layout_space(__pyx_self, ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_capture));
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14371, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_687_layout_space(__pyx_self, ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)__pyx_v_capture));
 
   /* function exit code */
   goto __pyx_L0;
@@ -129196,7 +129421,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_686_layout_space(PyObject *__py
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_space(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture) {
   meltygui::Sides __pyx_v_edge;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
@@ -129211,7 +129436,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_space", 0);
 
-  /* "meltygui_imgui/core.pyx":14365
+  /* "meltygui_imgui/core.pyx":14372
  * 
  * def _layout_space(DrawCapture capture not None):
  *     cdef LayoutSides edge = layout_space(capture._capture)             # <<<<<<<<<<<<<<
@@ -129222,11 +129447,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
     __pyx_t_1 = meltygui::layout_space(__pyx_v_capture->_capture);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14365, __pyx_L1_error)
+    __PYX_ERR(0, 14372, __pyx_L1_error)
   }
   __pyx_v_edge = __pyx_t_1;
 
-  /* "meltygui_imgui/core.pyx":14366
+  /* "meltygui_imgui/core.pyx":14373
  * def _layout_space(DrawCapture capture not None):
  *     cdef LayoutSides edge = layout_space(capture._capture)
  *     return edge.l, edge.t, edge.r, edge.b             # <<<<<<<<<<<<<<
@@ -129234,15 +129459,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
  * def _layout_row(DrawCapture capture not None, bint enter):
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_2 = PyFloat_FromDouble(__pyx_v_edge.l); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14366, __pyx_L1_error)
+  __pyx_t_2 = PyFloat_FromDouble(__pyx_v_edge.l); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14373, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
-  __pyx_t_3 = PyFloat_FromDouble(__pyx_v_edge.t); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14366, __pyx_L1_error)
+  __pyx_t_3 = PyFloat_FromDouble(__pyx_v_edge.t); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14373, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
-  __pyx_t_4 = PyFloat_FromDouble(__pyx_v_edge.r); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14366, __pyx_L1_error)
+  __pyx_t_4 = PyFloat_FromDouble(__pyx_v_edge.r); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14373, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
-  __pyx_t_5 = PyFloat_FromDouble(__pyx_v_edge.b); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14366, __pyx_L1_error)
+  __pyx_t_5 = PyFloat_FromDouble(__pyx_v_edge.b); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14373, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_5);
-  __pyx_t_6 = PyTuple_New(4); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14366, __pyx_L1_error)
+  __pyx_t_6 = PyTuple_New(4); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14373, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_6);
   __Pyx_GIVEREF(__pyx_t_2);
   PyTuple_SET_ITEM(__pyx_t_6, 0, __pyx_t_2);
@@ -129260,7 +129485,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
   __pyx_t_6 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14364
+  /* "meltygui_imgui/core.pyx":14371
  * 
  * 
  * def _layout_space(DrawCapture capture not None):             # <<<<<<<<<<<<<<
@@ -129283,7 +129508,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14368
+/* "meltygui_imgui/core.pyx":14375
  *     return edge.l, edge.t, edge.r, edge.b
  * 
  * def _layout_row(DrawCapture capture not None, bint enter):             # <<<<<<<<<<<<<<
@@ -129292,10 +129517,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_685_layout_space(CYTHON_UNUSED 
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_row(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_687_layout_row[] = "_layout_row(DrawCapture capture, bool enter)";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_688_layout_row = {"_layout_row", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_688_layout_row, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_687_layout_row};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_row(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_row(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_689_layout_row[] = "_layout_row(DrawCapture capture, bool enter)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_690_layout_row = {"_layout_row", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_690_layout_row, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_689_layout_row};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_row(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   int __pyx_v_enter;
   int __pyx_lineno = 0;
@@ -129327,11 +129552,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_row(PyObject *__pyx_
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_enter)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_row", 1, 2, 2, 1); __PYX_ERR(0, 14368, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_row", 1, 2, 2, 1); __PYX_ERR(0, 14375, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_row") < 0)) __PYX_ERR(0, 14368, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_row") < 0)) __PYX_ERR(0, 14375, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -129340,18 +129565,18 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_row(PyObject *__pyx_
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_enter = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_enter == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14368, __pyx_L3_error)
+    __pyx_v_enter = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_enter == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14375, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_layout_row", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14368, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_layout_row", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14375, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._layout_row", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14368, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_687_layout_row(__pyx_self, __pyx_v_capture, __pyx_v_enter);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14375, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_689_layout_row(__pyx_self, __pyx_v_capture, __pyx_v_enter);
 
   /* function exit code */
   goto __pyx_L0;
@@ -129362,7 +129587,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_688_layout_row(PyObject *__pyx_
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_enter) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_row(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_enter) {
   meltygui::Sides __pyx_v_edge;
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
@@ -129375,7 +129600,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_row", 0);
 
-  /* "meltygui_imgui/core.pyx":14369
+  /* "meltygui_imgui/core.pyx":14376
  * 
  * def _layout_row(DrawCapture capture not None, bint enter):
  *     cdef LayoutSides edge = layout_row(capture._capture, enter)             # <<<<<<<<<<<<<<
@@ -129386,11 +129611,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
     __pyx_t_1 = meltygui::layout_row(__pyx_v_capture->_capture, __pyx_v_enter);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14369, __pyx_L1_error)
+    __PYX_ERR(0, 14376, __pyx_L1_error)
   }
   __pyx_v_edge = __pyx_t_1;
 
-  /* "meltygui_imgui/core.pyx":14370
+  /* "meltygui_imgui/core.pyx":14377
  * def _layout_row(DrawCapture capture not None, bint enter):
  *     cdef LayoutSides edge = layout_row(capture._capture, enter)
  *     return edge.t, edge.b             # <<<<<<<<<<<<<<
@@ -129398,11 +129623,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
  * 
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_2 = PyFloat_FromDouble(__pyx_v_edge.t); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14370, __pyx_L1_error)
+  __pyx_t_2 = PyFloat_FromDouble(__pyx_v_edge.t); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14377, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
-  __pyx_t_3 = PyFloat_FromDouble(__pyx_v_edge.b); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14370, __pyx_L1_error)
+  __pyx_t_3 = PyFloat_FromDouble(__pyx_v_edge.b); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14377, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
-  __pyx_t_4 = PyTuple_New(2); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14370, __pyx_L1_error)
+  __pyx_t_4 = PyTuple_New(2); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14377, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   __Pyx_GIVEREF(__pyx_t_2);
   PyTuple_SET_ITEM(__pyx_t_4, 0, __pyx_t_2);
@@ -129414,7 +129639,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
   __pyx_t_4 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14368
+  /* "meltygui_imgui/core.pyx":14375
  *     return edge.l, edge.t, edge.r, edge.b
  * 
  * def _layout_row(DrawCapture capture not None, bint enter):             # <<<<<<<<<<<<<<
@@ -129435,7 +129660,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14373
+/* "meltygui_imgui/core.pyx":14380
  * 
  * 
  * def _layout_panel(DrawCapture capture not None, float bottom):             # <<<<<<<<<<<<<<
@@ -129444,10 +129669,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_687_layout_row(CYTHON_UNUSED Py
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_panel(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_689_layout_panel[] = "_layout_panel(DrawCapture capture, float bottom)";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_690_layout_panel = {"_layout_panel", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_690_layout_panel, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_689_layout_panel};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_panel(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_panel(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_691_layout_panel[] = "_layout_panel(DrawCapture capture, float bottom)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_692_layout_panel = {"_layout_panel", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_692_layout_panel, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_691_layout_panel};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_panel(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   float __pyx_v_bottom;
   int __pyx_lineno = 0;
@@ -129479,11 +129704,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_panel(PyObject *__py
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_bottom)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_panel", 1, 2, 2, 1); __PYX_ERR(0, 14373, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_panel", 1, 2, 2, 1); __PYX_ERR(0, 14380, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_panel") < 0)) __PYX_ERR(0, 14373, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_panel") < 0)) __PYX_ERR(0, 14380, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -129492,18 +129717,18 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_panel(PyObject *__py
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_bottom = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_bottom == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14373, __pyx_L3_error)
+    __pyx_v_bottom = __pyx_PyFloat_AsFloat(values[1]); if (unlikely((__pyx_v_bottom == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14380, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_layout_panel", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14373, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_layout_panel", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14380, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._layout_panel", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14373, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_689_layout_panel(__pyx_self, __pyx_v_capture, __pyx_v_bottom);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14380, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_691_layout_panel(__pyx_self, __pyx_v_capture, __pyx_v_bottom);
 
   /* function exit code */
   goto __pyx_L0;
@@ -129514,7 +129739,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_690_layout_panel(PyObject *__py
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, float __pyx_v_bottom) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_panel(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, float __pyx_v_bottom) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   int __pyx_t_1;
@@ -129524,7 +129749,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_panel", 0);
 
-  /* "meltygui_imgui/core.pyx":14374
+  /* "meltygui_imgui/core.pyx":14381
  * 
  * def _layout_panel(DrawCapture capture not None, float bottom):
  *     return layout_panel(capture._capture, bottom)             # <<<<<<<<<<<<<<
@@ -129536,15 +129761,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED 
     __pyx_t_1 = meltygui::layout_panel(__pyx_v_capture->_capture, __pyx_v_bottom);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14374, __pyx_L1_error)
+    __PYX_ERR(0, 14381, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyBool_FromLong(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14374, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyBool_FromLong(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14381, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_r = __pyx_t_2;
   __pyx_t_2 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14373
+  /* "meltygui_imgui/core.pyx":14380
  * 
  * 
  * def _layout_panel(DrawCapture capture not None, float bottom):             # <<<<<<<<<<<<<<
@@ -129563,7 +129788,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14377
+/* "meltygui_imgui/core.pyx":14384
  * 
  * 
  * def _layout_take(DrawCapture capture not None, int axis):             # <<<<<<<<<<<<<<
@@ -129572,10 +129797,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_689_layout_panel(CYTHON_UNUSED 
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_take(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_691_layout_take[] = "_layout_take(DrawCapture capture, int axis)\nKeep the view's outer margin when a verified body handles its own spacing.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_692_layout_take = {"_layout_take", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_692_layout_take, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_691_layout_take};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_take(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_take(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_693_layout_take[] = "_layout_take(DrawCapture capture, int axis)\nKeep the view's outer margin when a verified body handles its own spacing.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_694_layout_take = {"_layout_take", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_694_layout_take, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_693_layout_take};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_take(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   int __pyx_v_axis;
   int __pyx_lineno = 0;
@@ -129607,11 +129832,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_take(PyObject *__pyx
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_axis)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_take", 1, 2, 2, 1); __PYX_ERR(0, 14377, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_take", 1, 2, 2, 1); __PYX_ERR(0, 14384, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_take") < 0)) __PYX_ERR(0, 14377, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_take") < 0)) __PYX_ERR(0, 14384, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -129620,18 +129845,18 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_take(PyObject *__pyx
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_axis = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_axis == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14377, __pyx_L3_error)
+    __pyx_v_axis = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_axis == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14384, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_layout_take", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14377, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_layout_take", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14384, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._layout_take", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14377, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_691_layout_take(__pyx_self, __pyx_v_capture, __pyx_v_axis);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14384, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_693_layout_take(__pyx_self, __pyx_v_capture, __pyx_v_axis);
 
   /* function exit code */
   goto __pyx_L0;
@@ -129642,7 +129867,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_692_layout_take(PyObject *__pyx
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_take(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   int __pyx_lineno = 0;
@@ -129650,7 +129875,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED P
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_take", 0);
 
-  /* "meltygui_imgui/core.pyx":14379
+  /* "meltygui_imgui/core.pyx":14386
  * def _layout_take(DrawCapture capture not None, int axis):
  *     """Keep the view's outer margin when a verified body handles its own spacing."""
  *     layout_take(capture._capture, axis)             # <<<<<<<<<<<<<<
@@ -129661,10 +129886,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED P
     meltygui::layout_take(__pyx_v_capture->_capture, __pyx_v_axis);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14379, __pyx_L1_error)
+    __PYX_ERR(0, 14386, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14377
+  /* "meltygui_imgui/core.pyx":14384
  * 
  * 
  * def _layout_take(DrawCapture capture not None, int axis):             # <<<<<<<<<<<<<<
@@ -129684,7 +129909,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED P
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14382
+/* "meltygui_imgui/core.pyx":14389
  * 
  * 
  * def _layout_commit(DrawCapture capture not None, int axis, records):             # <<<<<<<<<<<<<<
@@ -129693,10 +129918,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_691_layout_take(CYTHON_UNUSED P
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_commit(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_693_layout_commit[] = "_layout_commit(DrawCapture capture, int axis, records)\nPlace verified paint and native item bounds before measuring this capture.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_694_layout_commit = {"_layout_commit", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_694_layout_commit, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_693_layout_commit};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_commit(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_696_layout_commit(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_695_layout_commit[] = "_layout_commit(DrawCapture capture, int axis, records)\nPlace verified paint and native item bounds before measuring this capture.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_696_layout_commit = {"_layout_commit", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_696_layout_commit, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_695_layout_commit};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_696_layout_commit(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   int __pyx_v_axis;
   PyObject *__pyx_v_records = 0;
@@ -129731,17 +129956,17 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_commit(PyObject *__p
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_axis)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, 1); __PYX_ERR(0, 14382, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, 1); __PYX_ERR(0, 14389, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_records)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, 2); __PYX_ERR(0, 14382, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, 2); __PYX_ERR(0, 14389, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_commit") < 0)) __PYX_ERR(0, 14382, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_layout_commit") < 0)) __PYX_ERR(0, 14389, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 3) {
       goto __pyx_L5_argtuple_error;
@@ -129751,19 +129976,19 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_commit(PyObject *__p
       values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_axis = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_axis == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14382, __pyx_L3_error)
+    __pyx_v_axis = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_axis == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14389, __pyx_L3_error)
     __pyx_v_records = values[2];
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14382, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_layout_commit", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14389, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._layout_commit", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14382, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_693_layout_commit(__pyx_self, __pyx_v_capture, __pyx_v_axis, __pyx_v_records);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14389, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_695_layout_commit(__pyx_self, __pyx_v_capture, __pyx_v_axis, __pyx_v_records);
 
   /* function exit code */
   goto __pyx_L0;
@@ -129774,7 +129999,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_694_layout_commit(PyObject *__p
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis, PyObject *__pyx_v_records) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_695_layout_commit(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_axis, PyObject *__pyx_v_records) {
   std::vector<meltygui::visual::Leaf>  __pyx_v_paint;
   std::vector<meltygui::visual::Leaf>  __pyx_v_items;
   meltygui::visual::Leaf __pyx_v_leaf;
@@ -129812,7 +130037,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_commit", 0);
 
-  /* "meltygui_imgui/core.pyx":14386
+  /* "meltygui_imgui/core.pyx":14393
  *     cdef vector[Leaf] paint, items
  *     cdef Leaf leaf
  *     if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:             # <<<<<<<<<<<<<<
@@ -129835,38 +130060,38 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     __pyx_t_1 = __pyx_t_3;
     goto __pyx_L4_bool_binop_done;
   }
-  __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_records); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_records); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __pyx_t_2 = ((!__pyx_t_3) != 0);
   if (!__pyx_t_2) {
   } else {
     __pyx_t_1 = __pyx_t_2;
     goto __pyx_L4_bool_binop_done;
   }
-  __pyx_t_4 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
-  __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_5);
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-  __pyx_t_2 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_cursor, Py_NE)); if (unlikely(__pyx_t_2 < 0)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_2 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_cursor, Py_NE)); if (unlikely(__pyx_t_2 < 0)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
   if (!__pyx_t_2) {
   } else {
     __pyx_t_1 = __pyx_t_2;
     goto __pyx_L4_bool_binop_done;
   }
-  __pyx_t_5 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_5 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_5);
-  __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_n_s_values); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_PyObject_GetAttrStr(__pyx_t_5, __pyx_n_s_values); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
-  __pyx_t_2 = (__Pyx_PySequence_ContainsTF(Py_None, __pyx_t_4, Py_EQ)); if (unlikely(__pyx_t_2 < 0)) __PYX_ERR(0, 14386, __pyx_L1_error)
+  __pyx_t_2 = (__Pyx_PySequence_ContainsTF(Py_None, __pyx_t_4, Py_EQ)); if (unlikely(__pyx_t_2 < 0)) __PYX_ERR(0, 14393, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
   __pyx_t_3 = (__pyx_t_2 != 0);
   __pyx_t_1 = __pyx_t_3;
   __pyx_L4_bool_binop_done:;
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14387
+    /* "meltygui_imgui/core.pyx":14394
  *     cdef Leaf leaf
  *     if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:
  *         return False             # <<<<<<<<<<<<<<
@@ -129878,7 +130103,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     __pyx_r = Py_False;
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14386
+    /* "meltygui_imgui/core.pyx":14393
  *     cdef vector[Leaf] paint, items
  *     cdef Leaf leaf
  *     if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:             # <<<<<<<<<<<<<<
@@ -129887,7 +130112,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14388
+  /* "meltygui_imgui/core.pyx":14395
  *     if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:
  *         return False
  *     for row in records:             # <<<<<<<<<<<<<<
@@ -129898,26 +130123,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     __pyx_t_4 = __pyx_v_records; __Pyx_INCREF(__pyx_t_4); __pyx_t_6 = 0;
     __pyx_t_7 = NULL;
   } else {
-    __pyx_t_6 = -1; __pyx_t_4 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14388, __pyx_L1_error)
+    __pyx_t_6 = -1; __pyx_t_4 = PyObject_GetIter(__pyx_v_records); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14395, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
-    __pyx_t_7 = Py_TYPE(__pyx_t_4)->tp_iternext; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14388, __pyx_L1_error)
+    __pyx_t_7 = Py_TYPE(__pyx_t_4)->tp_iternext; if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14395, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_7)) {
       if (likely(PyList_CheckExact(__pyx_t_4))) {
         if (__pyx_t_6 >= PyList_GET_SIZE(__pyx_t_4)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_5 = PyList_GET_ITEM(__pyx_t_4, __pyx_t_6); __Pyx_INCREF(__pyx_t_5); __pyx_t_6++; if (unlikely(0 < 0)) __PYX_ERR(0, 14388, __pyx_L1_error)
+        __pyx_t_5 = PyList_GET_ITEM(__pyx_t_4, __pyx_t_6); __Pyx_INCREF(__pyx_t_5); __pyx_t_6++; if (unlikely(0 < 0)) __PYX_ERR(0, 14395, __pyx_L1_error)
         #else
-        __pyx_t_5 = PySequence_ITEM(__pyx_t_4, __pyx_t_6); __pyx_t_6++; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14388, __pyx_L1_error)
+        __pyx_t_5 = PySequence_ITEM(__pyx_t_4, __pyx_t_6); __pyx_t_6++; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14395, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_5);
         #endif
       } else {
         if (__pyx_t_6 >= PyTuple_GET_SIZE(__pyx_t_4)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_5 = PyTuple_GET_ITEM(__pyx_t_4, __pyx_t_6); __Pyx_INCREF(__pyx_t_5); __pyx_t_6++; if (unlikely(0 < 0)) __PYX_ERR(0, 14388, __pyx_L1_error)
+        __pyx_t_5 = PyTuple_GET_ITEM(__pyx_t_4, __pyx_t_6); __Pyx_INCREF(__pyx_t_5); __pyx_t_6++; if (unlikely(0 < 0)) __PYX_ERR(0, 14395, __pyx_L1_error)
         #else
-        __pyx_t_5 = PySequence_ITEM(__pyx_t_4, __pyx_t_6); __pyx_t_6++; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14388, __pyx_L1_error)
+        __pyx_t_5 = PySequence_ITEM(__pyx_t_4, __pyx_t_6); __pyx_t_6++; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14395, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_5);
         #endif
       }
@@ -129927,7 +130152,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14388, __pyx_L1_error)
+          else __PYX_ERR(0, 14395, __pyx_L1_error)
         }
         break;
       }
@@ -129936,21 +130161,21 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     __Pyx_XDECREF_SET(__pyx_v_row, __pyx_t_5);
     __pyx_t_5 = 0;
 
-    /* "meltygui_imgui/core.pyx":14389
+    /* "meltygui_imgui/core.pyx":14396
  *         return False
  *     for row in records:
  *         if len(row.values) != 4:             # <<<<<<<<<<<<<<
  *             continue
  *         if None in row.values:
  */
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14389, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14396, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_8 = PyObject_Length(__pyx_t_5); if (unlikely(__pyx_t_8 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14389, __pyx_L1_error)
+    __pyx_t_8 = PyObject_Length(__pyx_t_5); if (unlikely(__pyx_t_8 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14396, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_1 = ((__pyx_t_8 != 4) != 0);
     if (__pyx_t_1) {
 
-      /* "meltygui_imgui/core.pyx":14390
+      /* "meltygui_imgui/core.pyx":14397
  *     for row in records:
  *         if len(row.values) != 4:
  *             continue             # <<<<<<<<<<<<<<
@@ -129959,7 +130184,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  */
       goto __pyx_L8_continue;
 
-      /* "meltygui_imgui/core.pyx":14389
+      /* "meltygui_imgui/core.pyx":14396
  *         return False
  *     for row in records:
  *         if len(row.values) != 4:             # <<<<<<<<<<<<<<
@@ -129968,21 +130193,21 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  */
     }
 
-    /* "meltygui_imgui/core.pyx":14391
+    /* "meltygui_imgui/core.pyx":14398
  *         if len(row.values) != 4:
  *             continue
  *         if None in row.values:             # <<<<<<<<<<<<<<
  *             return False
  *         x, y, r, b = row.values
  */
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14391, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14398, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_1 = (__Pyx_PySequence_ContainsTF(Py_None, __pyx_t_5, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14391, __pyx_L1_error)
+    __pyx_t_1 = (__Pyx_PySequence_ContainsTF(Py_None, __pyx_t_5, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14398, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_3 = (__pyx_t_1 != 0);
     if (__pyx_t_3) {
 
-      /* "meltygui_imgui/core.pyx":14392
+      /* "meltygui_imgui/core.pyx":14399
  *             continue
  *         if None in row.values:
  *             return False             # <<<<<<<<<<<<<<
@@ -129995,7 +130220,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       goto __pyx_L0;
 
-      /* "meltygui_imgui/core.pyx":14391
+      /* "meltygui_imgui/core.pyx":14398
  *         if len(row.values) != 4:
  *             continue
  *         if None in row.values:             # <<<<<<<<<<<<<<
@@ -130004,14 +130229,14 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  */
     }
 
-    /* "meltygui_imgui/core.pyx":14393
+    /* "meltygui_imgui/core.pyx":14400
  *         if None in row.values:
  *             return False
  *         x, y, r, b = row.values             # <<<<<<<<<<<<<<
  *         if row.kind in ("dummy", "invisible", "group"):
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
  */
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14393, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14400, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
     if ((likely(PyTuple_CheckExact(__pyx_t_5))) || (PyList_CheckExact(__pyx_t_5))) {
       PyObject* sequence = __pyx_t_5;
@@ -130019,7 +130244,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
       if (unlikely(size != 4)) {
         if (size > 4) __Pyx_RaiseTooManyValuesError(4);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14393, __pyx_L1_error)
+        __PYX_ERR(0, 14400, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -130042,7 +130267,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
         Py_ssize_t i;
         PyObject** temps[4] = {&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12};
         for (i=0; i < 4; i++) {
-          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14393, __pyx_L1_error)
+          PyObject* item = PySequence_ITEM(sequence, i); if (unlikely(!item)) __PYX_ERR(0, 14400, __pyx_L1_error)
           __Pyx_GOTREF(item);
           *(temps[i]) = item;
         }
@@ -130052,7 +130277,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     } else {
       Py_ssize_t index = -1;
       PyObject** temps[4] = {&__pyx_t_9,&__pyx_t_10,&__pyx_t_11,&__pyx_t_12};
-      __pyx_t_13 = PyObject_GetIter(__pyx_t_5); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14393, __pyx_L1_error)
+      __pyx_t_13 = PyObject_GetIter(__pyx_t_5); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14400, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_13);
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
       __pyx_t_14 = Py_TYPE(__pyx_t_13)->tp_iternext;
@@ -130061,7 +130286,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
         __Pyx_GOTREF(item);
         *(temps[index]) = item;
       }
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_14(__pyx_t_13), 4) < 0) __PYX_ERR(0, 14393, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_14(__pyx_t_13), 4) < 0) __PYX_ERR(0, 14400, __pyx_L1_error)
       __pyx_t_14 = NULL;
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
       goto __pyx_L13_unpacking_done;
@@ -130069,7 +130294,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
       __pyx_t_14 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14393, __pyx_L1_error)
+      __PYX_ERR(0, 14400, __pyx_L1_error)
       __pyx_L13_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_x, __pyx_t_9);
@@ -130081,61 +130306,61 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     __Pyx_XDECREF_SET(__pyx_v_b, __pyx_t_12);
     __pyx_t_12 = 0;
 
-    /* "meltygui_imgui/core.pyx":14394
+    /* "meltygui_imgui/core.pyx":14401
  *             return False
  *         x, y, r, b = row.values
  *         if row.kind in ("dummy", "invisible", "group"):             # <<<<<<<<<<<<<<
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
  *             items.push_back(leaf)
  */
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14394, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14401, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_dummy, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14394, __pyx_L1_error)
+    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_dummy, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14401, __pyx_L1_error)
     if (!__pyx_t_1) {
     } else {
       __pyx_t_3 = __pyx_t_1;
       goto __pyx_L15_bool_binop_done;
     }
-    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_invisible, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14394, __pyx_L1_error)
+    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_invisible, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14401, __pyx_L1_error)
     if (!__pyx_t_1) {
     } else {
       __pyx_t_3 = __pyx_t_1;
       goto __pyx_L15_bool_binop_done;
     }
-    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_group, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14394, __pyx_L1_error)
+    __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_group, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14401, __pyx_L1_error)
     __pyx_t_3 = __pyx_t_1;
     __pyx_L15_bool_binop_done:;
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_1 = (__pyx_t_3 != 0);
     if (__pyx_t_1) {
 
-      /* "meltygui_imgui/core.pyx":14395
+      /* "meltygui_imgui/core.pyx":14402
  *         x, y, r, b = row.values
  *         if row.kind in ("dummy", "invisible", "group"):
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)             # <<<<<<<<<<<<<<
  *             items.push_back(leaf)
  *         elif row.leaf is not None:
  */
-      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14395, __pyx_L1_error)
+      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_kind); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14402, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_5);
-      __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_invisible, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14395, __pyx_L1_error)
+      __pyx_t_1 = (__Pyx_PyString_Equals(__pyx_t_5, __pyx_n_s_invisible, Py_EQ)); if (unlikely(__pyx_t_1 < 0)) __PYX_ERR(0, 14402, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
       if (__pyx_t_1) {
-        __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_scope); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14395, __pyx_L1_error)
+        __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_scope); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14402, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_5);
-        __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_t_5); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14395, __pyx_L1_error)
+        __pyx_t_16 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_t_5); if (unlikely((__pyx_t_16 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
         __pyx_t_15 = __pyx_t_16;
       } else {
         __pyx_t_15 = 0;
       }
-      __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14395, __pyx_L1_error)
-      __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14395, __pyx_L1_error)
-      __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14395, __pyx_L1_error)
-      __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14395, __pyx_L1_error)
+      __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
+      __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
+      __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
+      __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
       __pyx_v_leaf.set(__pyx_t_15, 0, __pyx_t_17, __pyx_t_18, __pyx_t_19, __pyx_t_20);
 
-      /* "meltygui_imgui/core.pyx":14396
+      /* "meltygui_imgui/core.pyx":14403
  *         if row.kind in ("dummy", "invisible", "group"):
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
  *             items.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -130146,10 +130371,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
         __pyx_v_items.push_back(__pyx_v_leaf);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14396, __pyx_L1_error)
+        __PYX_ERR(0, 14403, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14394
+      /* "meltygui_imgui/core.pyx":14401
  *             return False
  *         x, y, r, b = row.values
  *         if row.kind in ("dummy", "invisible", "group"):             # <<<<<<<<<<<<<<
@@ -130159,38 +130384,38 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
       goto __pyx_L14;
     }
 
-    /* "meltygui_imgui/core.pyx":14397
+    /* "meltygui_imgui/core.pyx":14404
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
  *             items.push_back(leaf)
  *         elif row.leaf is not None:             # <<<<<<<<<<<<<<
  *             leaf.set(row.leaf, 0, x, y, r, b)
  *             paint.push_back(leaf)
  */
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_leaf); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14397, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_leaf); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14404, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
     __pyx_t_1 = (__pyx_t_5 != Py_None);
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_3 = (__pyx_t_1 != 0);
     if (__pyx_t_3) {
 
-      /* "meltygui_imgui/core.pyx":14398
+      /* "meltygui_imgui/core.pyx":14405
  *             items.push_back(leaf)
  *         elif row.leaf is not None:
  *             leaf.set(row.leaf, 0, x, y, r, b)             # <<<<<<<<<<<<<<
  *             paint.push_back(leaf)
  *         else:
  */
-      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_leaf); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14398, __pyx_L1_error)
+      __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_row, __pyx_n_s_leaf); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14405, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_5);
-      __pyx_t_15 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_t_5); if (unlikely((__pyx_t_15 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14398, __pyx_L1_error)
+      __pyx_t_15 = __Pyx_PyInt_As_unsigned_PY_LONG_LONG(__pyx_t_5); if (unlikely((__pyx_t_15 == (unsigned PY_LONG_LONG)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
-      __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14398, __pyx_L1_error)
-      __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14398, __pyx_L1_error)
-      __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14398, __pyx_L1_error)
-      __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14398, __pyx_L1_error)
+      __pyx_t_20 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_20 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L1_error)
+      __pyx_t_19 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_19 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L1_error)
+      __pyx_t_18 = __pyx_PyFloat_AsFloat(__pyx_v_r); if (unlikely((__pyx_t_18 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L1_error)
+      __pyx_t_17 = __pyx_PyFloat_AsFloat(__pyx_v_b); if (unlikely((__pyx_t_17 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L1_error)
       __pyx_v_leaf.set(__pyx_t_15, 0, __pyx_t_20, __pyx_t_19, __pyx_t_18, __pyx_t_17);
 
-      /* "meltygui_imgui/core.pyx":14399
+      /* "meltygui_imgui/core.pyx":14406
  *         elif row.leaf is not None:
  *             leaf.set(row.leaf, 0, x, y, r, b)
  *             paint.push_back(leaf)             # <<<<<<<<<<<<<<
@@ -130201,10 +130426,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
         __pyx_v_paint.push_back(__pyx_v_leaf);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14399, __pyx_L1_error)
+        __PYX_ERR(0, 14406, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14397
+      /* "meltygui_imgui/core.pyx":14404
  *             leaf.set(row.scope if row.kind == "invisible" else 0, 0, x, y, r, b)
  *             items.push_back(leaf)
  *         elif row.leaf is not None:             # <<<<<<<<<<<<<<
@@ -130214,7 +130439,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
       goto __pyx_L14;
     }
 
-    /* "meltygui_imgui/core.pyx":14401
+    /* "meltygui_imgui/core.pyx":14408
  *             paint.push_back(leaf)
  *         else:
  *             return False             # <<<<<<<<<<<<<<
@@ -130230,7 +130455,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
     }
     __pyx_L14:;
 
-    /* "meltygui_imgui/core.pyx":14388
+    /* "meltygui_imgui/core.pyx":14395
  *     if axis not in (0, 1, 2) or not records or records[-1].kind != "cursor" or None in records[-1].values:
  *         return False
  *     for row in records:             # <<<<<<<<<<<<<<
@@ -130241,7 +130466,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
   }
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-  /* "meltygui_imgui/core.pyx":14402
+  /* "meltygui_imgui/core.pyx":14409
  *         else:
  *             return False
  *     return layout_commit(capture._capture, axis, paint, items, _cast_tuple_ImVec2(records[-1].values))             # <<<<<<<<<<<<<<
@@ -130249,26 +130474,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  * 
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_4 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14402, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_GetItemInt(__pyx_v_records, -1L, long, 1, __Pyx_PyInt_From_long, 0, 1, 1); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14409, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
-  __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14402, __pyx_L1_error)
+  __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_t_4, __pyx_n_s_values); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14409, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_5);
   __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-  __pyx_t_21 = __pyx_f_14meltygui_imgui_4core__cast_tuple_ImVec2(__pyx_t_5); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14402, __pyx_L1_error)
+  __pyx_t_21 = __pyx_f_14meltygui_imgui_4core__cast_tuple_ImVec2(__pyx_t_5); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14409, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
   try {
     __pyx_t_22 = meltygui::layout_commit(__pyx_v_capture->_capture, __pyx_v_axis, __pyx_v_paint, __pyx_v_items, __pyx_t_21);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14402, __pyx_L1_error)
+    __PYX_ERR(0, 14409, __pyx_L1_error)
   }
-  __pyx_t_5 = __Pyx_PyBool_FromLong(__pyx_t_22); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14402, __pyx_L1_error)
+  __pyx_t_5 = __Pyx_PyBool_FromLong(__pyx_t_22); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14409, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_5);
   __pyx_r = __pyx_t_5;
   __pyx_t_5 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14382
+  /* "meltygui_imgui/core.pyx":14389
  * 
  * 
  * def _layout_commit(DrawCapture capture not None, int axis, records):             # <<<<<<<<<<<<<<
@@ -130298,7 +130523,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14405
+/* "meltygui_imgui/core.pyx":14412
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -130307,10 +130532,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_693_layout_commit(CYTHON_UNUSED
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_695_show_hierarchy[] = "_show_hierarchy(DrawCapture capture, bool on)\nOutline visual groups in the active run, including zero margins.";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_696_show_hierarchy = {"_show_hierarchy", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_695_show_hierarchy};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_698_show_hierarchy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_697_show_hierarchy[] = "_show_hierarchy(DrawCapture capture, bool on)\nOutline visual groups in the active run, including zero margins.";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_698_show_hierarchy = {"_show_hierarchy", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_698_show_hierarchy, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_697_show_hierarchy};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_698_show_hierarchy(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture = 0;
   int __pyx_v_on;
   int __pyx_lineno = 0;
@@ -130342,11 +130567,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy(PyObject *__
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_on)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14405, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, 1); __PYX_ERR(0, 14412, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14405, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "_show_hierarchy") < 0)) __PYX_ERR(0, 14412, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -130355,18 +130580,18 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy(PyObject *__
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
     __pyx_v_capture = ((struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *)values[0]);
-    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14405, __pyx_L3_error)
+    __pyx_v_on = __Pyx_PyObject_IsTrue(values[1]); if (unlikely((__pyx_v_on == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14412, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14405, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("_show_hierarchy", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14412, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._show_hierarchy", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14405, __pyx_L1_error)
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(__pyx_self, __pyx_v_capture, __pyx_v_on);
+  if (unlikely(!__Pyx_ArgTypeTest(((PyObject *)__pyx_v_capture), __pyx_ptype_14meltygui_imgui_4core_DrawCapture, 0, "capture", 0))) __PYX_ERR(0, 14412, __pyx_L1_error)
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_697_show_hierarchy(__pyx_self, __pyx_v_capture, __pyx_v_on);
 
   /* function exit code */
   goto __pyx_L0;
@@ -130377,7 +130602,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_696_show_hierarchy(PyObject *__
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_on) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_697_show_hierarchy(CYTHON_UNUSED PyObject *__pyx_self, struct __pyx_obj_14meltygui_imgui_4core_DrawCapture *__pyx_v_capture, int __pyx_v_on) {
   PyObject *__pyx_r = NULL;
   __Pyx_RefNannyDeclarations
   int __pyx_lineno = 0;
@@ -130385,7 +130610,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(CYTHON_UNUSE
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_show_hierarchy", 0);
 
-  /* "meltygui_imgui/core.pyx":14407
+  /* "meltygui_imgui/core.pyx":14414
  * def _show_hierarchy(DrawCapture capture not None, bint on):
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)             # <<<<<<<<<<<<<<
@@ -130396,10 +130621,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(CYTHON_UNUSE
     meltygui::show_hierarchy(__pyx_v_capture->_capture, __pyx_v_on);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14407, __pyx_L1_error)
+    __PYX_ERR(0, 14414, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14405
+  /* "meltygui_imgui/core.pyx":14412
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
@@ -130419,7 +130644,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_695_show_hierarchy(CYTHON_UNUSE
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14490
+/* "meltygui_imgui/core.pyx":14497
  *     cdef readonly object losses
  * 
  *     def __cinit__(self, scalar):             # <<<<<<<<<<<<<<
@@ -130456,7 +130681,7 @@ static int __pyx_pw_14meltygui_imgui_4core_11_LayoutTape_1__cinit__(PyObject *__
         else goto __pyx_L5_argtuple_error;
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "__cinit__") < 0)) __PYX_ERR(0, 14490, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "__cinit__") < 0)) __PYX_ERR(0, 14497, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 1) {
       goto __pyx_L5_argtuple_error;
@@ -130467,7 +130692,7 @@ static int __pyx_pw_14meltygui_imgui_4core_11_LayoutTape_1__cinit__(PyObject *__
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("__cinit__", 1, 1, 1, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14490, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("__cinit__", 1, 1, 1, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14497, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.__cinit__", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -130489,7 +130714,7 @@ static int __pyx_pf_14meltygui_imgui_4core_11_LayoutTape___cinit__(struct __pyx_
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("__cinit__", 0);
 
-  /* "meltygui_imgui/core.pyx":14491
+  /* "meltygui_imgui/core.pyx":14498
  * 
  *     def __cinit__(self, scalar):
  *         self.scalar = scalar             # <<<<<<<<<<<<<<
@@ -130502,14 +130727,14 @@ static int __pyx_pf_14meltygui_imgui_4core_11_LayoutTape___cinit__(struct __pyx_
   __Pyx_DECREF(__pyx_v_self->scalar);
   __pyx_v_self->scalar = __pyx_v_scalar;
 
-  /* "meltygui_imgui/core.pyx":14492
+  /* "meltygui_imgui/core.pyx":14499
  *     def __cinit__(self, scalar):
  *         self.scalar = scalar
  *         self.losses = []             # <<<<<<<<<<<<<<
  * 
  *     def start(self):
  */
-  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14492, __pyx_L1_error)
+  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14499, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_GIVEREF(__pyx_t_1);
   __Pyx_GOTREF(__pyx_v_self->losses);
@@ -130517,7 +130742,7 @@ static int __pyx_pf_14meltygui_imgui_4core_11_LayoutTape___cinit__(struct __pyx_
   __pyx_v_self->losses = __pyx_t_1;
   __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14490
+  /* "meltygui_imgui/core.pyx":14497
  *     cdef readonly object losses
  * 
  *     def __cinit__(self, scalar):             # <<<<<<<<<<<<<<
@@ -130537,7 +130762,7 @@ static int __pyx_pf_14meltygui_imgui_4core_11_LayoutTape___cinit__(struct __pyx_
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14494
+/* "meltygui_imgui/core.pyx":14501
  *         self.losses = []
  * 
  *     def start(self):             # <<<<<<<<<<<<<<
@@ -130567,7 +130792,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_2start(struct __p
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("start", 0);
 
-  /* "meltygui_imgui/core.pyx":14495
+  /* "meltygui_imgui/core.pyx":14502
  * 
  *     def start(self):
  *         self.tape.begin(<void*>self)             # <<<<<<<<<<<<<<
@@ -130578,10 +130803,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_2start(struct __p
     __pyx_v_self->tape.begin(((void *)__pyx_v_self));
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14495, __pyx_L1_error)
+    __PYX_ERR(0, 14502, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14496
+  /* "meltygui_imgui/core.pyx":14503
  *     def start(self):
  *         self.tape.begin(<void*>self)
  *         Py_INCREF(self)             # <<<<<<<<<<<<<<
@@ -130590,7 +130815,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_2start(struct __p
  */
   Py_INCREF(((PyObject *)__pyx_v_self));
 
-  /* "meltygui_imgui/core.pyx":14494
+  /* "meltygui_imgui/core.pyx":14501
  *         self.losses = []
  * 
  *     def start(self):             # <<<<<<<<<<<<<<
@@ -130610,7 +130835,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_2start(struct __p
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14498
+/* "meltygui_imgui/core.pyx":14505
  *         Py_INCREF(self)
  * 
  *     def stop(self):             # <<<<<<<<<<<<<<
@@ -130653,7 +130878,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("stop", 0);
 
-  /* "meltygui_imgui/core.pyx":14499
+  /* "meltygui_imgui/core.pyx":14506
  * 
  *     def stop(self):
  *         if active() != &self.tape:             # <<<<<<<<<<<<<<
@@ -130663,20 +130888,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
   __pyx_t_1 = ((meltygui::layout::active() != (&__pyx_v_self->tape)) != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":14500
+    /* "meltygui_imgui/core.pyx":14507
  *     def stop(self):
  *         if active() != &self.tape:
  *             raise RuntimeError("Layout recorder was not started")             # <<<<<<<<<<<<<<
  *         try:
  *             self.tape.end()
  */
-    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__153, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14500, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyObject_Call(__pyx_builtin_RuntimeError, __pyx_tuple__153, NULL); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14507, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __Pyx_Raise(__pyx_t_2, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
-    __PYX_ERR(0, 14500, __pyx_L1_error)
+    __PYX_ERR(0, 14507, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":14499
+    /* "meltygui_imgui/core.pyx":14506
  * 
  *     def stop(self):
  *         if active() != &self.tape:             # <<<<<<<<<<<<<<
@@ -130685,7 +130910,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14501
+  /* "meltygui_imgui/core.pyx":14508
  *         if active() != &self.tape:
  *             raise RuntimeError("Layout recorder was not started")
  *         try:             # <<<<<<<<<<<<<<
@@ -130694,7 +130919,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
  */
   /*try:*/ {
 
-    /* "meltygui_imgui/core.pyx":14502
+    /* "meltygui_imgui/core.pyx":14509
  *             raise RuntimeError("Layout recorder was not started")
  *         try:
  *             self.tape.end()             # <<<<<<<<<<<<<<
@@ -130705,11 +130930,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
       __pyx_v_self->tape.end();
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14502, __pyx_L5_error)
+      __PYX_ERR(0, 14509, __pyx_L5_error)
     }
   }
 
-  /* "meltygui_imgui/core.pyx":14504
+  /* "meltygui_imgui/core.pyx":14511
  *             self.tape.end()
  *         finally:
  *             if self.tape.unsupported >= 0:             # <<<<<<<<<<<<<<
@@ -130721,16 +130946,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
       __pyx_t_1 = ((__pyx_v_self->tape.unsupported >= 0) != 0);
       if (__pyx_t_1) {
 
-        /* "meltygui_imgui/core.pyx":14505
+        /* "meltygui_imgui/core.pyx":14512
  *         finally:
  *             if self.tape.unsupported >= 0:
  *                 self.losses.append((self.tape.unsupported, "unsupported native scope or styled advance"))             # <<<<<<<<<<<<<<
  *             Py_DECREF(self)
  * 
  */
-        __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_v_self->tape.unsupported); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14505, __pyx_L1_error)
+        __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_v_self->tape.unsupported); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14512, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_2);
-        __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14505, __pyx_L1_error)
+        __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14512, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_3);
         __Pyx_GIVEREF(__pyx_t_2);
         PyTuple_SET_ITEM(__pyx_t_3, 0, __pyx_t_2);
@@ -130738,10 +130963,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
         __Pyx_GIVEREF(__pyx_kp_s_unsupported_native_scope_or_styl);
         PyTuple_SET_ITEM(__pyx_t_3, 1, __pyx_kp_s_unsupported_native_scope_or_styl);
         __pyx_t_2 = 0;
-        __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_3); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14505, __pyx_L1_error)
+        __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_3); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14512, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
 
-        /* "meltygui_imgui/core.pyx":14504
+        /* "meltygui_imgui/core.pyx":14511
  *             self.tape.end()
  *         finally:
  *             if self.tape.unsupported >= 0:             # <<<<<<<<<<<<<<
@@ -130750,7 +130975,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
  */
       }
 
-      /* "meltygui_imgui/core.pyx":14506
+      /* "meltygui_imgui/core.pyx":14513
  *             if self.tape.unsupported >= 0:
  *                 self.losses.append((self.tape.unsupported, "unsupported native scope or styled advance"))
  *             Py_DECREF(self)             # <<<<<<<<<<<<<<
@@ -130777,7 +131002,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
       __pyx_t_5 = __pyx_lineno; __pyx_t_6 = __pyx_clineno; __pyx_t_7 = __pyx_filename;
       {
 
-        /* "meltygui_imgui/core.pyx":14504
+        /* "meltygui_imgui/core.pyx":14511
  *             self.tape.end()
  *         finally:
  *             if self.tape.unsupported >= 0:             # <<<<<<<<<<<<<<
@@ -130787,16 +131012,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
         __pyx_t_1 = ((__pyx_v_self->tape.unsupported >= 0) != 0);
         if (__pyx_t_1) {
 
-          /* "meltygui_imgui/core.pyx":14505
+          /* "meltygui_imgui/core.pyx":14512
  *         finally:
  *             if self.tape.unsupported >= 0:
  *                 self.losses.append((self.tape.unsupported, "unsupported native scope or styled advance"))             # <<<<<<<<<<<<<<
  *             Py_DECREF(self)
  * 
  */
-          __pyx_t_3 = __Pyx_PyInt_From_int(__pyx_v_self->tape.unsupported); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14505, __pyx_L9_error)
+          __pyx_t_3 = __Pyx_PyInt_From_int(__pyx_v_self->tape.unsupported); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14512, __pyx_L9_error)
           __Pyx_GOTREF(__pyx_t_3);
-          __pyx_t_2 = PyTuple_New(2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14505, __pyx_L9_error)
+          __pyx_t_2 = PyTuple_New(2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14512, __pyx_L9_error)
           __Pyx_GOTREF(__pyx_t_2);
           __Pyx_GIVEREF(__pyx_t_3);
           PyTuple_SET_ITEM(__pyx_t_2, 0, __pyx_t_3);
@@ -130804,10 +131029,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
           __Pyx_GIVEREF(__pyx_kp_s_unsupported_native_scope_or_styl);
           PyTuple_SET_ITEM(__pyx_t_2, 1, __pyx_kp_s_unsupported_native_scope_or_styl);
           __pyx_t_3 = 0;
-          __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_2); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14505, __pyx_L9_error)
+          __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_2); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14512, __pyx_L9_error)
           __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-          /* "meltygui_imgui/core.pyx":14504
+          /* "meltygui_imgui/core.pyx":14511
  *             self.tape.end()
  *         finally:
  *             if self.tape.unsupported >= 0:             # <<<<<<<<<<<<<<
@@ -130816,7 +131041,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
  */
         }
 
-        /* "meltygui_imgui/core.pyx":14506
+        /* "meltygui_imgui/core.pyx":14513
  *             if self.tape.unsupported >= 0:
  *                 self.losses.append((self.tape.unsupported, "unsupported native scope or styled advance"))
  *             Py_DECREF(self)             # <<<<<<<<<<<<<<
@@ -130854,7 +131079,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
     __pyx_L6:;
   }
 
-  /* "meltygui_imgui/core.pyx":14498
+  /* "meltygui_imgui/core.pyx":14505
  *         Py_INCREF(self)
  * 
  *     def stop(self):             # <<<<<<<<<<<<<<
@@ -130876,7 +131101,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_4stop(struct __py
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14508
+/* "meltygui_imgui/core.pyx":14515
  *             Py_DECREF(self)
  * 
  *     def seed(self):             # <<<<<<<<<<<<<<
@@ -130908,7 +131133,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_6seed(struct __py
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("seed", 0);
 
-  /* "meltygui_imgui/core.pyx":14509
+  /* "meltygui_imgui/core.pyx":14516
  * 
  *     def seed(self):
  *         self.tape.check(0)             # <<<<<<<<<<<<<<
@@ -130919,10 +131144,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_6seed(struct __py
     __pyx_v_self->tape.check(0);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14509, __pyx_L1_error)
+    __PYX_ERR(0, 14516, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14510
+  /* "meltygui_imgui/core.pyx":14517
  *     def seed(self):
  *         self.tape.check(0)
  *         return self.tape.seed()             # <<<<<<<<<<<<<<
@@ -130934,15 +131159,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_6seed(struct __py
     __pyx_t_1 = __pyx_v_self->tape.seed();
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14510, __pyx_L1_error)
+    __PYX_ERR(0, 14517, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14510, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14517, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_r = __pyx_t_2;
   __pyx_t_2 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14508
+  /* "meltygui_imgui/core.pyx":14515
  *             Py_DECREF(self)
  * 
  *     def seed(self):             # <<<<<<<<<<<<<<
@@ -130961,7 +131186,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_6seed(struct __py
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14512
+/* "meltygui_imgui/core.pyx":14519
  *         return self.tape.seed()
  * 
  *     def viewport(self, int x, int y):             # <<<<<<<<<<<<<<
@@ -131004,11 +131229,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_9viewport(PyObjec
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("viewport", 1, 2, 2, 1); __PYX_ERR(0, 14512, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("viewport", 1, 2, 2, 1); __PYX_ERR(0, 14519, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "viewport") < 0)) __PYX_ERR(0, 14512, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "viewport") < 0)) __PYX_ERR(0, 14519, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -131016,12 +131241,12 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_9viewport(PyObjec
       values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
-    __pyx_v_x = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_x == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14512, __pyx_L3_error)
-    __pyx_v_y = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_y == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14512, __pyx_L3_error)
+    __pyx_v_x = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_x == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
+    __pyx_v_y = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_y == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("viewport", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14512, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("viewport", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14519, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.viewport", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131042,7 +131267,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_8viewport(struct 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("viewport", 0);
 
-  /* "meltygui_imgui/core.pyx":14513
+  /* "meltygui_imgui/core.pyx":14520
  * 
  *     def viewport(self, int x, int y):
  *         self.tape.viewport(x, y)             # <<<<<<<<<<<<<<
@@ -131053,10 +131278,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_8viewport(struct 
     __pyx_v_self->tape.viewport(__pyx_v_x, __pyx_v_y);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14513, __pyx_L1_error)
+    __PYX_ERR(0, 14520, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14512
+  /* "meltygui_imgui/core.pyx":14519
  *         return self.tape.seed()
  * 
  *     def viewport(self, int x, int y):             # <<<<<<<<<<<<<<
@@ -131076,7 +131301,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_8viewport(struct 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14514
+/* "meltygui_imgui/core.pyx":14521
  *     def viewport(self, int x, int y):
  *         self.tape.viewport(x, y)
  *     def combine(self, int a, int b, double da, double db):             # <<<<<<<<<<<<<<
@@ -131125,23 +131350,23 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_11combine(PyObjec
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_b)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 1); __PYX_ERR(0, 14514, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 1); __PYX_ERR(0, 14521, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_da)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 2); __PYX_ERR(0, 14514, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 2); __PYX_ERR(0, 14521, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
         if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_db)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 3); __PYX_ERR(0, 14514, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, 3); __PYX_ERR(0, 14521, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "combine") < 0)) __PYX_ERR(0, 14514, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "combine") < 0)) __PYX_ERR(0, 14521, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 4) {
       goto __pyx_L5_argtuple_error;
@@ -131151,14 +131376,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_11combine(PyObjec
       values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
       values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
     }
-    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14514, __pyx_L3_error)
-    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14514, __pyx_L3_error)
-    __pyx_v_da = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_da == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14514, __pyx_L3_error)
-    __pyx_v_db = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_db == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14514, __pyx_L3_error)
+    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14521, __pyx_L3_error)
+    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14521, __pyx_L3_error)
+    __pyx_v_da = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_da == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14521, __pyx_L3_error)
+    __pyx_v_db = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_db == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14521, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14514, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("combine", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14521, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.combine", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131181,7 +131406,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_10combine(struct 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("combine", 0);
 
-  /* "meltygui_imgui/core.pyx":14515
+  /* "meltygui_imgui/core.pyx":14522
  *         self.tape.viewport(x, y)
  *     def combine(self, int a, int b, double da, double db):
  *         self.tape.check(a)             # <<<<<<<<<<<<<<
@@ -131192,10 +131417,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_10combine(struct 
     __pyx_v_self->tape.check(__pyx_v_a);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14515, __pyx_L1_error)
+    __PYX_ERR(0, 14522, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14516
+  /* "meltygui_imgui/core.pyx":14523
  *     def combine(self, int a, int b, double da, double db):
  *         self.tape.check(a)
  *         self.tape.check(b)             # <<<<<<<<<<<<<<
@@ -131206,10 +131431,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_10combine(struct 
     __pyx_v_self->tape.check(__pyx_v_b);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14516, __pyx_L1_error)
+    __PYX_ERR(0, 14523, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14517
+  /* "meltygui_imgui/core.pyx":14524
  *         self.tape.check(a)
  *         self.tape.check(b)
  *         return self.tape.linear(a, b, da, db)             # <<<<<<<<<<<<<<
@@ -131221,15 +131446,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_10combine(struct 
     __pyx_t_1 = __pyx_v_self->tape.linear(__pyx_v_a, __pyx_v_b, __pyx_v_da, __pyx_v_db);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14517, __pyx_L1_error)
+    __PYX_ERR(0, 14524, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14517, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14524, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_r = __pyx_t_2;
   __pyx_t_2 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14514
+  /* "meltygui_imgui/core.pyx":14521
  *     def viewport(self, int x, int y):
  *         self.tape.viewport(x, y)
  *     def combine(self, int a, int b, double da, double db):             # <<<<<<<<<<<<<<
@@ -131248,7 +131473,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_10combine(struct 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14519
+/* "meltygui_imgui/core.pyx":14526
  *         return self.tape.linear(a, b, da, db)
  * 
  *     def maximum(self, int a, int b, double x, double y):             # <<<<<<<<<<<<<<
@@ -131297,23 +131522,23 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_13maximum(PyObjec
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_b)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 1); __PYX_ERR(0, 14519, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 1); __PYX_ERR(0, 14526, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_x)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 2); __PYX_ERR(0, 14519, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 2); __PYX_ERR(0, 14526, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
         if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 3); __PYX_ERR(0, 14519, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, 3); __PYX_ERR(0, 14526, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "maximum") < 0)) __PYX_ERR(0, 14519, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "maximum") < 0)) __PYX_ERR(0, 14526, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 4) {
       goto __pyx_L5_argtuple_error;
@@ -131323,14 +131548,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_13maximum(PyObjec
       values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
       values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
     }
-    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
-    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
-    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
-    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14519, __pyx_L3_error)
+    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14526, __pyx_L3_error)
+    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14526, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14526, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14526, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14519, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("maximum", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14526, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.maximum", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131353,7 +131578,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_12maximum(struct 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("maximum", 0);
 
-  /* "meltygui_imgui/core.pyx":14520
+  /* "meltygui_imgui/core.pyx":14527
  * 
  *     def maximum(self, int a, int b, double x, double y):
  *         self.tape.check(a)             # <<<<<<<<<<<<<<
@@ -131364,10 +131589,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_12maximum(struct 
     __pyx_v_self->tape.check(__pyx_v_a);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14520, __pyx_L1_error)
+    __PYX_ERR(0, 14527, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14521
+  /* "meltygui_imgui/core.pyx":14528
  *     def maximum(self, int a, int b, double x, double y):
  *         self.tape.check(a)
  *         self.tape.check(b)             # <<<<<<<<<<<<<<
@@ -131378,10 +131603,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_12maximum(struct 
     __pyx_v_self->tape.check(__pyx_v_b);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14521, __pyx_L1_error)
+    __PYX_ERR(0, 14528, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14522
+  /* "meltygui_imgui/core.pyx":14529
  *         self.tape.check(a)
  *         self.tape.check(b)
  *         return self.tape.maximum(x, y, a, b)             # <<<<<<<<<<<<<<
@@ -131393,15 +131618,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_12maximum(struct 
     __pyx_t_1 = __pyx_v_self->tape.maximum(__pyx_v_x, __pyx_v_y, __pyx_v_a, __pyx_v_b);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14522, __pyx_L1_error)
+    __PYX_ERR(0, 14529, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14522, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14529, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_r = __pyx_t_2;
   __pyx_t_2 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14519
+  /* "meltygui_imgui/core.pyx":14526
  *         return self.tape.linear(a, b, da, db)
  * 
  *     def maximum(self, int a, int b, double x, double y):             # <<<<<<<<<<<<<<
@@ -131420,7 +131645,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_12maximum(struct 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14524
+/* "meltygui_imgui/core.pyx":14531
  *         return self.tape.maximum(x, y, a, b)
  * 
  *     def arithmetic(self, int a, int b, double x, double y, bint divide):             # <<<<<<<<<<<<<<
@@ -131472,29 +131697,29 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_15arithmetic(PyOb
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_b)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 1); __PYX_ERR(0, 14524, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 1); __PYX_ERR(0, 14531, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_x)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 2); __PYX_ERR(0, 14524, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 2); __PYX_ERR(0, 14531, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
         if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 3); __PYX_ERR(0, 14524, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 3); __PYX_ERR(0, 14531, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  4:
         if (likely((values[4] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_divide)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 4); __PYX_ERR(0, 14524, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, 4); __PYX_ERR(0, 14531, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "arithmetic") < 0)) __PYX_ERR(0, 14524, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "arithmetic") < 0)) __PYX_ERR(0, 14531, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 5) {
       goto __pyx_L5_argtuple_error;
@@ -131505,15 +131730,15 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_15arithmetic(PyOb
       values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
       values[4] = PyTuple_GET_ITEM(__pyx_args, 4);
     }
-    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14524, __pyx_L3_error)
-    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14524, __pyx_L3_error)
-    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14524, __pyx_L3_error)
-    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14524, __pyx_L3_error)
-    __pyx_v_divide = __Pyx_PyObject_IsTrue(values[4]); if (unlikely((__pyx_v_divide == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14524, __pyx_L3_error)
+    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14531, __pyx_L3_error)
+    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14531, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14531, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14531, __pyx_L3_error)
+    __pyx_v_divide = __Pyx_PyObject_IsTrue(values[4]); if (unlikely((__pyx_v_divide == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14531, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14524, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("arithmetic", 1, 5, 5, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14531, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.arithmetic", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131536,7 +131761,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_14arithmetic(stru
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("arithmetic", 0);
 
-  /* "meltygui_imgui/core.pyx":14525
+  /* "meltygui_imgui/core.pyx":14532
  * 
  *     def arithmetic(self, int a, int b, double x, double y, bint divide):
  *         self.tape.check(a)             # <<<<<<<<<<<<<<
@@ -131547,10 +131772,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_14arithmetic(stru
     __pyx_v_self->tape.check(__pyx_v_a);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14525, __pyx_L1_error)
+    __PYX_ERR(0, 14532, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14526
+  /* "meltygui_imgui/core.pyx":14533
  *     def arithmetic(self, int a, int b, double x, double y, bint divide):
  *         self.tape.check(a)
  *         self.tape.check(b)             # <<<<<<<<<<<<<<
@@ -131561,10 +131786,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_14arithmetic(stru
     __pyx_v_self->tape.check(__pyx_v_b);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14526, __pyx_L1_error)
+    __PYX_ERR(0, 14533, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14527
+  /* "meltygui_imgui/core.pyx":14534
  *         self.tape.check(a)
  *         self.tape.check(b)
  *         return self.tape.arithmetic(a, b, x, y, divide)             # <<<<<<<<<<<<<<
@@ -131576,15 +131801,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_14arithmetic(stru
     __pyx_t_1 = __pyx_v_self->tape.arithmetic(__pyx_v_a, __pyx_v_b, __pyx_v_x, __pyx_v_y, __pyx_v_divide);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14527, __pyx_L1_error)
+    __PYX_ERR(0, 14534, __pyx_L1_error)
   }
-  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14527, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyInt_From_int(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14534, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_r = __pyx_t_2;
   __pyx_t_2 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14524
+  /* "meltygui_imgui/core.pyx":14531
  *         return self.tape.maximum(x, y, a, b)
  * 
  *     def arithmetic(self, int a, int b, double x, double y, bint divide):             # <<<<<<<<<<<<<<
@@ -131603,7 +131828,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_14arithmetic(stru
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14529
+/* "meltygui_imgui/core.pyx":14536
  *         return self.tape.arithmetic(a, b, x, y, divide)
  * 
  *     def condition(self, int a, int b, double x, double y):             # <<<<<<<<<<<<<<
@@ -131652,23 +131877,23 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_17condition(PyObj
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_b)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 1); __PYX_ERR(0, 14529, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 1); __PYX_ERR(0, 14536, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_x)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 2); __PYX_ERR(0, 14529, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 2); __PYX_ERR(0, 14536, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
         if (likely((values[3] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_y)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 3); __PYX_ERR(0, 14529, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, 3); __PYX_ERR(0, 14536, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "condition") < 0)) __PYX_ERR(0, 14529, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "condition") < 0)) __PYX_ERR(0, 14536, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 4) {
       goto __pyx_L5_argtuple_error;
@@ -131678,14 +131903,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_17condition(PyObj
       values[2] = PyTuple_GET_ITEM(__pyx_args, 2);
       values[3] = PyTuple_GET_ITEM(__pyx_args, 3);
     }
-    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14529, __pyx_L3_error)
-    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14529, __pyx_L3_error)
-    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14529, __pyx_L3_error)
-    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14529, __pyx_L3_error)
+    __pyx_v_a = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_a == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14536, __pyx_L3_error)
+    __pyx_v_b = __Pyx_PyInt_As_int(values[1]); if (unlikely((__pyx_v_b == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14536, __pyx_L3_error)
+    __pyx_v_x = __pyx_PyFloat_AsDouble(values[2]); if (unlikely((__pyx_v_x == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14536, __pyx_L3_error)
+    __pyx_v_y = __pyx_PyFloat_AsDouble(values[3]); if (unlikely((__pyx_v_y == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14536, __pyx_L3_error)
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14529, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("condition", 1, 4, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14536, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.condition", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131711,7 +131936,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("condition", 0);
 
-  /* "meltygui_imgui/core.pyx":14530
+  /* "meltygui_imgui/core.pyx":14537
  * 
  *     def condition(self, int a, int b, double x, double y):
  *         self.tape.check(a)             # <<<<<<<<<<<<<<
@@ -131722,10 +131947,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
     __pyx_v_self->tape.check(__pyx_v_a);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14530, __pyx_L1_error)
+    __PYX_ERR(0, 14537, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14531
+  /* "meltygui_imgui/core.pyx":14538
  *     def condition(self, int a, int b, double x, double y):
  *         self.tape.check(a)
  *         self.tape.check(b)             # <<<<<<<<<<<<<<
@@ -131736,10 +131961,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
     __pyx_v_self->tape.check(__pyx_v_b);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14531, __pyx_L1_error)
+    __PYX_ERR(0, 14538, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14532
+  /* "meltygui_imgui/core.pyx":14539
  *         self.tape.check(a)
  *         self.tape.check(b)
  *         if a != b and x == y:             # <<<<<<<<<<<<<<
@@ -131757,16 +131982,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
   __pyx_L4_bool_binop_done:;
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14533
+    /* "meltygui_imgui/core.pyx":14540
  *         self.tape.check(b)
  *         if a != b and x == y:
  *             self.losses.append((self.tape.samples.size(), "comparison tie"))             # <<<<<<<<<<<<<<
  *         self.tape.condition(a, b, x, y)
  * 
  */
-    __pyx_t_3 = __Pyx_PyInt_FromSize_t(__pyx_v_self->tape.samples.size()); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14533, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyInt_FromSize_t(__pyx_v_self->tape.samples.size()); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14540, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
-    __pyx_t_4 = PyTuple_New(2); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14533, __pyx_L1_error)
+    __pyx_t_4 = PyTuple_New(2); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14540, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
     __Pyx_GIVEREF(__pyx_t_3);
     PyTuple_SET_ITEM(__pyx_t_4, 0, __pyx_t_3);
@@ -131774,10 +131999,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
     __Pyx_GIVEREF(__pyx_kp_s_comparison_tie);
     PyTuple_SET_ITEM(__pyx_t_4, 1, __pyx_kp_s_comparison_tie);
     __pyx_t_3 = 0;
-    __pyx_t_5 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_4); if (unlikely(__pyx_t_5 == ((int)-1))) __PYX_ERR(0, 14533, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_4); if (unlikely(__pyx_t_5 == ((int)-1))) __PYX_ERR(0, 14540, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
 
-    /* "meltygui_imgui/core.pyx":14532
+    /* "meltygui_imgui/core.pyx":14539
  *         self.tape.check(a)
  *         self.tape.check(b)
  *         if a != b and x == y:             # <<<<<<<<<<<<<<
@@ -131786,7 +132011,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14534
+  /* "meltygui_imgui/core.pyx":14541
  *         if a != b and x == y:
  *             self.losses.append((self.tape.samples.size(), "comparison tie"))
  *         self.tape.condition(a, b, x, y)             # <<<<<<<<<<<<<<
@@ -131797,10 +132022,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
     __pyx_v_self->tape.condition(__pyx_v_a, __pyx_v_b, __pyx_v_x, __pyx_v_y);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14534, __pyx_L1_error)
+    __PYX_ERR(0, 14541, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14529
+  /* "meltygui_imgui/core.pyx":14536
  *         return self.tape.arithmetic(a, b, x, y, divide)
  * 
  *     def condition(self, int a, int b, double x, double y):             # <<<<<<<<<<<<<<
@@ -131822,7 +132047,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_16condition(struc
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14536
+/* "meltygui_imgui/core.pyx":14543
  *         self.tape.condition(a, b, x, y)
  * 
  *     def lost(self, int node, reason):             # <<<<<<<<<<<<<<
@@ -131865,11 +132090,11 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_19lost(PyObject *
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_reason)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("lost", 1, 2, 2, 1); __PYX_ERR(0, 14536, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("lost", 1, 2, 2, 1); __PYX_ERR(0, 14543, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "lost") < 0)) __PYX_ERR(0, 14536, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "lost") < 0)) __PYX_ERR(0, 14543, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 2) {
       goto __pyx_L5_argtuple_error;
@@ -131877,12 +132102,12 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_19lost(PyObject *
       values[0] = PyTuple_GET_ITEM(__pyx_args, 0);
       values[1] = PyTuple_GET_ITEM(__pyx_args, 1);
     }
-    __pyx_v_node = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_node == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14536, __pyx_L3_error)
+    __pyx_v_node = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_node == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14543, __pyx_L3_error)
     __pyx_v_reason = values[1];
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("lost", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14536, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("lost", 1, 2, 2, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14543, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.lost", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -131906,7 +132131,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_18lost(struct __p
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("lost", 0);
 
-  /* "meltygui_imgui/core.pyx":14537
+  /* "meltygui_imgui/core.pyx":14544
  * 
  *     def lost(self, int node, reason):
  *         self.tape.check(node)             # <<<<<<<<<<<<<<
@@ -131917,19 +132142,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_18lost(struct __p
     __pyx_v_self->tape.check(__pyx_v_node);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14537, __pyx_L1_error)
+    __PYX_ERR(0, 14544, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14538
+  /* "meltygui_imgui/core.pyx":14545
  *     def lost(self, int node, reason):
  *         self.tape.check(node)
  *         self.losses.append((self.tape.samples.size(), reason))             # <<<<<<<<<<<<<<
  *         self.tape.lose(node)
  * 
  */
-  __pyx_t_1 = __Pyx_PyInt_FromSize_t(__pyx_v_self->tape.samples.size()); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14538, __pyx_L1_error)
+  __pyx_t_1 = __Pyx_PyInt_FromSize_t(__pyx_v_self->tape.samples.size()); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14545, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
-  __pyx_t_2 = PyTuple_New(2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14538, __pyx_L1_error)
+  __pyx_t_2 = PyTuple_New(2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14545, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __Pyx_GIVEREF(__pyx_t_1);
   PyTuple_SET_ITEM(__pyx_t_2, 0, __pyx_t_1);
@@ -131937,10 +132162,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_18lost(struct __p
   __Pyx_GIVEREF(__pyx_v_reason);
   PyTuple_SET_ITEM(__pyx_t_2, 1, __pyx_v_reason);
   __pyx_t_1 = 0;
-  __pyx_t_3 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_2); if (unlikely(__pyx_t_3 == ((int)-1))) __PYX_ERR(0, 14538, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_Append(__pyx_v_self->losses, __pyx_t_2); if (unlikely(__pyx_t_3 == ((int)-1))) __PYX_ERR(0, 14545, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-  /* "meltygui_imgui/core.pyx":14539
+  /* "meltygui_imgui/core.pyx":14546
  *         self.tape.check(node)
  *         self.losses.append((self.tape.samples.size(), reason))
  *         self.tape.lose(node)             # <<<<<<<<<<<<<<
@@ -131951,10 +132176,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_18lost(struct __p
     __pyx_v_self->tape.lose(__pyx_v_node);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14539, __pyx_L1_error)
+    __PYX_ERR(0, 14546, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14536
+  /* "meltygui_imgui/core.pyx":14543
  *         self.tape.condition(a, b, x, y)
  * 
  *     def lost(self, int node, reason):             # <<<<<<<<<<<<<<
@@ -131976,7 +132201,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_18lost(struct __p
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14541
+/* "meltygui_imgui/core.pyx":14548
  *         self.tape.lose(node)
  * 
  *     cdef void evaluate(self, changes, direction, const vector[int]* order) except *:             # <<<<<<<<<<<<<<
@@ -132005,7 +132230,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("evaluate", 0);
 
-  /* "meltygui_imgui/core.pyx":14542
+  /* "meltygui_imgui/core.pyx":14549
  * 
  *     cdef void evaluate(self, changes, direction, const vector[int]* order) except *:
  *         self.tape.reset()             # <<<<<<<<<<<<<<
@@ -132016,10 +132241,10 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
     __pyx_v_self->tape.reset();
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14542, __pyx_L1_error)
+    __PYX_ERR(0, 14549, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14543
+  /* "meltygui_imgui/core.pyx":14550
  *     cdef void evaluate(self, changes, direction, const vector[int]* order) except *:
  *         self.tape.reset()
  *         for node, amount in changes:             # <<<<<<<<<<<<<<
@@ -132030,26 +132255,26 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
     __pyx_t_1 = __pyx_v_changes; __Pyx_INCREF(__pyx_t_1); __pyx_t_2 = 0;
     __pyx_t_3 = NULL;
   } else {
-    __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_changes); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14543, __pyx_L1_error)
+    __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_changes); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14550, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14543, __pyx_L1_error)
+    __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14550, __pyx_L1_error)
   }
   for (;;) {
     if (likely(!__pyx_t_3)) {
       if (likely(PyList_CheckExact(__pyx_t_1))) {
         if (__pyx_t_2 >= PyList_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14543, __pyx_L1_error)
+        __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14550, __pyx_L1_error)
         #else
-        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14543, __pyx_L1_error)
+        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14550, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_4);
         #endif
       } else {
         if (__pyx_t_2 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14543, __pyx_L1_error)
+        __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14550, __pyx_L1_error)
         #else
-        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14543, __pyx_L1_error)
+        __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14550, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_4);
         #endif
       }
@@ -132059,7 +132284,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14543, __pyx_L1_error)
+          else __PYX_ERR(0, 14550, __pyx_L1_error)
         }
         break;
       }
@@ -132071,7 +132296,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       if (unlikely(size != 2)) {
         if (size > 2) __Pyx_RaiseTooManyValuesError(2);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14543, __pyx_L1_error)
+        __PYX_ERR(0, 14550, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -132084,15 +132309,15 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       __Pyx_INCREF(__pyx_t_5);
       __Pyx_INCREF(__pyx_t_6);
       #else
-      __pyx_t_5 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14543, __pyx_L1_error)
+      __pyx_t_5 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14550, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_5);
-      __pyx_t_6 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14543, __pyx_L1_error)
+      __pyx_t_6 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14550, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_6);
       #endif
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
     } else {
       Py_ssize_t index = -1;
-      __pyx_t_7 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14543, __pyx_L1_error)
+      __pyx_t_7 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14550, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       __pyx_t_8 = Py_TYPE(__pyx_t_7)->tp_iternext;
@@ -132100,7 +132325,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       __Pyx_GOTREF(__pyx_t_5);
       index = 1; __pyx_t_6 = __pyx_t_8(__pyx_t_7); if (unlikely(!__pyx_t_6)) goto __pyx_L5_unpacking_failed;
       __Pyx_GOTREF(__pyx_t_6);
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14543, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14550, __pyx_L1_error)
       __pyx_t_8 = NULL;
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       goto __pyx_L6_unpacking_done;
@@ -132108,7 +132333,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __pyx_t_8 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14543, __pyx_L1_error)
+      __PYX_ERR(0, 14550, __pyx_L1_error)
       __pyx_L6_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_node, __pyx_t_5);
@@ -132116,23 +132341,23 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
     __Pyx_XDECREF_SET(__pyx_v_amount, __pyx_t_6);
     __pyx_t_6 = 0;
 
-    /* "meltygui_imgui/core.pyx":14544
+    /* "meltygui_imgui/core.pyx":14551
  *         self.tape.reset()
  *         for node, amount in changes:
  *             self.tape.input(node, amount, False)             # <<<<<<<<<<<<<<
  *         if direction is not None:
  *             for node, amount in direction:
  */
-    __pyx_t_9 = __Pyx_PyInt_As_int(__pyx_v_node); if (unlikely((__pyx_t_9 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14544, __pyx_L1_error)
-    __pyx_t_10 = __pyx_PyFloat_AsDouble(__pyx_v_amount); if (unlikely((__pyx_t_10 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14544, __pyx_L1_error)
+    __pyx_t_9 = __Pyx_PyInt_As_int(__pyx_v_node); if (unlikely((__pyx_t_9 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14551, __pyx_L1_error)
+    __pyx_t_10 = __pyx_PyFloat_AsDouble(__pyx_v_amount); if (unlikely((__pyx_t_10 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14551, __pyx_L1_error)
     try {
       __pyx_v_self->tape.input(__pyx_t_9, __pyx_t_10, 0);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14544, __pyx_L1_error)
+      __PYX_ERR(0, 14551, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14543
+    /* "meltygui_imgui/core.pyx":14550
  *     cdef void evaluate(self, changes, direction, const vector[int]* order) except *:
  *         self.tape.reset()
  *         for node, amount in changes:             # <<<<<<<<<<<<<<
@@ -132142,7 +132367,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14545
+  /* "meltygui_imgui/core.pyx":14552
  *         for node, amount in changes:
  *             self.tape.input(node, amount, False)
  *         if direction is not None:             # <<<<<<<<<<<<<<
@@ -132153,7 +132378,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
   __pyx_t_12 = (__pyx_t_11 != 0);
   if (__pyx_t_12) {
 
-    /* "meltygui_imgui/core.pyx":14546
+    /* "meltygui_imgui/core.pyx":14553
  *             self.tape.input(node, amount, False)
  *         if direction is not None:
  *             for node, amount in direction:             # <<<<<<<<<<<<<<
@@ -132164,26 +132389,26 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       __pyx_t_1 = __pyx_v_direction; __Pyx_INCREF(__pyx_t_1); __pyx_t_2 = 0;
       __pyx_t_3 = NULL;
     } else {
-      __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_direction); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14546, __pyx_L1_error)
+      __pyx_t_2 = -1; __pyx_t_1 = PyObject_GetIter(__pyx_v_direction); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14553, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_1);
-      __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14546, __pyx_L1_error)
+      __pyx_t_3 = Py_TYPE(__pyx_t_1)->tp_iternext; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14553, __pyx_L1_error)
     }
     for (;;) {
       if (likely(!__pyx_t_3)) {
         if (likely(PyList_CheckExact(__pyx_t_1))) {
           if (__pyx_t_2 >= PyList_GET_SIZE(__pyx_t_1)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14546, __pyx_L1_error)
+          __pyx_t_4 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14553, __pyx_L1_error)
           #else
-          __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14546, __pyx_L1_error)
+          __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14553, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_4);
           #endif
         } else {
           if (__pyx_t_2 >= PyTuple_GET_SIZE(__pyx_t_1)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14546, __pyx_L1_error)
+          __pyx_t_4 = PyTuple_GET_ITEM(__pyx_t_1, __pyx_t_2); __Pyx_INCREF(__pyx_t_4); __pyx_t_2++; if (unlikely(0 < 0)) __PYX_ERR(0, 14553, __pyx_L1_error)
           #else
-          __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14546, __pyx_L1_error)
+          __pyx_t_4 = PySequence_ITEM(__pyx_t_1, __pyx_t_2); __pyx_t_2++; if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14553, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_4);
           #endif
         }
@@ -132193,7 +132418,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
           PyObject* exc_type = PyErr_Occurred();
           if (exc_type) {
             if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-            else __PYX_ERR(0, 14546, __pyx_L1_error)
+            else __PYX_ERR(0, 14553, __pyx_L1_error)
           }
           break;
         }
@@ -132205,7 +132430,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
         if (unlikely(size != 2)) {
           if (size > 2) __Pyx_RaiseTooManyValuesError(2);
           else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-          __PYX_ERR(0, 14546, __pyx_L1_error)
+          __PYX_ERR(0, 14553, __pyx_L1_error)
         }
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
         if (likely(PyTuple_CheckExact(sequence))) {
@@ -132218,15 +132443,15 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
         __Pyx_INCREF(__pyx_t_6);
         __Pyx_INCREF(__pyx_t_5);
         #else
-        __pyx_t_6 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14546, __pyx_L1_error)
+        __pyx_t_6 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14553, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_6);
-        __pyx_t_5 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14546, __pyx_L1_error)
+        __pyx_t_5 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14553, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_5);
         #endif
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
       } else {
         Py_ssize_t index = -1;
-        __pyx_t_7 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14546, __pyx_L1_error)
+        __pyx_t_7 = PyObject_GetIter(__pyx_t_4); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14553, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_7);
         __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
         __pyx_t_8 = Py_TYPE(__pyx_t_7)->tp_iternext;
@@ -132234,7 +132459,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
         __Pyx_GOTREF(__pyx_t_6);
         index = 1; __pyx_t_5 = __pyx_t_8(__pyx_t_7); if (unlikely(!__pyx_t_5)) goto __pyx_L10_unpacking_failed;
         __Pyx_GOTREF(__pyx_t_5);
-        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14546, __pyx_L1_error)
+        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14553, __pyx_L1_error)
         __pyx_t_8 = NULL;
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         goto __pyx_L11_unpacking_done;
@@ -132242,7 +132467,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         __pyx_t_8 = NULL;
         if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-        __PYX_ERR(0, 14546, __pyx_L1_error)
+        __PYX_ERR(0, 14553, __pyx_L1_error)
         __pyx_L11_unpacking_done:;
       }
       __Pyx_XDECREF_SET(__pyx_v_node, __pyx_t_6);
@@ -132250,23 +132475,23 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
       __Pyx_XDECREF_SET(__pyx_v_amount, __pyx_t_5);
       __pyx_t_5 = 0;
 
-      /* "meltygui_imgui/core.pyx":14547
+      /* "meltygui_imgui/core.pyx":14554
  *         if direction is not None:
  *             for node, amount in direction:
  *                 self.tape.input(node, amount, True)             # <<<<<<<<<<<<<<
  *         self.tape.forward(order)
  * 
  */
-      __pyx_t_9 = __Pyx_PyInt_As_int(__pyx_v_node); if (unlikely((__pyx_t_9 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14547, __pyx_L1_error)
-      __pyx_t_10 = __pyx_PyFloat_AsDouble(__pyx_v_amount); if (unlikely((__pyx_t_10 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14547, __pyx_L1_error)
+      __pyx_t_9 = __Pyx_PyInt_As_int(__pyx_v_node); if (unlikely((__pyx_t_9 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14554, __pyx_L1_error)
+      __pyx_t_10 = __pyx_PyFloat_AsDouble(__pyx_v_amount); if (unlikely((__pyx_t_10 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14554, __pyx_L1_error)
       try {
         __pyx_v_self->tape.input(__pyx_t_9, __pyx_t_10, 1);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14547, __pyx_L1_error)
+        __PYX_ERR(0, 14554, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14546
+      /* "meltygui_imgui/core.pyx":14553
  *             self.tape.input(node, amount, False)
  *         if direction is not None:
  *             for node, amount in direction:             # <<<<<<<<<<<<<<
@@ -132276,7 +132501,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
     }
     __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-    /* "meltygui_imgui/core.pyx":14545
+    /* "meltygui_imgui/core.pyx":14552
  *         for node, amount in changes:
  *             self.tape.input(node, amount, False)
  *         if direction is not None:             # <<<<<<<<<<<<<<
@@ -132285,7 +132510,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14548
+  /* "meltygui_imgui/core.pyx":14555
  *             for node, amount in direction:
  *                 self.tape.input(node, amount, True)
  *         self.tape.forward(order)             # <<<<<<<<<<<<<<
@@ -132294,7 +132519,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
  */
   __pyx_v_self->tape.forward(__pyx_v_order);
 
-  /* "meltygui_imgui/core.pyx":14541
+  /* "meltygui_imgui/core.pyx":14548
  *         self.tape.lose(node)
  * 
  *     cdef void evaluate(self, changes, direction, const vector[int]* order) except *:             # <<<<<<<<<<<<<<
@@ -132317,7 +132542,7 @@ static void __pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate(struct __pyx_o
   __Pyx_RefNannyFinishContext();
 }
 
-/* "meltygui_imgui/core.pyx":14550
+/* "meltygui_imgui/core.pyx":14557
  *         self.tape.forward(order)
  * 
  *     def predicted(self, int node, double value, changes, bint strict=False):             # <<<<<<<<<<<<<<
@@ -132366,13 +132591,13 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_21predicted(PyObj
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_value)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, 1); __PYX_ERR(0, 14550, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, 1); __PYX_ERR(0, 14557, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_changes)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, 2); __PYX_ERR(0, 14550, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, 2); __PYX_ERR(0, 14557, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  3:
@@ -132382,7 +132607,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_21predicted(PyObj
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "predicted") < 0)) __PYX_ERR(0, 14550, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "predicted") < 0)) __PYX_ERR(0, 14557, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -132395,18 +132620,18 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_21predicted(PyObj
         default: goto __pyx_L5_argtuple_error;
       }
     }
-    __pyx_v_node = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_node == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14550, __pyx_L3_error)
-    __pyx_v_value = __pyx_PyFloat_AsDouble(values[1]); if (unlikely((__pyx_v_value == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14550, __pyx_L3_error)
+    __pyx_v_node = __Pyx_PyInt_As_int(values[0]); if (unlikely((__pyx_v_node == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14557, __pyx_L3_error)
+    __pyx_v_value = __pyx_PyFloat_AsDouble(values[1]); if (unlikely((__pyx_v_value == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14557, __pyx_L3_error)
     __pyx_v_changes = values[2];
     if (values[3]) {
-      __pyx_v_strict = __Pyx_PyObject_IsTrue(values[3]); if (unlikely((__pyx_v_strict == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14550, __pyx_L3_error)
+      __pyx_v_strict = __Pyx_PyObject_IsTrue(values[3]); if (unlikely((__pyx_v_strict == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14557, __pyx_L3_error)
     } else {
       __pyx_v_strict = ((int)0);
     }
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14550, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("predicted", 0, 3, 4, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14557, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.predicted", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -132433,16 +132658,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("predicted", 0);
 
-  /* "meltygui_imgui/core.pyx":14553
+  /* "meltygui_imgui/core.pyx":14560
  *         """A returned measurement after placement, without another drawing call."""
  *         cdef double delta
  *         self.evaluate(changes, None, NULL)             # <<<<<<<<<<<<<<
  *         delta = self.tape.shift.at(node)
  *         if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):
  */
-  ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, Py_None, NULL); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14553, __pyx_L1_error)
+  ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, Py_None, NULL); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14560, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14554
+  /* "meltygui_imgui/core.pyx":14561
  *         cdef double delta
  *         self.evaluate(changes, None, NULL)
  *         delta = self.tape.shift.at(node)             # <<<<<<<<<<<<<<
@@ -132453,11 +132678,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
     __pyx_t_1 = __pyx_v_self->tape.shift.at(__pyx_v_node);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14554, __pyx_L1_error)
+    __PYX_ERR(0, 14561, __pyx_L1_error)
   }
   __pyx_v_delta = __pyx_t_1;
 
-  /* "meltygui_imgui/core.pyx":14555
+  /* "meltygui_imgui/core.pyx":14562
  *         self.evaluate(changes, None, NULL)
  *         delta = self.tape.shift.at(node)
  *         if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):             # <<<<<<<<<<<<<<
@@ -132481,7 +132706,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
   __pyx_L4_bool_binop_done:;
   if (__pyx_t_2) {
 
-    /* "meltygui_imgui/core.pyx":14556
+    /* "meltygui_imgui/core.pyx":14563
  *         delta = self.tape.shift.at(node)
  *         if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):
  *             return None             # <<<<<<<<<<<<<<
@@ -132492,7 +132717,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
     __pyx_r = Py_None; __Pyx_INCREF(Py_None);
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14555
+    /* "meltygui_imgui/core.pyx":14562
  *         self.evaluate(changes, None, NULL)
  *         delta = self.tape.shift.at(node)
  *         if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):             # <<<<<<<<<<<<<<
@@ -132501,7 +132726,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14557
+  /* "meltygui_imgui/core.pyx":14564
  *         if strict and (not isfinite(value + delta) or not isfinite(self.tape.shift[self.tape.guard])):
  *             return None
  *         return value if isnan(delta) else value + delta             # <<<<<<<<<<<<<<
@@ -132510,12 +132735,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
  */
   __Pyx_XDECREF(__pyx_r);
   if ((isnan(__pyx_v_delta) != 0)) {
-    __pyx_t_5 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14557, __pyx_L1_error)
+    __pyx_t_5 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14564, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
     __pyx_t_4 = __pyx_t_5;
     __pyx_t_5 = 0;
   } else {
-    __pyx_t_5 = PyFloat_FromDouble((__pyx_v_value + __pyx_v_delta)); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14557, __pyx_L1_error)
+    __pyx_t_5 = PyFloat_FromDouble((__pyx_v_value + __pyx_v_delta)); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14564, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
     __pyx_t_4 = __pyx_t_5;
     __pyx_t_5 = 0;
@@ -132524,7 +132749,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
   __pyx_t_4 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14550
+  /* "meltygui_imgui/core.pyx":14557
  *         self.tape.forward(order)
  * 
  *     def predicted(self, int node, double value, changes, bint strict=False):             # <<<<<<<<<<<<<<
@@ -132544,7 +132769,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_20predicted(struc
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14559
+/* "meltygui_imgui/core.pyx":14566
  *         return value if isnan(delta) else value + delta
  * 
  *     def results(self, record, direction=None, changes=()):             # <<<<<<<<<<<<<<
@@ -132602,7 +132827,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_23results(PyObjec
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "results") < 0)) __PYX_ERR(0, 14559, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "results") < 0)) __PYX_ERR(0, 14566, __pyx_L3_error)
       }
     } else {
       switch (PyTuple_GET_SIZE(__pyx_args)) {
@@ -132621,7 +132846,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_23results(PyObjec
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("results", 0, 1, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14559, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("results", 0, 1, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14566, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.results", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -132668,7 +132893,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("results", 0);
 
-  /* "meltygui_imgui/core.pyx":14564
+  /* "meltygui_imgui/core.pyx":14571
  *         cdef Sample* sample
  *         cdef double value
  *         if direction is not None or changes:             # <<<<<<<<<<<<<<
@@ -132682,21 +132907,21 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     __pyx_t_1 = __pyx_t_3;
     goto __pyx_L4_bool_binop_done;
   }
-  __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_changes); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14564, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_changes); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14571, __pyx_L1_error)
   __pyx_t_1 = __pyx_t_3;
   __pyx_L4_bool_binop_done:;
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14565
+    /* "meltygui_imgui/core.pyx":14572
  *         cdef double value
  *         if direction is not None or changes:
  *             self.evaluate(changes, direction, NULL)             # <<<<<<<<<<<<<<
  *         rows = []
  *         for i in range(self.tape.samples.size()):
  */
-    ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, NULL); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14565, __pyx_L1_error)
+    ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, NULL); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14572, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":14564
+    /* "meltygui_imgui/core.pyx":14571
  *         cdef Sample* sample
  *         cdef double value
  *         if direction is not None or changes:             # <<<<<<<<<<<<<<
@@ -132705,19 +132930,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14566
+  /* "meltygui_imgui/core.pyx":14573
  *         if direction is not None or changes:
  *             self.evaluate(changes, direction, NULL)
  *         rows = []             # <<<<<<<<<<<<<<
  *         for i in range(self.tape.samples.size()):
  *             sample = &self.tape.samples[i]
  */
-  __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14566, __pyx_L1_error)
+  __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14573, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   __pyx_v_rows = ((PyObject*)__pyx_t_4);
   __pyx_t_4 = 0;
 
-  /* "meltygui_imgui/core.pyx":14567
+  /* "meltygui_imgui/core.pyx":14574
  *             self.evaluate(changes, direction, NULL)
  *         rows = []
  *         for i in range(self.tape.samples.size()):             # <<<<<<<<<<<<<<
@@ -132729,7 +132954,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
   for (__pyx_t_7 = 0; __pyx_t_7 < __pyx_t_6; __pyx_t_7+=1) {
     __pyx_v_i = __pyx_t_7;
 
-    /* "meltygui_imgui/core.pyx":14568
+    /* "meltygui_imgui/core.pyx":14575
  *         rows = []
  *         for i in range(self.tape.samples.size()):
  *             sample = &self.tape.samples[i]             # <<<<<<<<<<<<<<
@@ -132738,19 +132963,19 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
     __pyx_v_sample = (&(__pyx_v_self->tape.samples[__pyx_v_i]));
 
-    /* "meltygui_imgui/core.pyx":14569
+    /* "meltygui_imgui/core.pyx":14576
  *         for i in range(self.tape.samples.size()):
  *             sample = &self.tape.samples[i]
  *             values = []             # <<<<<<<<<<<<<<
  *             for j in range(sample.count):
  *                 if direction is None:
  */
-    __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14569, __pyx_L1_error)
+    __pyx_t_4 = PyList_New(0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14576, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
     __Pyx_XDECREF_SET(__pyx_v_values, ((PyObject*)__pyx_t_4));
     __pyx_t_4 = 0;
 
-    /* "meltygui_imgui/core.pyx":14570
+    /* "meltygui_imgui/core.pyx":14577
  *             sample = &self.tape.samples[i]
  *             values = []
  *             for j in range(sample.count):             # <<<<<<<<<<<<<<
@@ -132762,7 +132987,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     for (__pyx_t_10 = 0; __pyx_t_10 < __pyx_t_9; __pyx_t_10+=1) {
       __pyx_v_j = __pyx_t_10;
 
-      /* "meltygui_imgui/core.pyx":14571
+      /* "meltygui_imgui/core.pyx":14578
  *             values = []
  *             for j in range(sample.count):
  *                 if direction is None:             # <<<<<<<<<<<<<<
@@ -132773,7 +132998,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
       __pyx_t_3 = (__pyx_t_1 != 0);
       if (__pyx_t_3) {
 
-        /* "meltygui_imgui/core.pyx":14572
+        /* "meltygui_imgui/core.pyx":14579
  *             for j in range(sample.count):
  *                 if direction is None:
  *                     value = sample.value[j]             # <<<<<<<<<<<<<<
@@ -132782,17 +133007,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
         __pyx_v_value = (__pyx_v_sample->value[__pyx_v_j]);
 
-        /* "meltygui_imgui/core.pyx":14573
+        /* "meltygui_imgui/core.pyx":14580
  *                 if direction is None:
  *                     value = sample.value[j]
  *                     if changes:             # <<<<<<<<<<<<<<
  *                         value += self.tape.shift[sample.node[j]] + self.tape.shift[sample.guard]
  *                 else:
  */
-        __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_changes); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14573, __pyx_L1_error)
+        __pyx_t_3 = __Pyx_PyObject_IsTrue(__pyx_v_changes); if (unlikely(__pyx_t_3 < 0)) __PYX_ERR(0, 14580, __pyx_L1_error)
         if (__pyx_t_3) {
 
-          /* "meltygui_imgui/core.pyx":14574
+          /* "meltygui_imgui/core.pyx":14581
  *                     value = sample.value[j]
  *                     if changes:
  *                         value += self.tape.shift[sample.node[j]] + self.tape.shift[sample.guard]             # <<<<<<<<<<<<<<
@@ -132801,7 +133026,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
           __pyx_v_value = (__pyx_v_value + ((__pyx_v_self->tape.shift[(__pyx_v_sample->node[__pyx_v_j])]) + (__pyx_v_self->tape.shift[__pyx_v_sample->guard])));
 
-          /* "meltygui_imgui/core.pyx":14573
+          /* "meltygui_imgui/core.pyx":14580
  *                 if direction is None:
  *                     value = sample.value[j]
  *                     if changes:             # <<<<<<<<<<<<<<
@@ -132810,7 +133035,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
         }
 
-        /* "meltygui_imgui/core.pyx":14571
+        /* "meltygui_imgui/core.pyx":14578
  *             values = []
  *             for j in range(sample.count):
  *                 if direction is None:             # <<<<<<<<<<<<<<
@@ -132820,7 +133045,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
         goto __pyx_L10;
       }
 
-      /* "meltygui_imgui/core.pyx":14576
+      /* "meltygui_imgui/core.pyx":14583
  *                         value += self.tape.shift[sample.node[j]] + self.tape.shift[sample.guard]
  *                 else:
  *                     value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]             # <<<<<<<<<<<<<<
@@ -132832,7 +133057,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
       }
       __pyx_L10:;
 
-      /* "meltygui_imgui/core.pyx":14577
+      /* "meltygui_imgui/core.pyx":14584
  *                 else:
  *                     value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]
  *                 values.append(None if isnan(value) else value)             # <<<<<<<<<<<<<<
@@ -132843,16 +133068,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
         __Pyx_INCREF(Py_None);
         __pyx_t_4 = Py_None;
       } else {
-        __pyx_t_11 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14577, __pyx_L1_error)
+        __pyx_t_11 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14584, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_11);
         __pyx_t_4 = __pyx_t_11;
         __pyx_t_11 = 0;
       }
-      __pyx_t_12 = __Pyx_PyList_Append(__pyx_v_values, __pyx_t_4); if (unlikely(__pyx_t_12 == ((int)-1))) __PYX_ERR(0, 14577, __pyx_L1_error)
+      __pyx_t_12 = __Pyx_PyList_Append(__pyx_v_values, __pyx_t_4); if (unlikely(__pyx_t_12 == ((int)-1))) __PYX_ERR(0, 14584, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
     }
 
-    /* "meltygui_imgui/core.pyx":14578
+    /* "meltygui_imgui/core.pyx":14585
  *                     value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]
  *                 values.append(None if isnan(value) else value)
  *             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,             # <<<<<<<<<<<<<<
@@ -132860,14 +133085,14 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  *         return tuple(rows)
  */
     __pyx_t_13 = __pyx_v_sample->kind;
-    __pyx_t_11 = __Pyx_decode_c_string(__pyx_t_13, 0, strlen(__pyx_t_13), NULL, NULL, PyUnicode_DecodeASCII); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14578, __pyx_L1_error)
+    __pyx_t_11 = __Pyx_decode_c_string(__pyx_t_13, 0, strlen(__pyx_t_13), NULL, NULL, PyUnicode_DecodeASCII); if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14585, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_11);
-    __pyx_t_14 = __Pyx_PyInt_From_unsigned_int(__pyx_v_sample->window); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14578, __pyx_L1_error)
+    __pyx_t_14 = __Pyx_PyInt_From_unsigned_int(__pyx_v_sample->window); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14585, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_14);
-    __pyx_t_15 = __Pyx_PyInt_From_unsigned_int(__pyx_v_sample->scope); if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 14578, __pyx_L1_error)
+    __pyx_t_15 = __Pyx_PyInt_From_unsigned_int(__pyx_v_sample->scope); if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 14585, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_15);
 
-    /* "meltygui_imgui/core.pyx":14579
+    /* "meltygui_imgui/core.pyx":14586
  *                 values.append(None if isnan(value) else value)
  *             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,
  *                                sample.leaf or None, tuple(values)))             # <<<<<<<<<<<<<<
@@ -132876,7 +133101,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  */
     if (!__pyx_v_sample->leaf) {
     } else {
-      __pyx_t_17 = __Pyx_PyInt_From_unsigned_PY_LONG_LONG(__pyx_v_sample->leaf); if (unlikely(!__pyx_t_17)) __PYX_ERR(0, 14579, __pyx_L1_error)
+      __pyx_t_17 = __Pyx_PyInt_From_unsigned_PY_LONG_LONG(__pyx_v_sample->leaf); if (unlikely(!__pyx_t_17)) __PYX_ERR(0, 14586, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_17);
       __pyx_t_16 = __pyx_t_17;
       __pyx_t_17 = 0;
@@ -132885,7 +133110,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     __Pyx_INCREF(Py_None);
     __pyx_t_16 = Py_None;
     __pyx_L12_bool_binop_done:;
-    __pyx_t_17 = PyList_AsTuple(__pyx_v_values); if (unlikely(!__pyx_t_17)) __PYX_ERR(0, 14579, __pyx_L1_error)
+    __pyx_t_17 = PyList_AsTuple(__pyx_v_values); if (unlikely(!__pyx_t_17)) __PYX_ERR(0, 14586, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_17);
     __Pyx_INCREF(__pyx_v_record);
     __pyx_t_18 = __pyx_v_record; __pyx_t_19 = NULL;
@@ -132903,7 +133128,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     #if CYTHON_FAST_PYCALL
     if (PyFunction_Check(__pyx_t_18)) {
       PyObject *__pyx_temp[6] = {__pyx_t_19, __pyx_t_11, __pyx_t_14, __pyx_t_15, __pyx_t_16, __pyx_t_17};
-      __pyx_t_4 = __Pyx_PyFunction_FastCall(__pyx_t_18, __pyx_temp+1-__pyx_t_8, 5+__pyx_t_8); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14578, __pyx_L1_error)
+      __pyx_t_4 = __Pyx_PyFunction_FastCall(__pyx_t_18, __pyx_temp+1-__pyx_t_8, 5+__pyx_t_8); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14585, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_19); __pyx_t_19 = 0;
       __Pyx_GOTREF(__pyx_t_4);
       __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
@@ -132916,7 +133141,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     #if CYTHON_FAST_PYCCALL
     if (__Pyx_PyFastCFunction_Check(__pyx_t_18)) {
       PyObject *__pyx_temp[6] = {__pyx_t_19, __pyx_t_11, __pyx_t_14, __pyx_t_15, __pyx_t_16, __pyx_t_17};
-      __pyx_t_4 = __Pyx_PyCFunction_FastCall(__pyx_t_18, __pyx_temp+1-__pyx_t_8, 5+__pyx_t_8); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14578, __pyx_L1_error)
+      __pyx_t_4 = __Pyx_PyCFunction_FastCall(__pyx_t_18, __pyx_temp+1-__pyx_t_8, 5+__pyx_t_8); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14585, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_19); __pyx_t_19 = 0;
       __Pyx_GOTREF(__pyx_t_4);
       __Pyx_DECREF(__pyx_t_11); __pyx_t_11 = 0;
@@ -132927,7 +133152,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
     } else
     #endif
     {
-      __pyx_t_20 = PyTuple_New(5+__pyx_t_8); if (unlikely(!__pyx_t_20)) __PYX_ERR(0, 14578, __pyx_L1_error)
+      __pyx_t_20 = PyTuple_New(5+__pyx_t_8); if (unlikely(!__pyx_t_20)) __PYX_ERR(0, 14585, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_20);
       if (__pyx_t_19) {
         __Pyx_GIVEREF(__pyx_t_19); PyTuple_SET_ITEM(__pyx_t_20, 0, __pyx_t_19); __pyx_t_19 = NULL;
@@ -132948,24 +133173,24 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
       __pyx_t_15 = 0;
       __pyx_t_16 = 0;
       __pyx_t_17 = 0;
-      __pyx_t_4 = __Pyx_PyObject_Call(__pyx_t_18, __pyx_t_20, NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14578, __pyx_L1_error)
+      __pyx_t_4 = __Pyx_PyObject_Call(__pyx_t_18, __pyx_t_20, NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14585, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_4);
       __Pyx_DECREF(__pyx_t_20); __pyx_t_20 = 0;
     }
     __Pyx_DECREF(__pyx_t_18); __pyx_t_18 = 0;
 
-    /* "meltygui_imgui/core.pyx":14578
+    /* "meltygui_imgui/core.pyx":14585
  *                     value = self.tape.slope[sample.node[j]] + self.tape.slope[sample.guard]
  *                 values.append(None if isnan(value) else value)
  *             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,             # <<<<<<<<<<<<<<
  *                                sample.leaf or None, tuple(values)))
  *         return tuple(rows)
  */
-    __pyx_t_12 = __Pyx_PyList_Append(__pyx_v_rows, __pyx_t_4); if (unlikely(__pyx_t_12 == ((int)-1))) __PYX_ERR(0, 14578, __pyx_L1_error)
+    __pyx_t_12 = __Pyx_PyList_Append(__pyx_v_rows, __pyx_t_4); if (unlikely(__pyx_t_12 == ((int)-1))) __PYX_ERR(0, 14585, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
   }
 
-  /* "meltygui_imgui/core.pyx":14580
+  /* "meltygui_imgui/core.pyx":14587
  *             rows.append(record(sample.kind.decode('ascii'), sample.window, sample.scope,
  *                                sample.leaf or None, tuple(values)))
  *         return tuple(rows)             # <<<<<<<<<<<<<<
@@ -132973,13 +133198,13 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
  *     def boundaries(self, edges, changes, direction):
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_4 = PyList_AsTuple(__pyx_v_rows); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14580, __pyx_L1_error)
+  __pyx_t_4 = PyList_AsTuple(__pyx_v_rows); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14587, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_4);
   __pyx_r = __pyx_t_4;
   __pyx_t_4 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14559
+  /* "meltygui_imgui/core.pyx":14566
  *         return value if isnan(delta) else value + delta
  * 
  *     def results(self, record, direction=None, changes=()):             # <<<<<<<<<<<<<<
@@ -133008,7 +133233,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_22results(struct 
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14582
+/* "meltygui_imgui/core.pyx":14589
  *         return tuple(rows)
  * 
  *     def boundaries(self, edges, changes, direction):             # <<<<<<<<<<<<<<
@@ -133054,17 +133279,17 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_25boundaries(PyOb
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_changes)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, 1); __PYX_ERR(0, 14582, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, 1); __PYX_ERR(0, 14589, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_direction)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, 2); __PYX_ERR(0, 14582, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, 2); __PYX_ERR(0, 14589, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "boundaries") < 0)) __PYX_ERR(0, 14582, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "boundaries") < 0)) __PYX_ERR(0, 14589, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 3) {
       goto __pyx_L5_argtuple_error;
@@ -133079,7 +133304,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_25boundaries(PyOb
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14582, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("boundaries", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14589, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.boundaries", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -133133,7 +133358,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("boundaries", 0);
 
-  /* "meltygui_imgui/core.pyx":14590
+  /* "meltygui_imgui/core.pyx":14597
  *         cdef LayoutNode* n
  *         cdef double gap, rate
  *         cdef bint crossed = False, uncertain = False             # <<<<<<<<<<<<<<
@@ -133143,7 +133368,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   __pyx_v_crossed = 0;
   __pyx_v_uncertain = 0;
 
-  /* "meltygui_imgui/core.pyx":14591
+  /* "meltygui_imgui/core.pyx":14598
  *         cdef double gap, rate
  *         cdef bint crossed = False, uncertain = False
  *         if edges is None:             # <<<<<<<<<<<<<<
@@ -133154,7 +133379,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   __pyx_t_2 = (__pyx_t_1 != 0);
   if (__pyx_t_2) {
 
-    /* "meltygui_imgui/core.pyx":14592
+    /* "meltygui_imgui/core.pyx":14599
  *         cdef bint crossed = False, uncertain = False
  *         if edges is None:
  *             targets.push_back(self.tape.guard)             # <<<<<<<<<<<<<<
@@ -133165,10 +133390,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       __pyx_v_targets.push_back(__pyx_v_self->tape.guard);
     } catch(...) {
       __Pyx_CppExn2PyErr();
-      __PYX_ERR(0, 14592, __pyx_L1_error)
+      __PYX_ERR(0, 14599, __pyx_L1_error)
     }
 
-    /* "meltygui_imgui/core.pyx":14593
+    /* "meltygui_imgui/core.pyx":14600
  *         if edges is None:
  *             targets.push_back(self.tape.guard)
  *             for i in range(self.tape.samples.size()):             # <<<<<<<<<<<<<<
@@ -133180,7 +133405,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     for (__pyx_t_5 = 0; __pyx_t_5 < __pyx_t_4; __pyx_t_5+=1) {
       __pyx_v_i = __pyx_t_5;
 
-      /* "meltygui_imgui/core.pyx":14594
+      /* "meltygui_imgui/core.pyx":14601
  *             targets.push_back(self.tape.guard)
  *             for i in range(self.tape.samples.size()):
  *                 sample = &self.tape.samples[i]             # <<<<<<<<<<<<<<
@@ -133189,7 +133414,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
       __pyx_v_sample = (&(__pyx_v_self->tape.samples[__pyx_v_i]));
 
-      /* "meltygui_imgui/core.pyx":14595
+      /* "meltygui_imgui/core.pyx":14602
  *             for i in range(self.tape.samples.size()):
  *                 sample = &self.tape.samples[i]
  *                 targets.push_back(sample.guard)             # <<<<<<<<<<<<<<
@@ -133200,10 +133425,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __pyx_v_targets.push_back(__pyx_v_sample->guard);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14595, __pyx_L1_error)
+        __PYX_ERR(0, 14602, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14596
+      /* "meltygui_imgui/core.pyx":14603
  *                 sample = &self.tape.samples[i]
  *                 targets.push_back(sample.guard)
  *                 for edge in range(sample.count):             # <<<<<<<<<<<<<<
@@ -133215,7 +133440,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       for (__pyx_t_8 = 0; __pyx_t_8 < __pyx_t_7; __pyx_t_8+=1) {
         __pyx_v_edge = __pyx_t_8;
 
-        /* "meltygui_imgui/core.pyx":14597
+        /* "meltygui_imgui/core.pyx":14604
  *                 targets.push_back(sample.guard)
  *                 for edge in range(sample.count):
  *                     targets.push_back(sample.node[edge])             # <<<<<<<<<<<<<<
@@ -133226,12 +133451,12 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
           __pyx_v_targets.push_back((__pyx_v_sample->node[__pyx_v_edge]));
         } catch(...) {
           __Pyx_CppExn2PyErr();
-          __PYX_ERR(0, 14597, __pyx_L1_error)
+          __PYX_ERR(0, 14604, __pyx_L1_error)
         }
       }
     }
 
-    /* "meltygui_imgui/core.pyx":14591
+    /* "meltygui_imgui/core.pyx":14598
  *         cdef double gap, rate
  *         cdef bint crossed = False, uncertain = False
  *         if edges is None:             # <<<<<<<<<<<<<<
@@ -133241,7 +133466,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     goto __pyx_L3;
   }
 
-  /* "meltygui_imgui/core.pyx":14599
+  /* "meltygui_imgui/core.pyx":14606
  *                     targets.push_back(sample.node[edge])
  *         else:
  *             for i, edge in edges:             # <<<<<<<<<<<<<<
@@ -133253,26 +133478,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       __pyx_t_9 = __pyx_v_edges; __Pyx_INCREF(__pyx_t_9); __pyx_t_10 = 0;
       __pyx_t_11 = NULL;
     } else {
-      __pyx_t_10 = -1; __pyx_t_9 = PyObject_GetIter(__pyx_v_edges); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14599, __pyx_L1_error)
+      __pyx_t_10 = -1; __pyx_t_9 = PyObject_GetIter(__pyx_v_edges); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14606, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_9);
-      __pyx_t_11 = Py_TYPE(__pyx_t_9)->tp_iternext; if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14599, __pyx_L1_error)
+      __pyx_t_11 = Py_TYPE(__pyx_t_9)->tp_iternext; if (unlikely(!__pyx_t_11)) __PYX_ERR(0, 14606, __pyx_L1_error)
     }
     for (;;) {
       if (likely(!__pyx_t_11)) {
         if (likely(PyList_CheckExact(__pyx_t_9))) {
           if (__pyx_t_10 >= PyList_GET_SIZE(__pyx_t_9)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_12 = PyList_GET_ITEM(__pyx_t_9, __pyx_t_10); __Pyx_INCREF(__pyx_t_12); __pyx_t_10++; if (unlikely(0 < 0)) __PYX_ERR(0, 14599, __pyx_L1_error)
+          __pyx_t_12 = PyList_GET_ITEM(__pyx_t_9, __pyx_t_10); __Pyx_INCREF(__pyx_t_12); __pyx_t_10++; if (unlikely(0 < 0)) __PYX_ERR(0, 14606, __pyx_L1_error)
           #else
-          __pyx_t_12 = PySequence_ITEM(__pyx_t_9, __pyx_t_10); __pyx_t_10++; if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14599, __pyx_L1_error)
+          __pyx_t_12 = PySequence_ITEM(__pyx_t_9, __pyx_t_10); __pyx_t_10++; if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14606, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_12);
           #endif
         } else {
           if (__pyx_t_10 >= PyTuple_GET_SIZE(__pyx_t_9)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_12 = PyTuple_GET_ITEM(__pyx_t_9, __pyx_t_10); __Pyx_INCREF(__pyx_t_12); __pyx_t_10++; if (unlikely(0 < 0)) __PYX_ERR(0, 14599, __pyx_L1_error)
+          __pyx_t_12 = PyTuple_GET_ITEM(__pyx_t_9, __pyx_t_10); __Pyx_INCREF(__pyx_t_12); __pyx_t_10++; if (unlikely(0 < 0)) __PYX_ERR(0, 14606, __pyx_L1_error)
           #else
-          __pyx_t_12 = PySequence_ITEM(__pyx_t_9, __pyx_t_10); __pyx_t_10++; if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14599, __pyx_L1_error)
+          __pyx_t_12 = PySequence_ITEM(__pyx_t_9, __pyx_t_10); __pyx_t_10++; if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14606, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_12);
           #endif
         }
@@ -133282,7 +133507,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
           PyObject* exc_type = PyErr_Occurred();
           if (exc_type) {
             if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-            else __PYX_ERR(0, 14599, __pyx_L1_error)
+            else __PYX_ERR(0, 14606, __pyx_L1_error)
           }
           break;
         }
@@ -133294,7 +133519,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         if (unlikely(size != 2)) {
           if (size > 2) __Pyx_RaiseTooManyValuesError(2);
           else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-          __PYX_ERR(0, 14599, __pyx_L1_error)
+          __PYX_ERR(0, 14606, __pyx_L1_error)
         }
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
         if (likely(PyTuple_CheckExact(sequence))) {
@@ -133307,15 +133532,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __Pyx_INCREF(__pyx_t_13);
         __Pyx_INCREF(__pyx_t_14);
         #else
-        __pyx_t_13 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14599, __pyx_L1_error)
+        __pyx_t_13 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14606, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_13);
-        __pyx_t_14 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14599, __pyx_L1_error)
+        __pyx_t_14 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14606, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_14);
         #endif
         __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
       } else {
         Py_ssize_t index = -1;
-        __pyx_t_15 = PyObject_GetIter(__pyx_t_12); if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 14599, __pyx_L1_error)
+        __pyx_t_15 = PyObject_GetIter(__pyx_t_12); if (unlikely(!__pyx_t_15)) __PYX_ERR(0, 14606, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_15);
         __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
         __pyx_t_16 = Py_TYPE(__pyx_t_15)->tp_iternext;
@@ -133323,7 +133548,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __Pyx_GOTREF(__pyx_t_13);
         index = 1; __pyx_t_14 = __pyx_t_16(__pyx_t_15); if (unlikely(!__pyx_t_14)) goto __pyx_L10_unpacking_failed;
         __Pyx_GOTREF(__pyx_t_14);
-        if (__Pyx_IternextUnpackEndCheck(__pyx_t_16(__pyx_t_15), 2) < 0) __PYX_ERR(0, 14599, __pyx_L1_error)
+        if (__Pyx_IternextUnpackEndCheck(__pyx_t_16(__pyx_t_15), 2) < 0) __PYX_ERR(0, 14606, __pyx_L1_error)
         __pyx_t_16 = NULL;
         __Pyx_DECREF(__pyx_t_15); __pyx_t_15 = 0;
         goto __pyx_L11_unpacking_done;
@@ -133331,17 +133556,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __Pyx_DECREF(__pyx_t_15); __pyx_t_15 = 0;
         __pyx_t_16 = NULL;
         if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-        __PYX_ERR(0, 14599, __pyx_L1_error)
+        __PYX_ERR(0, 14606, __pyx_L1_error)
         __pyx_L11_unpacking_done:;
       }
-      __pyx_t_5 = __Pyx_PyInt_As_size_t(__pyx_t_13); if (unlikely((__pyx_t_5 == (size_t)-1) && PyErr_Occurred())) __PYX_ERR(0, 14599, __pyx_L1_error)
+      __pyx_t_5 = __Pyx_PyInt_As_size_t(__pyx_t_13); if (unlikely((__pyx_t_5 == (size_t)-1) && PyErr_Occurred())) __PYX_ERR(0, 14606, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
-      __pyx_t_6 = __Pyx_PyInt_As_int(__pyx_t_14); if (unlikely((__pyx_t_6 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14599, __pyx_L1_error)
+      __pyx_t_6 = __Pyx_PyInt_As_int(__pyx_t_14); if (unlikely((__pyx_t_6 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14606, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
       __pyx_v_i = __pyx_t_5;
       __pyx_v_edge = __pyx_t_6;
 
-      /* "meltygui_imgui/core.pyx":14600
+      /* "meltygui_imgui/core.pyx":14607
  *         else:
  *             for i, edge in edges:
  *                 sample = &self.tape.samples.at(i)             # <<<<<<<<<<<<<<
@@ -133352,11 +133577,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __pyx_t_17 = __pyx_v_self->tape.samples.at(__pyx_v_i);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14600, __pyx_L1_error)
+        __PYX_ERR(0, 14607, __pyx_L1_error)
       }
       __pyx_v_sample = (&__pyx_t_17);
 
-      /* "meltygui_imgui/core.pyx":14601
+      /* "meltygui_imgui/core.pyx":14608
  *             for i, edge in edges:
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:             # <<<<<<<<<<<<<<
@@ -133374,20 +133599,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       __pyx_L13_bool_binop_done:;
       if (unlikely(__pyx_t_2)) {
 
-        /* "meltygui_imgui/core.pyx":14602
+        /* "meltygui_imgui/core.pyx":14609
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:
  *                     raise IndexError("Invalid layout component")             # <<<<<<<<<<<<<<
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)
  */
-        __pyx_t_12 = __Pyx_PyObject_Call(__pyx_builtin_IndexError, __pyx_tuple__154, NULL); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14602, __pyx_L1_error)
+        __pyx_t_12 = __Pyx_PyObject_Call(__pyx_builtin_IndexError, __pyx_tuple__154, NULL); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14609, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_12);
         __Pyx_Raise(__pyx_t_12, 0, 0, 0);
         __Pyx_DECREF(__pyx_t_12); __pyx_t_12 = 0;
-        __PYX_ERR(0, 14602, __pyx_L1_error)
+        __PYX_ERR(0, 14609, __pyx_L1_error)
 
-        /* "meltygui_imgui/core.pyx":14601
+        /* "meltygui_imgui/core.pyx":14608
  *             for i, edge in edges:
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:             # <<<<<<<<<<<<<<
@@ -133396,7 +133621,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
       }
 
-      /* "meltygui_imgui/core.pyx":14603
+      /* "meltygui_imgui/core.pyx":14610
  *                 if edge < 0 or edge >= sample.count:
  *                     raise IndexError("Invalid layout component")
  *                 targets.push_back(sample.node[edge])             # <<<<<<<<<<<<<<
@@ -133407,10 +133632,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __pyx_v_targets.push_back((__pyx_v_sample->node[__pyx_v_edge]));
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14603, __pyx_L1_error)
+        __PYX_ERR(0, 14610, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14604
+      /* "meltygui_imgui/core.pyx":14611
  *                     raise IndexError("Invalid layout component")
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)             # <<<<<<<<<<<<<<
@@ -133421,10 +133646,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
         __pyx_v_targets.push_back(__pyx_v_sample->guard);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14604, __pyx_L1_error)
+        __PYX_ERR(0, 14611, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14599
+      /* "meltygui_imgui/core.pyx":14606
  *                     targets.push_back(sample.node[edge])
  *         else:
  *             for i, edge in edges:             # <<<<<<<<<<<<<<
@@ -133436,7 +133661,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   }
   __pyx_L3:;
 
-  /* "meltygui_imgui/core.pyx":14605
+  /* "meltygui_imgui/core.pyx":14612
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)
  *         order = self.tape.dependencies(targets)             # <<<<<<<<<<<<<<
@@ -133447,32 +133672,32 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     __pyx_t_18 = __pyx_v_self->tape.dependencies(__pyx_v_targets);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14605, __pyx_L1_error)
+    __PYX_ERR(0, 14612, __pyx_L1_error)
   }
   __pyx_v_order = __pyx_t_18;
 
-  /* "meltygui_imgui/core.pyx":14606
+  /* "meltygui_imgui/core.pyx":14613
  *                 targets.push_back(sample.guard)
  *         order = self.tape.dependencies(targets)
  *         self.evaluate(changes, direction, &order)             # <<<<<<<<<<<<<<
  *         result = {}
  *         for i in range(order.size()):
  */
-  ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, (&__pyx_v_order)); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14606, __pyx_L1_error)
+  ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, (&__pyx_v_order)); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14613, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14607
+  /* "meltygui_imgui/core.pyx":14614
  *         order = self.tape.dependencies(targets)
  *         self.evaluate(changes, direction, &order)
  *         result = {}             # <<<<<<<<<<<<<<
  *         for i in range(order.size()):
  *             node = order[i]
  */
-  __pyx_t_9 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14607, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14614, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __pyx_v_result = ((PyObject*)__pyx_t_9);
   __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14608
+  /* "meltygui_imgui/core.pyx":14615
  *         self.evaluate(changes, direction, &order)
  *         result = {}
  *         for i in range(order.size()):             # <<<<<<<<<<<<<<
@@ -133484,7 +133709,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   for (__pyx_t_5 = 0; __pyx_t_5 < __pyx_t_20; __pyx_t_5+=1) {
     __pyx_v_i = __pyx_t_5;
 
-    /* "meltygui_imgui/core.pyx":14609
+    /* "meltygui_imgui/core.pyx":14616
  *         result = {}
  *         for i in range(order.size()):
  *             node = order[i]             # <<<<<<<<<<<<<<
@@ -133493,7 +133718,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
     __pyx_v_node = (__pyx_v_order[__pyx_v_i]);
 
-    /* "meltygui_imgui/core.pyx":14610
+    /* "meltygui_imgui/core.pyx":14617
  *         for i in range(order.size()):
  *             node = order[i]
  *             n = &self.tape.nodes[node]             # <<<<<<<<<<<<<<
@@ -133502,7 +133727,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
     __pyx_v_n = (&(__pyx_v_self->tape.nodes[__pyx_v_node]));
 
-    /* "meltygui_imgui/core.pyx":14611
+    /* "meltygui_imgui/core.pyx":14618
  *             node = order[i]
  *             n = &self.tape.nodes[node]
  *             if n.op != LayoutMaximum and n.op != LayoutGuard:             # <<<<<<<<<<<<<<
@@ -133520,7 +133745,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     }
     if (__pyx_t_2) {
 
-      /* "meltygui_imgui/core.pyx":14612
+      /* "meltygui_imgui/core.pyx":14619
  *             n = &self.tape.nodes[node]
  *             if n.op != LayoutMaximum and n.op != LayoutGuard:
  *                 continue             # <<<<<<<<<<<<<<
@@ -133529,7 +133754,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
       goto __pyx_L15_continue;
 
-      /* "meltygui_imgui/core.pyx":14611
+      /* "meltygui_imgui/core.pyx":14618
  *             node = order[i]
  *             n = &self.tape.nodes[node]
  *             if n.op != LayoutMaximum and n.op != LayoutGuard:             # <<<<<<<<<<<<<<
@@ -133538,7 +133763,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
     }
 
-    /* "meltygui_imgui/core.pyx":14613
+    /* "meltygui_imgui/core.pyx":14620
  *             if n.op != LayoutMaximum and n.op != LayoutGuard:
  *                 continue
  *             gap = (n.x + self.tape.shift[n.a]) - (n.y + self.tape.shift[n.b])             # <<<<<<<<<<<<<<
@@ -133547,7 +133772,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
     __pyx_v_gap = ((__pyx_v_n->x + (__pyx_v_self->tape.shift[__pyx_v_n->a])) - (__pyx_v_n->y + (__pyx_v_self->tape.shift[__pyx_v_n->b])));
 
-    /* "meltygui_imgui/core.pyx":14614
+    /* "meltygui_imgui/core.pyx":14621
  *                 continue
  *             gap = (n.x + self.tape.shift[n.a]) - (n.y + self.tape.shift[n.b])
  *             rate = self.tape.slope[n.a] - self.tape.slope[n.b]             # <<<<<<<<<<<<<<
@@ -133556,7 +133781,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
     __pyx_v_rate = ((__pyx_v_self->tape.slope[__pyx_v_n->a]) - (__pyx_v_self->tape.slope[__pyx_v_n->b]));
 
-    /* "meltygui_imgui/core.pyx":14615
+    /* "meltygui_imgui/core.pyx":14622
  *             gap = (n.x + self.tape.shift[n.a]) - (n.y + self.tape.shift[n.b])
  *             rate = self.tape.slope[n.a] - self.tape.slope[n.b]
  *             kind = "max" if n.op == LayoutMaximum else "guard"             # <<<<<<<<<<<<<<
@@ -133573,7 +133798,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     __Pyx_XDECREF_SET(__pyx_v_kind, __pyx_t_9);
     __pyx_t_9 = 0;
 
-    /* "meltygui_imgui/core.pyx":14616
+    /* "meltygui_imgui/core.pyx":14623
  *             rate = self.tape.slope[n.a] - self.tape.slope[n.b]
  *             kind = "max" if n.op == LayoutMaximum else "guard"
  *             result[kind, node] = (None if crossed or isnan(gap) else gap,             # <<<<<<<<<<<<<<
@@ -133593,13 +133818,13 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       __Pyx_INCREF(Py_None);
       __pyx_t_9 = Py_None;
     } else {
-      __pyx_t_12 = PyFloat_FromDouble(__pyx_v_gap); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14616, __pyx_L1_error)
+      __pyx_t_12 = PyFloat_FromDouble(__pyx_v_gap); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14623, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_12);
       __pyx_t_9 = __pyx_t_12;
       __pyx_t_12 = 0;
     }
 
-    /* "meltygui_imgui/core.pyx":14617
+    /* "meltygui_imgui/core.pyx":14624
  *             kind = "max" if n.op == LayoutMaximum else "guard"
  *             result[kind, node] = (None if crossed or isnan(gap) else gap,
  *                                   None if uncertain or isnan(rate) else rate)             # <<<<<<<<<<<<<<
@@ -133619,20 +133844,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
       __Pyx_INCREF(Py_None);
       __pyx_t_12 = Py_None;
     } else {
-      __pyx_t_14 = PyFloat_FromDouble(__pyx_v_rate); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14617, __pyx_L1_error)
+      __pyx_t_14 = PyFloat_FromDouble(__pyx_v_rate); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14624, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_14);
       __pyx_t_12 = __pyx_t_14;
       __pyx_t_14 = 0;
     }
 
-    /* "meltygui_imgui/core.pyx":14616
+    /* "meltygui_imgui/core.pyx":14623
  *             rate = self.tape.slope[n.a] - self.tape.slope[n.b]
  *             kind = "max" if n.op == LayoutMaximum else "guard"
  *             result[kind, node] = (None if crossed or isnan(gap) else gap,             # <<<<<<<<<<<<<<
  *                                   None if uncertain or isnan(rate) else rate)
  *             # The gate itself still describes where a fresh submission is needed.
  */
-    __pyx_t_14 = PyTuple_New(2); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14616, __pyx_L1_error)
+    __pyx_t_14 = PyTuple_New(2); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14623, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_14);
     __Pyx_GIVEREF(__pyx_t_9);
     PyTuple_SET_ITEM(__pyx_t_14, 0, __pyx_t_9);
@@ -133640,9 +133865,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     PyTuple_SET_ITEM(__pyx_t_14, 1, __pyx_t_12);
     __pyx_t_9 = 0;
     __pyx_t_12 = 0;
-    __pyx_t_12 = __Pyx_PyInt_From_int(__pyx_v_node); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14616, __pyx_L1_error)
+    __pyx_t_12 = __Pyx_PyInt_From_int(__pyx_v_node); if (unlikely(!__pyx_t_12)) __PYX_ERR(0, 14623, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_12);
-    __pyx_t_9 = PyTuple_New(2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14616, __pyx_L1_error)
+    __pyx_t_9 = PyTuple_New(2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14623, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_INCREF(__pyx_v_kind);
     __Pyx_GIVEREF(__pyx_v_kind);
@@ -133650,11 +133875,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     __Pyx_GIVEREF(__pyx_t_12);
     PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_12);
     __pyx_t_12 = 0;
-    if (unlikely(PyDict_SetItem(__pyx_v_result, __pyx_t_9, __pyx_t_14) < 0)) __PYX_ERR(0, 14616, __pyx_L1_error)
+    if (unlikely(PyDict_SetItem(__pyx_v_result, __pyx_t_9, __pyx_t_14) < 0)) __PYX_ERR(0, 14623, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
     __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
 
-    /* "meltygui_imgui/core.pyx":14619
+    /* "meltygui_imgui/core.pyx":14626
  *                                   None if uncertain or isnan(rate) else rate)
  *             # The gate itself still describes where a fresh submission is needed.
  *             if n.op == LayoutGuard:             # <<<<<<<<<<<<<<
@@ -133664,7 +133889,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     __pyx_t_2 = ((__pyx_v_n->op == meltygui::layout::Node::Check) != 0);
     if (__pyx_t_2) {
 
-      /* "meltygui_imgui/core.pyx":14620
+      /* "meltygui_imgui/core.pyx":14627
  *             # The gate itself still describes where a fresh submission is needed.
  *             if n.op == LayoutGuard:
  *                 crossed |= isnan(self.tape.shift[node])             # <<<<<<<<<<<<<<
@@ -133673,7 +133898,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
       __pyx_v_crossed = (__pyx_v_crossed | isnan((__pyx_v_self->tape.shift[__pyx_v_node])));
 
-      /* "meltygui_imgui/core.pyx":14621
+      /* "meltygui_imgui/core.pyx":14628
  *             if n.op == LayoutGuard:
  *                 crossed |= isnan(self.tape.shift[node])
  *                 uncertain |= isnan(self.tape.slope[node])             # <<<<<<<<<<<<<<
@@ -133682,7 +133907,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
  */
       __pyx_v_uncertain = (__pyx_v_uncertain | isnan((__pyx_v_self->tape.slope[__pyx_v_node])));
 
-      /* "meltygui_imgui/core.pyx":14619
+      /* "meltygui_imgui/core.pyx":14626
  *                                   None if uncertain or isnan(rate) else rate)
  *             # The gate itself still describes where a fresh submission is needed.
  *             if n.op == LayoutGuard:             # <<<<<<<<<<<<<<
@@ -133693,7 +133918,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
     __pyx_L15_continue:;
   }
 
-  /* "meltygui_imgui/core.pyx":14622
+  /* "meltygui_imgui/core.pyx":14629
  *                 crossed |= isnan(self.tape.shift[node])
  *                 uncertain |= isnan(self.tape.slope[node])
  *         return result             # <<<<<<<<<<<<<<
@@ -133705,7 +133930,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   __pyx_r = __pyx_v_result;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14582
+  /* "meltygui_imgui/core.pyx":14589
  *         return tuple(rows)
  * 
  *     def boundaries(self, edges, changes, direction):             # <<<<<<<<<<<<<<
@@ -133730,7 +133955,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_24boundaries(stru
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14624
+/* "meltygui_imgui/core.pyx":14631
  *         return result
  * 
  *     def sweep(self, points, measures, directions):             # <<<<<<<<<<<<<<
@@ -133776,17 +134001,17 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_27sweep(PyObject 
         case  1:
         if (likely((values[1] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_measures)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, 1); __PYX_ERR(0, 14624, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, 1); __PYX_ERR(0, 14631, __pyx_L3_error)
         }
         CYTHON_FALLTHROUGH;
         case  2:
         if (likely((values[2] = __Pyx_PyDict_GetItemStr(__pyx_kwds, __pyx_n_s_directions)) != 0)) kw_args--;
         else {
-          __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, 2); __PYX_ERR(0, 14624, __pyx_L3_error)
+          __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, 2); __PYX_ERR(0, 14631, __pyx_L3_error)
         }
       }
       if (unlikely(kw_args > 0)) {
-        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "sweep") < 0)) __PYX_ERR(0, 14624, __pyx_L3_error)
+        if (unlikely(__Pyx_ParseOptionalKeywords(__pyx_kwds, __pyx_pyargnames, 0, values, pos_args, "sweep") < 0)) __PYX_ERR(0, 14631, __pyx_L3_error)
       }
     } else if (PyTuple_GET_SIZE(__pyx_args) != 3) {
       goto __pyx_L5_argtuple_error;
@@ -133801,7 +134026,7 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_11_LayoutTape_27sweep(PyObject 
   }
   goto __pyx_L4_argument_unpacking_done;
   __pyx_L5_argtuple_error:;
-  __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14624, __pyx_L3_error)
+  __Pyx_RaiseArgtupleInvalid("sweep", 1, 3, 3, PyTuple_GET_SIZE(__pyx_args)); __PYX_ERR(0, 14631, __pyx_L3_error)
   __pyx_L3_error:;
   __Pyx_AddTraceback("meltygui_imgui.core._LayoutTape.sweep", __pyx_clineno, __pyx_lineno, __pyx_filename);
   __Pyx_RefNannyFinishContext();
@@ -133866,7 +134091,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("sweep", 0);
 
-  /* "meltygui_imgui/core.pyx":14631
+  /* "meltygui_imgui/core.pyx":14638
  *         cdef Sample* sample
  *         cdef double value
  *         cdef vector[double]* slope = &self.tape.slope             # <<<<<<<<<<<<<<
@@ -133875,26 +134100,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
   __pyx_v_slope = (&__pyx_v_self->tape.slope);
 
-  /* "meltygui_imgui/core.pyx":14632
+  /* "meltygui_imgui/core.pyx":14639
  *         cdef double value
  *         cdef vector[double]* slope = &self.tape.slope
  *         names = []             # <<<<<<<<<<<<<<
  *         for name, (start, end) in measures.items():
  *             names.append(name)
  */
-  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14632, __pyx_L1_error)
+  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14639, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_v_names = ((PyObject*)__pyx_t_1);
   __pyx_t_1 = 0;
 
-  /* "meltygui_imgui/core.pyx":14633
+  /* "meltygui_imgui/core.pyx":14640
  *         cdef vector[double]* slope = &self.tape.slope
  *         names = []
  *         for name, (start, end) in measures.items():             # <<<<<<<<<<<<<<
  *             names.append(name)
  *             for endpoint in (start, end):
  */
-  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_v_measures, __pyx_n_s_items); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14633, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_v_measures, __pyx_n_s_items); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14640, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_t_3 = NULL;
   if (CYTHON_UNPACK_METHODS && likely(PyMethod_Check(__pyx_t_2))) {
@@ -133908,16 +134133,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   }
   __pyx_t_1 = (__pyx_t_3) ? __Pyx_PyObject_CallOneArg(__pyx_t_2, __pyx_t_3) : __Pyx_PyObject_CallNoArg(__pyx_t_2);
   __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
-  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14633, __pyx_L1_error)
+  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14640, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
   if (likely(PyList_CheckExact(__pyx_t_1)) || PyTuple_CheckExact(__pyx_t_1)) {
     __pyx_t_2 = __pyx_t_1; __Pyx_INCREF(__pyx_t_2); __pyx_t_4 = 0;
     __pyx_t_5 = NULL;
   } else {
-    __pyx_t_4 = -1; __pyx_t_2 = PyObject_GetIter(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14633, __pyx_L1_error)
+    __pyx_t_4 = -1; __pyx_t_2 = PyObject_GetIter(__pyx_t_1); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14640, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
-    __pyx_t_5 = Py_TYPE(__pyx_t_2)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14633, __pyx_L1_error)
+    __pyx_t_5 = Py_TYPE(__pyx_t_2)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14640, __pyx_L1_error)
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
   for (;;) {
@@ -133925,17 +134150,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       if (likely(PyList_CheckExact(__pyx_t_2))) {
         if (__pyx_t_4 >= PyList_GET_SIZE(__pyx_t_2)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_1 = PyList_GET_ITEM(__pyx_t_2, __pyx_t_4); __Pyx_INCREF(__pyx_t_1); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14633, __pyx_L1_error)
+        __pyx_t_1 = PyList_GET_ITEM(__pyx_t_2, __pyx_t_4); __Pyx_INCREF(__pyx_t_1); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14640, __pyx_L1_error)
         #else
-        __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14633, __pyx_L1_error)
+        __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14640, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_1);
         #endif
       } else {
         if (__pyx_t_4 >= PyTuple_GET_SIZE(__pyx_t_2)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_2, __pyx_t_4); __Pyx_INCREF(__pyx_t_1); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14633, __pyx_L1_error)
+        __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_2, __pyx_t_4); __Pyx_INCREF(__pyx_t_1); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14640, __pyx_L1_error)
         #else
-        __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14633, __pyx_L1_error)
+        __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14640, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_1);
         #endif
       }
@@ -133945,7 +134170,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14633, __pyx_L1_error)
+          else __PYX_ERR(0, 14640, __pyx_L1_error)
         }
         break;
       }
@@ -133957,7 +134182,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       if (unlikely(size != 2)) {
         if (size > 2) __Pyx_RaiseTooManyValuesError(2);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14633, __pyx_L1_error)
+        __PYX_ERR(0, 14640, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -133970,15 +134195,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_INCREF(__pyx_t_3);
       __Pyx_INCREF(__pyx_t_6);
       #else
-      __pyx_t_3 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_3 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_3);
-      __pyx_t_6 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_6 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_6);
       #endif
       __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
     } else {
       Py_ssize_t index = -1;
-      __pyx_t_7 = PyObject_GetIter(__pyx_t_1); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_7 = PyObject_GetIter(__pyx_t_1); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
       __pyx_t_8 = Py_TYPE(__pyx_t_7)->tp_iternext;
@@ -133986,7 +134211,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_GOTREF(__pyx_t_3);
       index = 1; __pyx_t_6 = __pyx_t_8(__pyx_t_7); if (unlikely(!__pyx_t_6)) goto __pyx_L5_unpacking_failed;
       __Pyx_GOTREF(__pyx_t_6);
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14633, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14640, __pyx_L1_error)
       __pyx_t_8 = NULL;
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       goto __pyx_L6_unpacking_done;
@@ -133994,7 +134219,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
       __pyx_t_8 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14633, __pyx_L1_error)
+      __PYX_ERR(0, 14640, __pyx_L1_error)
       __pyx_L6_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_name, __pyx_t_3);
@@ -134005,7 +134230,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       if (unlikely(size != 2)) {
         if (size > 2) __Pyx_RaiseTooManyValuesError(2);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14633, __pyx_L1_error)
+        __PYX_ERR(0, 14640, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -134018,15 +134243,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_INCREF(__pyx_t_7);
       __Pyx_INCREF(__pyx_t_9);
       #else
-      __pyx_t_7 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_7 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_7);
-      __pyx_t_9 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_9 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_9);
       #endif
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
     } else {
       Py_ssize_t index = -1;
-      __pyx_t_10 = PyObject_GetIter(__pyx_t_6); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14633, __pyx_L1_error)
+      __pyx_t_10 = PyObject_GetIter(__pyx_t_6); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14640, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_10);
       __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
       __pyx_t_8 = Py_TYPE(__pyx_t_10)->tp_iternext;
@@ -134034,7 +134259,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_GOTREF(__pyx_t_7);
       index = 1; __pyx_t_9 = __pyx_t_8(__pyx_t_10); if (unlikely(!__pyx_t_9)) goto __pyx_L7_unpacking_failed;
       __Pyx_GOTREF(__pyx_t_9);
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_10), 2) < 0) __PYX_ERR(0, 14633, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_10), 2) < 0) __PYX_ERR(0, 14640, __pyx_L1_error)
       __pyx_t_8 = NULL;
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       goto __pyx_L8_unpacking_done;
@@ -134042,7 +134267,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
       __pyx_t_8 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14633, __pyx_L1_error)
+      __PYX_ERR(0, 14640, __pyx_L1_error)
       __pyx_L8_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_start, __pyx_t_7);
@@ -134050,23 +134275,23 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     __Pyx_XDECREF_SET(__pyx_v_end, __pyx_t_9);
     __pyx_t_9 = 0;
 
-    /* "meltygui_imgui/core.pyx":14634
+    /* "meltygui_imgui/core.pyx":14641
  *         names = []
  *         for name, (start, end) in measures.items():
  *             names.append(name)             # <<<<<<<<<<<<<<
  *             for endpoint in (start, end):
  *                 if endpoint is None:
  */
-    __pyx_t_11 = __Pyx_PyList_Append(__pyx_v_names, __pyx_v_name); if (unlikely(__pyx_t_11 == ((int)-1))) __PYX_ERR(0, 14634, __pyx_L1_error)
+    __pyx_t_11 = __Pyx_PyList_Append(__pyx_v_names, __pyx_v_name); if (unlikely(__pyx_t_11 == ((int)-1))) __PYX_ERR(0, 14641, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":14635
+    /* "meltygui_imgui/core.pyx":14642
  *         for name, (start, end) in measures.items():
  *             names.append(name)
  *             for endpoint in (start, end):             # <<<<<<<<<<<<<<
  *                 if endpoint is None:
  *                     # A stationary reference has neither an edge nor a guard dependency.
  */
-    __pyx_t_1 = PyTuple_New(2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14635, __pyx_L1_error)
+    __pyx_t_1 = PyTuple_New(2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14642, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
     __Pyx_INCREF(__pyx_v_start);
     __Pyx_GIVEREF(__pyx_v_start);
@@ -134079,15 +134304,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     for (;;) {
       if (__pyx_t_12 >= 2) break;
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-      __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_6, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14635, __pyx_L1_error)
+      __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_6, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14642, __pyx_L1_error)
       #else
-      __pyx_t_1 = PySequence_ITEM(__pyx_t_6, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14635, __pyx_L1_error)
+      __pyx_t_1 = PySequence_ITEM(__pyx_t_6, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14642, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_1);
       #endif
       __Pyx_XDECREF_SET(__pyx_v_endpoint, __pyx_t_1);
       __pyx_t_1 = 0;
 
-      /* "meltygui_imgui/core.pyx":14636
+      /* "meltygui_imgui/core.pyx":14643
  *             names.append(name)
  *             for endpoint in (start, end):
  *                 if endpoint is None:             # <<<<<<<<<<<<<<
@@ -134098,7 +134323,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __pyx_t_14 = (__pyx_t_13 != 0);
       if (__pyx_t_14) {
 
-        /* "meltygui_imgui/core.pyx":14638
+        /* "meltygui_imgui/core.pyx":14645
  *                 if endpoint is None:
  *                     # A stationary reference has neither an edge nor a guard dependency.
  *                     targets.push_back(0)             # <<<<<<<<<<<<<<
@@ -134109,10 +134334,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
           __pyx_v_targets.push_back(0);
         } catch(...) {
           __Pyx_CppExn2PyErr();
-          __PYX_ERR(0, 14638, __pyx_L1_error)
+          __PYX_ERR(0, 14645, __pyx_L1_error)
         }
 
-        /* "meltygui_imgui/core.pyx":14639
+        /* "meltygui_imgui/core.pyx":14646
  *                     # A stationary reference has neither an edge nor a guard dependency.
  *                     targets.push_back(0)
  *                     targets.push_back(0)             # <<<<<<<<<<<<<<
@@ -134123,10 +134348,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
           __pyx_v_targets.push_back(0);
         } catch(...) {
           __Pyx_CppExn2PyErr();
-          __PYX_ERR(0, 14639, __pyx_L1_error)
+          __PYX_ERR(0, 14646, __pyx_L1_error)
         }
 
-        /* "meltygui_imgui/core.pyx":14640
+        /* "meltygui_imgui/core.pyx":14647
  *                     targets.push_back(0)
  *                     targets.push_back(0)
  *                     continue             # <<<<<<<<<<<<<<
@@ -134135,7 +134360,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
         goto __pyx_L9_continue;
 
-        /* "meltygui_imgui/core.pyx":14636
+        /* "meltygui_imgui/core.pyx":14643
  *             names.append(name)
  *             for endpoint in (start, end):
  *                 if endpoint is None:             # <<<<<<<<<<<<<<
@@ -134144,7 +134369,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
       }
 
-      /* "meltygui_imgui/core.pyx":14641
+      /* "meltygui_imgui/core.pyx":14648
  *                     targets.push_back(0)
  *                     continue
  *                 i, edge = endpoint             # <<<<<<<<<<<<<<
@@ -134157,7 +134382,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         if (unlikely(size != 2)) {
           if (size > 2) __Pyx_RaiseTooManyValuesError(2);
           else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-          __PYX_ERR(0, 14641, __pyx_L1_error)
+          __PYX_ERR(0, 14648, __pyx_L1_error)
         }
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
         if (likely(PyTuple_CheckExact(sequence))) {
@@ -134170,21 +134395,21 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_INCREF(__pyx_t_1);
         __Pyx_INCREF(__pyx_t_3);
         #else
-        __pyx_t_1 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14641, __pyx_L1_error)
+        __pyx_t_1 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14648, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_1);
-        __pyx_t_3 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14641, __pyx_L1_error)
+        __pyx_t_3 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14648, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_3);
         #endif
       } else {
         Py_ssize_t index = -1;
-        __pyx_t_9 = PyObject_GetIter(__pyx_v_endpoint); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14641, __pyx_L1_error)
+        __pyx_t_9 = PyObject_GetIter(__pyx_v_endpoint); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14648, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_9);
         __pyx_t_8 = Py_TYPE(__pyx_t_9)->tp_iternext;
         index = 0; __pyx_t_1 = __pyx_t_8(__pyx_t_9); if (unlikely(!__pyx_t_1)) goto __pyx_L12_unpacking_failed;
         __Pyx_GOTREF(__pyx_t_1);
         index = 1; __pyx_t_3 = __pyx_t_8(__pyx_t_9); if (unlikely(!__pyx_t_3)) goto __pyx_L12_unpacking_failed;
         __Pyx_GOTREF(__pyx_t_3);
-        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_9), 2) < 0) __PYX_ERR(0, 14641, __pyx_L1_error)
+        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_9), 2) < 0) __PYX_ERR(0, 14648, __pyx_L1_error)
         __pyx_t_8 = NULL;
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         goto __pyx_L13_unpacking_done;
@@ -134192,17 +134417,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
         __pyx_t_8 = NULL;
         if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-        __PYX_ERR(0, 14641, __pyx_L1_error)
+        __PYX_ERR(0, 14648, __pyx_L1_error)
         __pyx_L13_unpacking_done:;
       }
-      __pyx_t_15 = __Pyx_PyInt_As_size_t(__pyx_t_1); if (unlikely((__pyx_t_15 == (size_t)-1) && PyErr_Occurred())) __PYX_ERR(0, 14641, __pyx_L1_error)
+      __pyx_t_15 = __Pyx_PyInt_As_size_t(__pyx_t_1); if (unlikely((__pyx_t_15 == (size_t)-1) && PyErr_Occurred())) __PYX_ERR(0, 14648, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
-      __pyx_t_16 = __Pyx_PyInt_As_int(__pyx_t_3); if (unlikely((__pyx_t_16 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14641, __pyx_L1_error)
+      __pyx_t_16 = __Pyx_PyInt_As_int(__pyx_t_3); if (unlikely((__pyx_t_16 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14648, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
       __pyx_v_i = __pyx_t_15;
       __pyx_v_edge = __pyx_t_16;
 
-      /* "meltygui_imgui/core.pyx":14642
+      /* "meltygui_imgui/core.pyx":14649
  *                     continue
  *                 i, edge = endpoint
  *                 sample = &self.tape.samples.at(i)             # <<<<<<<<<<<<<<
@@ -134213,11 +134438,11 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __pyx_t_17 = __pyx_v_self->tape.samples.at(__pyx_v_i);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14642, __pyx_L1_error)
+        __PYX_ERR(0, 14649, __pyx_L1_error)
       }
       __pyx_v_sample = (&__pyx_t_17);
 
-      /* "meltygui_imgui/core.pyx":14643
+      /* "meltygui_imgui/core.pyx":14650
  *                 i, edge = endpoint
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:             # <<<<<<<<<<<<<<
@@ -134235,20 +134460,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __pyx_L15_bool_binop_done:;
       if (unlikely(__pyx_t_14)) {
 
-        /* "meltygui_imgui/core.pyx":14644
+        /* "meltygui_imgui/core.pyx":14651
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:
  *                     raise IndexError("Invalid layout component")             # <<<<<<<<<<<<<<
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)
  */
-        __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_IndexError, __pyx_tuple__154, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14644, __pyx_L1_error)
+        __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_IndexError, __pyx_tuple__154, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14651, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_3);
         __Pyx_Raise(__pyx_t_3, 0, 0, 0);
         __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-        __PYX_ERR(0, 14644, __pyx_L1_error)
+        __PYX_ERR(0, 14651, __pyx_L1_error)
 
-        /* "meltygui_imgui/core.pyx":14643
+        /* "meltygui_imgui/core.pyx":14650
  *                 i, edge = endpoint
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:             # <<<<<<<<<<<<<<
@@ -134257,7 +134482,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
       }
 
-      /* "meltygui_imgui/core.pyx":14645
+      /* "meltygui_imgui/core.pyx":14652
  *                 if edge < 0 or edge >= sample.count:
  *                     raise IndexError("Invalid layout component")
  *                 targets.push_back(sample.node[edge])             # <<<<<<<<<<<<<<
@@ -134268,10 +134493,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __pyx_v_targets.push_back((__pyx_v_sample->node[__pyx_v_edge]));
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14645, __pyx_L1_error)
+        __PYX_ERR(0, 14652, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14646
+      /* "meltygui_imgui/core.pyx":14653
  *                     raise IndexError("Invalid layout component")
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)             # <<<<<<<<<<<<<<
@@ -134282,10 +134507,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __pyx_v_targets.push_back(__pyx_v_sample->guard);
       } catch(...) {
         __Pyx_CppExn2PyErr();
-        __PYX_ERR(0, 14646, __pyx_L1_error)
+        __PYX_ERR(0, 14653, __pyx_L1_error)
       }
 
-      /* "meltygui_imgui/core.pyx":14635
+      /* "meltygui_imgui/core.pyx":14642
  *         for name, (start, end) in measures.items():
  *             names.append(name)
  *             for endpoint in (start, end):             # <<<<<<<<<<<<<<
@@ -134296,7 +134521,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     }
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
 
-    /* "meltygui_imgui/core.pyx":14633
+    /* "meltygui_imgui/core.pyx":14640
  *         cdef vector[double]* slope = &self.tape.slope
  *         names = []
  *         for name, (start, end) in measures.items():             # <<<<<<<<<<<<<<
@@ -134306,7 +134531,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   }
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-  /* "meltygui_imgui/core.pyx":14647
+  /* "meltygui_imgui/core.pyx":14654
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)
  *         order = self.tape.dependencies(targets)             # <<<<<<<<<<<<<<
@@ -134317,30 +134542,30 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     __pyx_t_18 = __pyx_v_self->tape.dependencies(__pyx_v_targets);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14647, __pyx_L1_error)
+    __PYX_ERR(0, 14654, __pyx_L1_error)
   }
   __pyx_v_order = __pyx_t_18;
 
-  /* "meltygui_imgui/core.pyx":14648
+  /* "meltygui_imgui/core.pyx":14655
  *                 targets.push_back(sample.guard)
  *         order = self.tape.dependencies(targets)
  *         curves = {}             # <<<<<<<<<<<<<<
  *         for label, direction in directions.items():
  *             for j, changes in enumerate(points):
  */
-  __pyx_t_2 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14648, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyDict_NewPresized(0); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14655, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_v_curves = ((PyObject*)__pyx_t_2);
   __pyx_t_2 = 0;
 
-  /* "meltygui_imgui/core.pyx":14649
+  /* "meltygui_imgui/core.pyx":14656
  *         order = self.tape.dependencies(targets)
  *         curves = {}
  *         for label, direction in directions.items():             # <<<<<<<<<<<<<<
  *             for j, changes in enumerate(points):
  *                 self.evaluate(changes, direction, &order)
  */
-  __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_directions, __pyx_n_s_items); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14649, __pyx_L1_error)
+  __pyx_t_6 = __Pyx_PyObject_GetAttrStr(__pyx_v_directions, __pyx_n_s_items); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14656, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_6);
   __pyx_t_3 = NULL;
   if (CYTHON_UNPACK_METHODS && likely(PyMethod_Check(__pyx_t_6))) {
@@ -134354,16 +134579,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   }
   __pyx_t_2 = (__pyx_t_3) ? __Pyx_PyObject_CallOneArg(__pyx_t_6, __pyx_t_3) : __Pyx_PyObject_CallNoArg(__pyx_t_6);
   __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
-  if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14649, __pyx_L1_error)
+  if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14656, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
   if (likely(PyList_CheckExact(__pyx_t_2)) || PyTuple_CheckExact(__pyx_t_2)) {
     __pyx_t_6 = __pyx_t_2; __Pyx_INCREF(__pyx_t_6); __pyx_t_4 = 0;
     __pyx_t_5 = NULL;
   } else {
-    __pyx_t_4 = -1; __pyx_t_6 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14649, __pyx_L1_error)
+    __pyx_t_4 = -1; __pyx_t_6 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14656, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_5 = Py_TYPE(__pyx_t_6)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14649, __pyx_L1_error)
+    __pyx_t_5 = Py_TYPE(__pyx_t_6)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14656, __pyx_L1_error)
   }
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
   for (;;) {
@@ -134371,17 +134596,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       if (likely(PyList_CheckExact(__pyx_t_6))) {
         if (__pyx_t_4 >= PyList_GET_SIZE(__pyx_t_6)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_2 = PyList_GET_ITEM(__pyx_t_6, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14649, __pyx_L1_error)
+        __pyx_t_2 = PyList_GET_ITEM(__pyx_t_6, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14656, __pyx_L1_error)
         #else
-        __pyx_t_2 = PySequence_ITEM(__pyx_t_6, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14649, __pyx_L1_error)
+        __pyx_t_2 = PySequence_ITEM(__pyx_t_6, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14656, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_2);
         #endif
       } else {
         if (__pyx_t_4 >= PyTuple_GET_SIZE(__pyx_t_6)) break;
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-        __pyx_t_2 = PyTuple_GET_ITEM(__pyx_t_6, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14649, __pyx_L1_error)
+        __pyx_t_2 = PyTuple_GET_ITEM(__pyx_t_6, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14656, __pyx_L1_error)
         #else
-        __pyx_t_2 = PySequence_ITEM(__pyx_t_6, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14649, __pyx_L1_error)
+        __pyx_t_2 = PySequence_ITEM(__pyx_t_6, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14656, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_2);
         #endif
       }
@@ -134391,7 +134616,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         PyObject* exc_type = PyErr_Occurred();
         if (exc_type) {
           if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-          else __PYX_ERR(0, 14649, __pyx_L1_error)
+          else __PYX_ERR(0, 14656, __pyx_L1_error)
         }
         break;
       }
@@ -134403,7 +134628,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       if (unlikely(size != 2)) {
         if (size > 2) __Pyx_RaiseTooManyValuesError(2);
         else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-        __PYX_ERR(0, 14649, __pyx_L1_error)
+        __PYX_ERR(0, 14656, __pyx_L1_error)
       }
       #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
       if (likely(PyTuple_CheckExact(sequence))) {
@@ -134416,15 +134641,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_INCREF(__pyx_t_3);
       __Pyx_INCREF(__pyx_t_1);
       #else
-      __pyx_t_3 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14649, __pyx_L1_error)
+      __pyx_t_3 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14656, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_3);
-      __pyx_t_1 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14649, __pyx_L1_error)
+      __pyx_t_1 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14656, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_1);
       #endif
       __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
     } else {
       Py_ssize_t index = -1;
-      __pyx_t_9 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14649, __pyx_L1_error)
+      __pyx_t_9 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14656, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_9);
       __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
       __pyx_t_8 = Py_TYPE(__pyx_t_9)->tp_iternext;
@@ -134432,7 +134657,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_GOTREF(__pyx_t_3);
       index = 1; __pyx_t_1 = __pyx_t_8(__pyx_t_9); if (unlikely(!__pyx_t_1)) goto __pyx_L19_unpacking_failed;
       __Pyx_GOTREF(__pyx_t_1);
-      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_9), 2) < 0) __PYX_ERR(0, 14649, __pyx_L1_error)
+      if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_9), 2) < 0) __PYX_ERR(0, 14656, __pyx_L1_error)
       __pyx_t_8 = NULL;
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       goto __pyx_L20_unpacking_done;
@@ -134440,7 +134665,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       __pyx_t_8 = NULL;
       if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-      __PYX_ERR(0, 14649, __pyx_L1_error)
+      __PYX_ERR(0, 14656, __pyx_L1_error)
       __pyx_L20_unpacking_done:;
     }
     __Pyx_XDECREF_SET(__pyx_v_label, __pyx_t_3);
@@ -134448,7 +134673,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     __Pyx_XDECREF_SET(__pyx_v_direction, __pyx_t_1);
     __pyx_t_1 = 0;
 
-    /* "meltygui_imgui/core.pyx":14650
+    /* "meltygui_imgui/core.pyx":14657
  *         curves = {}
  *         for label, direction in directions.items():
  *             for j, changes in enumerate(points):             # <<<<<<<<<<<<<<
@@ -134460,26 +134685,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __pyx_t_2 = __pyx_v_points; __Pyx_INCREF(__pyx_t_2); __pyx_t_12 = 0;
       __pyx_t_19 = NULL;
     } else {
-      __pyx_t_12 = -1; __pyx_t_2 = PyObject_GetIter(__pyx_v_points); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14650, __pyx_L1_error)
+      __pyx_t_12 = -1; __pyx_t_2 = PyObject_GetIter(__pyx_v_points); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14657, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_2);
-      __pyx_t_19 = Py_TYPE(__pyx_t_2)->tp_iternext; if (unlikely(!__pyx_t_19)) __PYX_ERR(0, 14650, __pyx_L1_error)
+      __pyx_t_19 = Py_TYPE(__pyx_t_2)->tp_iternext; if (unlikely(!__pyx_t_19)) __PYX_ERR(0, 14657, __pyx_L1_error)
     }
     for (;;) {
       if (likely(!__pyx_t_19)) {
         if (likely(PyList_CheckExact(__pyx_t_2))) {
           if (__pyx_t_12 >= PyList_GET_SIZE(__pyx_t_2)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_1 = PyList_GET_ITEM(__pyx_t_2, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14650, __pyx_L1_error)
+          __pyx_t_1 = PyList_GET_ITEM(__pyx_t_2, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14657, __pyx_L1_error)
           #else
-          __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14650, __pyx_L1_error)
+          __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14657, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_1);
           #endif
         } else {
           if (__pyx_t_12 >= PyTuple_GET_SIZE(__pyx_t_2)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_2, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14650, __pyx_L1_error)
+          __pyx_t_1 = PyTuple_GET_ITEM(__pyx_t_2, __pyx_t_12); __Pyx_INCREF(__pyx_t_1); __pyx_t_12++; if (unlikely(0 < 0)) __PYX_ERR(0, 14657, __pyx_L1_error)
           #else
-          __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14650, __pyx_L1_error)
+          __pyx_t_1 = PySequence_ITEM(__pyx_t_2, __pyx_t_12); __pyx_t_12++; if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14657, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_1);
           #endif
         }
@@ -134489,7 +134714,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
           PyObject* exc_type = PyErr_Occurred();
           if (exc_type) {
             if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-            else __PYX_ERR(0, 14650, __pyx_L1_error)
+            else __PYX_ERR(0, 14657, __pyx_L1_error)
           }
           break;
         }
@@ -134500,16 +134725,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       __pyx_v_j = __pyx_t_15;
       __pyx_t_15 = (__pyx_t_15 + 1);
 
-      /* "meltygui_imgui/core.pyx":14651
+      /* "meltygui_imgui/core.pyx":14658
  *         for label, direction in directions.items():
  *             for j, changes in enumerate(points):
  *                 self.evaluate(changes, direction, &order)             # <<<<<<<<<<<<<<
  *                 for i in range(0, targets.size(), 4):
  *                     value = (slope[0][targets[i+2]] - slope[0][targets[i]] +
  */
-      ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, (&__pyx_v_order)); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14651, __pyx_L1_error)
+      ((struct __pyx_vtabstruct_14meltygui_imgui_4core__LayoutTape *)__pyx_v_self->__pyx_vtab)->evaluate(__pyx_v_self, __pyx_v_changes, __pyx_v_direction, (&__pyx_v_order)); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14658, __pyx_L1_error)
 
-      /* "meltygui_imgui/core.pyx":14652
+      /* "meltygui_imgui/core.pyx":14659
  *             for j, changes in enumerate(points):
  *                 self.evaluate(changes, direction, &order)
  *                 for i in range(0, targets.size(), 4):             # <<<<<<<<<<<<<<
@@ -134521,7 +134746,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
       for (__pyx_t_22 = 0; __pyx_t_22 < __pyx_t_21; __pyx_t_22+=4) {
         __pyx_v_i = __pyx_t_22;
 
-        /* "meltygui_imgui/core.pyx":14654
+        /* "meltygui_imgui/core.pyx":14661
  *                 for i in range(0, targets.size(), 4):
  *                     value = (slope[0][targets[i+2]] - slope[0][targets[i]] +
  *                              slope[0][targets[i+1]] + slope[0][targets[i+3]])             # <<<<<<<<<<<<<<
@@ -134530,7 +134755,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
         __pyx_v_value = (((((__pyx_v_slope[0])[(__pyx_v_targets[(__pyx_v_i + 2)])]) - ((__pyx_v_slope[0])[(__pyx_v_targets[__pyx_v_i])])) + ((__pyx_v_slope[0])[(__pyx_v_targets[(__pyx_v_i + 1)])])) + ((__pyx_v_slope[0])[(__pyx_v_targets[(__pyx_v_i + 3)])]));
 
-        /* "meltygui_imgui/core.pyx":14655
+        /* "meltygui_imgui/core.pyx":14662
  *                     value = (slope[0][targets[i+2]] - slope[0][targets[i]] +
  *                              slope[0][targets[i+1]] + slope[0][targets[i+3]])
  *                     if value == 0:             # <<<<<<<<<<<<<<
@@ -134540,7 +134765,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __pyx_t_14 = ((__pyx_v_value == 0.0) != 0);
         if (__pyx_t_14) {
 
-          /* "meltygui_imgui/core.pyx":14656
+          /* "meltygui_imgui/core.pyx":14663
  *                              slope[0][targets[i+1]] + slope[0][targets[i+3]])
  *                     if value == 0:
  *                         continue             # <<<<<<<<<<<<<<
@@ -134549,7 +134774,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
           goto __pyx_L23_continue;
 
-          /* "meltygui_imgui/core.pyx":14655
+          /* "meltygui_imgui/core.pyx":14662
  *                     value = (slope[0][targets[i+2]] - slope[0][targets[i]] +
  *                              slope[0][targets[i+1]] + slope[0][targets[i+3]])
  *                     if value == 0:             # <<<<<<<<<<<<<<
@@ -134558,7 +134783,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
         }
 
-        /* "meltygui_imgui/core.pyx":14657
+        /* "meltygui_imgui/core.pyx":14664
  *                     if value == 0:
  *                         continue
  *                     key = names[i // 4], label             # <<<<<<<<<<<<<<
@@ -134566,9 +134791,9 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  *                         curves[key] = [0.] * len(points)
  */
         __pyx_t_23 = (__pyx_v_i / 4);
-        __pyx_t_1 = __Pyx_GetItemInt_List(__pyx_v_names, __pyx_t_23, size_t, 0, __Pyx_PyInt_FromSize_t, 1, 0, 1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14657, __pyx_L1_error)
+        __pyx_t_1 = __Pyx_GetItemInt_List(__pyx_v_names, __pyx_t_23, size_t, 0, __Pyx_PyInt_FromSize_t, 1, 0, 1); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14664, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_1);
-        __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14657, __pyx_L1_error)
+        __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14664, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_3);
         __Pyx_GIVEREF(__pyx_t_1);
         PyTuple_SET_ITEM(__pyx_t_3, 0, __pyx_t_1);
@@ -134579,26 +134804,26 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_XDECREF_SET(__pyx_v_key, ((PyObject*)__pyx_t_3));
         __pyx_t_3 = 0;
 
-        /* "meltygui_imgui/core.pyx":14658
+        /* "meltygui_imgui/core.pyx":14665
  *                         continue
  *                     key = names[i // 4], label
  *                     if key not in curves:             # <<<<<<<<<<<<<<
  *                         curves[key] = [0.] * len(points)
  *                     curves[key][j] = None if isnan(value) else value
  */
-        __pyx_t_14 = (__Pyx_PyDict_ContainsTF(__pyx_v_key, __pyx_v_curves, Py_NE)); if (unlikely(__pyx_t_14 < 0)) __PYX_ERR(0, 14658, __pyx_L1_error)
+        __pyx_t_14 = (__Pyx_PyDict_ContainsTF(__pyx_v_key, __pyx_v_curves, Py_NE)); if (unlikely(__pyx_t_14 < 0)) __PYX_ERR(0, 14665, __pyx_L1_error)
         __pyx_t_13 = (__pyx_t_14 != 0);
         if (__pyx_t_13) {
 
-          /* "meltygui_imgui/core.pyx":14659
+          /* "meltygui_imgui/core.pyx":14666
  *                     key = names[i // 4], label
  *                     if key not in curves:
  *                         curves[key] = [0.] * len(points)             # <<<<<<<<<<<<<<
  *                     curves[key][j] = None if isnan(value) else value
  *         return {key: tuple(values) for key, values in curves.items()}
  */
-          __pyx_t_24 = PyObject_Length(__pyx_v_points); if (unlikely(__pyx_t_24 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14659, __pyx_L1_error)
-          __pyx_t_3 = PyList_New(1 * ((__pyx_t_24<0) ? 0:__pyx_t_24)); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14659, __pyx_L1_error)
+          __pyx_t_24 = PyObject_Length(__pyx_v_points); if (unlikely(__pyx_t_24 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14666, __pyx_L1_error)
+          __pyx_t_3 = PyList_New(1 * ((__pyx_t_24<0) ? 0:__pyx_t_24)); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14666, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_3);
           { Py_ssize_t __pyx_temp;
             for (__pyx_temp=0; __pyx_temp < __pyx_t_24; __pyx_temp++) {
@@ -134607,10 +134832,10 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
               PyList_SET_ITEM(__pyx_t_3, __pyx_temp, __pyx_float_0_);
             }
           }
-          if (unlikely(PyDict_SetItem(__pyx_v_curves, __pyx_v_key, __pyx_t_3) < 0)) __PYX_ERR(0, 14659, __pyx_L1_error)
+          if (unlikely(PyDict_SetItem(__pyx_v_curves, __pyx_v_key, __pyx_t_3) < 0)) __PYX_ERR(0, 14666, __pyx_L1_error)
           __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
 
-          /* "meltygui_imgui/core.pyx":14658
+          /* "meltygui_imgui/core.pyx":14665
  *                         continue
  *                     key = names[i // 4], label
  *                     if key not in curves:             # <<<<<<<<<<<<<<
@@ -134619,7 +134844,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
         }
 
-        /* "meltygui_imgui/core.pyx":14660
+        /* "meltygui_imgui/core.pyx":14667
  *                     if key not in curves:
  *                         curves[key] = [0.] * len(points)
  *                     curves[key][j] = None if isnan(value) else value             # <<<<<<<<<<<<<<
@@ -134630,20 +134855,20 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
           __Pyx_INCREF(Py_None);
           __pyx_t_3 = Py_None;
         } else {
-          __pyx_t_1 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14660, __pyx_L1_error)
+          __pyx_t_1 = PyFloat_FromDouble(__pyx_v_value); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14667, __pyx_L1_error)
           __Pyx_GOTREF(__pyx_t_1);
           __pyx_t_3 = __pyx_t_1;
           __pyx_t_1 = 0;
         }
-        __pyx_t_1 = __Pyx_PyDict_GetItem(__pyx_v_curves, __pyx_v_key); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14660, __pyx_L1_error)
+        __pyx_t_1 = __Pyx_PyDict_GetItem(__pyx_v_curves, __pyx_v_key); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14667, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_1);
-        if (unlikely(__Pyx_SetItemInt(__pyx_t_1, __pyx_v_j, __pyx_t_3, size_t, 0, __Pyx_PyInt_FromSize_t, 0, 0, 1) < 0)) __PYX_ERR(0, 14660, __pyx_L1_error)
+        if (unlikely(__Pyx_SetItemInt(__pyx_t_1, __pyx_v_j, __pyx_t_3, size_t, 0, __Pyx_PyInt_FromSize_t, 0, 0, 1) < 0)) __PYX_ERR(0, 14667, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
         __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
         __pyx_L23_continue:;
       }
 
-      /* "meltygui_imgui/core.pyx":14650
+      /* "meltygui_imgui/core.pyx":14657
  *         curves = {}
  *         for label, direction in directions.items():
  *             for j, changes in enumerate(points):             # <<<<<<<<<<<<<<
@@ -134653,7 +134878,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
     }
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
 
-    /* "meltygui_imgui/core.pyx":14649
+    /* "meltygui_imgui/core.pyx":14656
  *         order = self.tape.dependencies(targets)
  *         curves = {}
  *         for label, direction in directions.items():             # <<<<<<<<<<<<<<
@@ -134663,7 +134888,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   }
   __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
 
-  /* "meltygui_imgui/core.pyx":14661
+  /* "meltygui_imgui/core.pyx":14668
  *                         curves[key] = [0.] * len(points)
  *                     curves[key][j] = None if isnan(value) else value
  *         return {key: tuple(values) for key, values in curves.items()}             # <<<<<<<<<<<<<<
@@ -134672,17 +134897,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
  */
   __Pyx_XDECREF(__pyx_r);
   { /* enter inner scope */
-    __pyx_t_6 = PyDict_New(); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14661, __pyx_L29_error)
+    __pyx_t_6 = PyDict_New(); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14668, __pyx_L29_error)
     __Pyx_GOTREF(__pyx_t_6);
-    __pyx_t_2 = __Pyx_PyDict_Items(__pyx_v_curves); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14661, __pyx_L29_error)
+    __pyx_t_2 = __Pyx_PyDict_Items(__pyx_v_curves); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14668, __pyx_L29_error)
     __Pyx_GOTREF(__pyx_t_2);
     if (likely(PyList_CheckExact(__pyx_t_2)) || PyTuple_CheckExact(__pyx_t_2)) {
       __pyx_t_3 = __pyx_t_2; __Pyx_INCREF(__pyx_t_3); __pyx_t_4 = 0;
       __pyx_t_5 = NULL;
     } else {
-      __pyx_t_4 = -1; __pyx_t_3 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14661, __pyx_L29_error)
+      __pyx_t_4 = -1; __pyx_t_3 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14668, __pyx_L29_error)
       __Pyx_GOTREF(__pyx_t_3);
-      __pyx_t_5 = Py_TYPE(__pyx_t_3)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14661, __pyx_L29_error)
+      __pyx_t_5 = Py_TYPE(__pyx_t_3)->tp_iternext; if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14668, __pyx_L29_error)
     }
     __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
     for (;;) {
@@ -134690,17 +134915,17 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         if (likely(PyList_CheckExact(__pyx_t_3))) {
           if (__pyx_t_4 >= PyList_GET_SIZE(__pyx_t_3)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_2 = PyList_GET_ITEM(__pyx_t_3, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14661, __pyx_L29_error)
+          __pyx_t_2 = PyList_GET_ITEM(__pyx_t_3, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14668, __pyx_L29_error)
           #else
-          __pyx_t_2 = PySequence_ITEM(__pyx_t_3, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14661, __pyx_L29_error)
+          __pyx_t_2 = PySequence_ITEM(__pyx_t_3, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14668, __pyx_L29_error)
           __Pyx_GOTREF(__pyx_t_2);
           #endif
         } else {
           if (__pyx_t_4 >= PyTuple_GET_SIZE(__pyx_t_3)) break;
           #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-          __pyx_t_2 = PyTuple_GET_ITEM(__pyx_t_3, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14661, __pyx_L29_error)
+          __pyx_t_2 = PyTuple_GET_ITEM(__pyx_t_3, __pyx_t_4); __Pyx_INCREF(__pyx_t_2); __pyx_t_4++; if (unlikely(0 < 0)) __PYX_ERR(0, 14668, __pyx_L29_error)
           #else
-          __pyx_t_2 = PySequence_ITEM(__pyx_t_3, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14661, __pyx_L29_error)
+          __pyx_t_2 = PySequence_ITEM(__pyx_t_3, __pyx_t_4); __pyx_t_4++; if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14668, __pyx_L29_error)
           __Pyx_GOTREF(__pyx_t_2);
           #endif
         }
@@ -134710,7 +134935,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
           PyObject* exc_type = PyErr_Occurred();
           if (exc_type) {
             if (likely(__Pyx_PyErr_GivenExceptionMatches(exc_type, PyExc_StopIteration))) PyErr_Clear();
-            else __PYX_ERR(0, 14661, __pyx_L29_error)
+            else __PYX_ERR(0, 14668, __pyx_L29_error)
           }
           break;
         }
@@ -134722,7 +134947,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         if (unlikely(size != 2)) {
           if (size > 2) __Pyx_RaiseTooManyValuesError(2);
           else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-          __PYX_ERR(0, 14661, __pyx_L29_error)
+          __PYX_ERR(0, 14668, __pyx_L29_error)
         }
         #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
         if (likely(PyTuple_CheckExact(sequence))) {
@@ -134735,15 +134960,15 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_INCREF(__pyx_t_1);
         __Pyx_INCREF(__pyx_t_9);
         #else
-        __pyx_t_1 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14661, __pyx_L29_error)
+        __pyx_t_1 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14668, __pyx_L29_error)
         __Pyx_GOTREF(__pyx_t_1);
-        __pyx_t_9 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14661, __pyx_L29_error)
+        __pyx_t_9 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14668, __pyx_L29_error)
         __Pyx_GOTREF(__pyx_t_9);
         #endif
         __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
       } else {
         Py_ssize_t index = -1;
-        __pyx_t_7 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14661, __pyx_L29_error)
+        __pyx_t_7 = PyObject_GetIter(__pyx_t_2); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14668, __pyx_L29_error)
         __Pyx_GOTREF(__pyx_t_7);
         __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
         __pyx_t_8 = Py_TYPE(__pyx_t_7)->tp_iternext;
@@ -134751,7 +134976,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_GOTREF(__pyx_t_1);
         index = 1; __pyx_t_9 = __pyx_t_8(__pyx_t_7); if (unlikely(!__pyx_t_9)) goto __pyx_L32_unpacking_failed;
         __Pyx_GOTREF(__pyx_t_9);
-        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14661, __pyx_L29_error)
+        if (__Pyx_IternextUnpackEndCheck(__pyx_t_8(__pyx_t_7), 2) < 0) __PYX_ERR(0, 14668, __pyx_L29_error)
         __pyx_t_8 = NULL;
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         goto __pyx_L33_unpacking_done;
@@ -134759,16 +134984,16 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
         __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
         __pyx_t_8 = NULL;
         if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-        __PYX_ERR(0, 14661, __pyx_L29_error)
+        __PYX_ERR(0, 14668, __pyx_L29_error)
         __pyx_L33_unpacking_done:;
       }
       __Pyx_XDECREF_SET(__pyx_8genexpr1__pyx_v_key, __pyx_t_1);
       __pyx_t_1 = 0;
       __Pyx_XDECREF_SET(__pyx_8genexpr1__pyx_v_values, __pyx_t_9);
       __pyx_t_9 = 0;
-      __pyx_t_2 = __Pyx_PySequence_Tuple(__pyx_8genexpr1__pyx_v_values); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14661, __pyx_L29_error)
+      __pyx_t_2 = __Pyx_PySequence_Tuple(__pyx_8genexpr1__pyx_v_values); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14668, __pyx_L29_error)
       __Pyx_GOTREF(__pyx_t_2);
-      if (unlikely(PyDict_SetItem(__pyx_t_6, (PyObject*)__pyx_8genexpr1__pyx_v_key, (PyObject*)__pyx_t_2))) __PYX_ERR(0, 14661, __pyx_L29_error)
+      if (unlikely(PyDict_SetItem(__pyx_t_6, (PyObject*)__pyx_8genexpr1__pyx_v_key, (PyObject*)__pyx_t_2))) __PYX_ERR(0, 14668, __pyx_L29_error)
       __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
     }
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
@@ -134785,7 +135010,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   __pyx_t_6 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14624
+  /* "meltygui_imgui/core.pyx":14631
  *         return result
  * 
  *     def sweep(self, points, measures, directions):             # <<<<<<<<<<<<<<
@@ -134822,7 +135047,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_26sweep(struct __
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14488
+/* "meltygui_imgui/core.pyx":14495
  *     cdef Tape tape
  *     cdef object scalar
  *     cdef readonly object losses             # <<<<<<<<<<<<<<
@@ -134974,7 +135199,7 @@ static PyObject *__pyx_pf_14meltygui_imgui_4core_11_LayoutTape_30__setstate_cyth
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14664
+/* "meltygui_imgui/core.pyx":14671
  * 
  * 
  * cdef inline int _node(_LayoutTape owner, value) except -1:             # <<<<<<<<<<<<<<
@@ -134995,7 +135220,7 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_node", 0);
 
-  /* "meltygui_imgui/core.pyx":14665
+  /* "meltygui_imgui/core.pyx":14672
  * 
  * cdef inline int _node(_LayoutTape owner, value) except -1:
  *     if type(value) is not owner.scalar:             # <<<<<<<<<<<<<<
@@ -135006,7 +135231,7 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
   __pyx_t_2 = (__pyx_t_1 != 0);
   if (__pyx_t_2) {
 
-    /* "meltygui_imgui/core.pyx":14666
+    /* "meltygui_imgui/core.pyx":14673
  * cdef inline int _node(_LayoutTape owner, value) except -1:
  *     if type(value) is not owner.scalar:
  *         return 0             # <<<<<<<<<<<<<<
@@ -135016,7 +135241,7 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
     __pyx_r = 0;
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14665
+    /* "meltygui_imgui/core.pyx":14672
  * 
  * cdef inline int _node(_LayoutTape owner, value) except -1:
  *     if type(value) is not owner.scalar:             # <<<<<<<<<<<<<<
@@ -135025,34 +135250,34 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14667
+  /* "meltygui_imgui/core.pyx":14674
  *     if type(value) is not owner.scalar:
  *         return 0
  *     if value.tape is not owner:             # <<<<<<<<<<<<<<
  *         raise ValueError("Measurement belongs to a different layout recording")
  *     cdef int node = value.node
  */
-  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_v_value, __pyx_n_s_tape); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14667, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_v_value, __pyx_n_s_tape); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14674, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
   __pyx_t_2 = (__pyx_t_3 != ((PyObject *)__pyx_v_owner));
   __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
   __pyx_t_1 = (__pyx_t_2 != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":14668
+    /* "meltygui_imgui/core.pyx":14675
  *         return 0
  *     if value.tape is not owner:
  *         raise ValueError("Measurement belongs to a different layout recording")             # <<<<<<<<<<<<<<
  *     cdef int node = value.node
  *     owner.tape.check(node)
  */
-    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__157, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14668, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__157, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14675, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_Raise(__pyx_t_3, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-    __PYX_ERR(0, 14668, __pyx_L1_error)
+    __PYX_ERR(0, 14675, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":14667
+    /* "meltygui_imgui/core.pyx":14674
  *     if type(value) is not owner.scalar:
  *         return 0
  *     if value.tape is not owner:             # <<<<<<<<<<<<<<
@@ -135061,20 +135286,20 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14669
+  /* "meltygui_imgui/core.pyx":14676
  *     if value.tape is not owner:
  *         raise ValueError("Measurement belongs to a different layout recording")
  *     cdef int node = value.node             # <<<<<<<<<<<<<<
  *     owner.tape.check(node)
  *     return node
  */
-  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_v_value, __pyx_n_s_node); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14669, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_v_value, __pyx_n_s_node); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14676, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
-  __pyx_t_4 = __Pyx_PyInt_As_int(__pyx_t_3); if (unlikely((__pyx_t_4 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14669, __pyx_L1_error)
+  __pyx_t_4 = __Pyx_PyInt_As_int(__pyx_t_3); if (unlikely((__pyx_t_4 == (int)-1) && PyErr_Occurred())) __PYX_ERR(0, 14676, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
   __pyx_v_node = __pyx_t_4;
 
-  /* "meltygui_imgui/core.pyx":14670
+  /* "meltygui_imgui/core.pyx":14677
  *         raise ValueError("Measurement belongs to a different layout recording")
  *     cdef int node = value.node
  *     owner.tape.check(node)             # <<<<<<<<<<<<<<
@@ -135085,10 +135310,10 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
     __pyx_v_owner->tape.check(__pyx_v_node);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14670, __pyx_L1_error)
+    __PYX_ERR(0, 14677, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14671
+  /* "meltygui_imgui/core.pyx":14678
  *     cdef int node = value.node
  *     owner.tape.check(node)
  *     return node             # <<<<<<<<<<<<<<
@@ -135098,7 +135323,7 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
   __pyx_r = __pyx_v_node;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14664
+  /* "meltygui_imgui/core.pyx":14671
  * 
  * 
  * cdef inline int _node(_LayoutTape owner, value) except -1:             # <<<<<<<<<<<<<<
@@ -135116,7 +135341,7 @@ static CYTHON_INLINE int __pyx_f_14meltygui_imgui_4core__node(struct __pyx_obj_1
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14674
+/* "meltygui_imgui/core.pyx":14681
  * 
  * 
  * cdef inline cimgui.ImVec2 _layout_pair(Input op, x, y) except *:             # <<<<<<<<<<<<<<
@@ -135148,7 +135373,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_pair", 0);
 
-  /* "meltygui_imgui/core.pyx":14675
+  /* "meltygui_imgui/core.pyx":14682
  * 
  * cdef inline cimgui.ImVec2 _layout_pair(Input op, x, y) except *:
  *     cdef Tape* t = recording()             # <<<<<<<<<<<<<<
@@ -135157,7 +135382,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  */
   __pyx_v_t = meltygui::layout::recording();
 
-  /* "meltygui_imgui/core.pyx":14679
+  /* "meltygui_imgui/core.pyx":14686
  *     cdef int a, b
  *     cdef cimgui.ImVec2 v
  *     if t == NULL:             # <<<<<<<<<<<<<<
@@ -135167,20 +135392,20 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
   __pyx_t_1 = ((__pyx_v_t == NULL) != 0);
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14680
+    /* "meltygui_imgui/core.pyx":14687
  *     cdef cimgui.ImVec2 v
  *     if t == NULL:
  *         return _cast_args_ImVec2(x, y)             # <<<<<<<<<<<<<<
  *     owner = <_LayoutTape>t.owner
  *     a = _node(owner, x)
  */
-    __pyx_t_2 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_2 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14680, __pyx_L1_error)
-    __pyx_t_3 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_3 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14680, __pyx_L1_error)
-    __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_t_2, __pyx_t_3); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14680, __pyx_L1_error)
+    __pyx_t_2 = __pyx_PyFloat_AsFloat(__pyx_v_x); if (unlikely((__pyx_t_2 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14687, __pyx_L1_error)
+    __pyx_t_3 = __pyx_PyFloat_AsFloat(__pyx_v_y); if (unlikely((__pyx_t_3 == (float)-1) && PyErr_Occurred())) __PYX_ERR(0, 14687, __pyx_L1_error)
+    __pyx_t_4 = __pyx_f_14meltygui_imgui_4core__cast_args_ImVec2(__pyx_t_2, __pyx_t_3); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14687, __pyx_L1_error)
     __pyx_r = __pyx_t_4;
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14679
+    /* "meltygui_imgui/core.pyx":14686
  *     cdef int a, b
  *     cdef cimgui.ImVec2 v
  *     if t == NULL:             # <<<<<<<<<<<<<<
@@ -135189,7 +135414,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14681
+  /* "meltygui_imgui/core.pyx":14688
  *     if t == NULL:
  *         return _cast_args_ImVec2(x, y)
  *     owner = <_LayoutTape>t.owner             # <<<<<<<<<<<<<<
@@ -135201,27 +135426,27 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
   __pyx_v_owner = ((struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *)__pyx_t_5);
   __pyx_t_5 = 0;
 
-  /* "meltygui_imgui/core.pyx":14682
+  /* "meltygui_imgui/core.pyx":14689
  *         return _cast_args_ImVec2(x, y)
  *     owner = <_LayoutTape>t.owner
  *     a = _node(owner, x)             # <<<<<<<<<<<<<<
  *     b = _node(owner, y)
  *     cdef double left = x.value if a else x
  */
-  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__node(__pyx_v_owner, __pyx_v_x); if (unlikely(__pyx_t_6 == ((int)-1))) __PYX_ERR(0, 14682, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__node(__pyx_v_owner, __pyx_v_x); if (unlikely(__pyx_t_6 == ((int)-1))) __PYX_ERR(0, 14689, __pyx_L1_error)
   __pyx_v_a = __pyx_t_6;
 
-  /* "meltygui_imgui/core.pyx":14683
+  /* "meltygui_imgui/core.pyx":14690
  *     owner = <_LayoutTape>t.owner
  *     a = _node(owner, x)
  *     b = _node(owner, y)             # <<<<<<<<<<<<<<
  *     cdef double left = x.value if a else x
  *     cdef double top = y.value if b else y
  */
-  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__node(__pyx_v_owner, __pyx_v_y); if (unlikely(__pyx_t_6 == ((int)-1))) __PYX_ERR(0, 14683, __pyx_L1_error)
+  __pyx_t_6 = __pyx_f_14meltygui_imgui_4core__node(__pyx_v_owner, __pyx_v_y); if (unlikely(__pyx_t_6 == ((int)-1))) __PYX_ERR(0, 14690, __pyx_L1_error)
   __pyx_v_b = __pyx_t_6;
 
-  /* "meltygui_imgui/core.pyx":14684
+  /* "meltygui_imgui/core.pyx":14691
  *     a = _node(owner, x)
  *     b = _node(owner, y)
  *     cdef double left = x.value if a else x             # <<<<<<<<<<<<<<
@@ -135229,18 +135454,18 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  *     v.x = left
  */
   if ((__pyx_v_a != 0)) {
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_x, __pyx_n_s_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14684, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_x, __pyx_n_s_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14691, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_t_5); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14684, __pyx_L1_error)
+    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_t_5); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14691, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_7 = __pyx_t_8;
   } else {
-    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_v_x); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14684, __pyx_L1_error)
+    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_v_x); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14691, __pyx_L1_error)
     __pyx_t_7 = __pyx_t_8;
   }
   __pyx_v_left = __pyx_t_7;
 
-  /* "meltygui_imgui/core.pyx":14685
+  /* "meltygui_imgui/core.pyx":14692
  *     b = _node(owner, y)
  *     cdef double left = x.value if a else x
  *     cdef double top = y.value if b else y             # <<<<<<<<<<<<<<
@@ -135248,18 +135473,18 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  *     v.y = top
  */
   if ((__pyx_v_b != 0)) {
-    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_y, __pyx_n_s_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14685, __pyx_L1_error)
+    __pyx_t_5 = __Pyx_PyObject_GetAttrStr(__pyx_v_y, __pyx_n_s_value); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14692, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
-    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_t_5); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14685, __pyx_L1_error)
+    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_t_5); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14692, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_5); __pyx_t_5 = 0;
     __pyx_t_7 = __pyx_t_8;
   } else {
-    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_v_y); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14685, __pyx_L1_error)
+    __pyx_t_8 = __pyx_PyFloat_AsDouble(__pyx_v_y); if (unlikely((__pyx_t_8 == (double)-1) && PyErr_Occurred())) __PYX_ERR(0, 14692, __pyx_L1_error)
     __pyx_t_7 = __pyx_t_8;
   }
   __pyx_v_top = __pyx_t_7;
 
-  /* "meltygui_imgui/core.pyx":14686
+  /* "meltygui_imgui/core.pyx":14693
  *     cdef double left = x.value if a else x
  *     cdef double top = y.value if b else y
  *     v.x = left             # <<<<<<<<<<<<<<
@@ -135268,7 +135493,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  */
   __pyx_v_v.x = __pyx_v_left;
 
-  /* "meltygui_imgui/core.pyx":14687
+  /* "meltygui_imgui/core.pyx":14694
  *     cdef double top = y.value if b else y
  *     v.x = left
  *     v.y = top             # <<<<<<<<<<<<<<
@@ -135277,7 +135502,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
  */
   __pyx_v_v.y = __pyx_v_top;
 
-  /* "meltygui_imgui/core.pyx":14688
+  /* "meltygui_imgui/core.pyx":14695
  *     v.x = left
  *     v.y = top
  *     t.set(op, v, t.narrow(a, left), t.narrow(b, top))             # <<<<<<<<<<<<<<
@@ -135288,22 +135513,22 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
     __pyx_t_6 = __pyx_v_t->narrow(__pyx_v_a, __pyx_v_left);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14688, __pyx_L1_error)
+    __PYX_ERR(0, 14695, __pyx_L1_error)
   }
   try {
     __pyx_t_9 = __pyx_v_t->narrow(__pyx_v_b, __pyx_v_top);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14688, __pyx_L1_error)
+    __PYX_ERR(0, 14695, __pyx_L1_error)
   }
   try {
     __pyx_v_t->set(__pyx_v_op, __pyx_v_v, __pyx_t_6, __pyx_t_9);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14688, __pyx_L1_error)
+    __PYX_ERR(0, 14695, __pyx_L1_error)
   }
 
-  /* "meltygui_imgui/core.pyx":14689
+  /* "meltygui_imgui/core.pyx":14696
  *     v.y = top
  *     t.set(op, v, t.narrow(a, left), t.narrow(b, top))
  *     return v             # <<<<<<<<<<<<<<
@@ -135313,7 +135538,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
   __pyx_r = __pyx_v_v;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14674
+  /* "meltygui_imgui/core.pyx":14681
  * 
  * 
  * cdef inline cimgui.ImVec2 _layout_pair(Input op, x, y) except *:             # <<<<<<<<<<<<<<
@@ -135332,7 +135557,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_pair(enum mel
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14692
+/* "meltygui_imgui/core.pyx":14699
  * 
  * 
  * cdef inline object _layout_width():             # <<<<<<<<<<<<<<
@@ -135352,7 +135577,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_width", 0);
 
-  /* "meltygui_imgui/core.pyx":14693
+  /* "meltygui_imgui/core.pyx":14700
  * 
  * cdef inline object _layout_width():
  *     return get_window_content_region_max().x - get_window_content_region_min().x             # <<<<<<<<<<<<<<
@@ -135360,7 +135585,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
  * 
  */
   __Pyx_XDECREF(__pyx_r);
-  __Pyx_GetModuleGlobalName(__pyx_t_2, __pyx_n_s_get_window_content_region_max); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  __Pyx_GetModuleGlobalName(__pyx_t_2, __pyx_n_s_get_window_content_region_max); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __pyx_t_3 = NULL;
   if (CYTHON_UNPACK_METHODS && unlikely(PyMethod_Check(__pyx_t_2))) {
@@ -135374,13 +135599,13 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
   }
   __pyx_t_1 = (__pyx_t_3) ? __Pyx_PyObject_CallOneArg(__pyx_t_2, __pyx_t_3) : __Pyx_PyObject_CallNoArg(__pyx_t_2);
   __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
-  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
-  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_n_s_x); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  __pyx_t_2 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_n_s_x); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
-  __Pyx_GetModuleGlobalName(__pyx_t_3, __pyx_n_s_get_window_content_region_min); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  __Pyx_GetModuleGlobalName(__pyx_t_3, __pyx_n_s_get_window_content_region_min); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
   __pyx_t_4 = NULL;
   if (CYTHON_UNPACK_METHODS && unlikely(PyMethod_Check(__pyx_t_3))) {
@@ -135394,13 +135619,13 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
   }
   __pyx_t_1 = (__pyx_t_4) ? __Pyx_PyObject_CallOneArg(__pyx_t_3, __pyx_t_4) : __Pyx_PyObject_CallNoArg(__pyx_t_3);
   __Pyx_XDECREF(__pyx_t_4); __pyx_t_4 = 0;
-  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_n_s_x); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_t_1, __pyx_n_s_x); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_3);
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
-  __pyx_t_1 = PyNumber_Subtract(__pyx_t_2, __pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14693, __pyx_L1_error)
+  __pyx_t_1 = PyNumber_Subtract(__pyx_t_2, __pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 14700, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __Pyx_DECREF(__pyx_t_2); __pyx_t_2 = 0;
   __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
@@ -135408,7 +135633,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
   __pyx_t_1 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14692
+  /* "meltygui_imgui/core.pyx":14699
  * 
  * 
  * cdef inline object _layout_width():             # <<<<<<<<<<<<<<
@@ -135430,7 +135655,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_width(void
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14696
+/* "meltygui_imgui/core.pyx":14703
  * 
  * 
  * cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:             # <<<<<<<<<<<<<<
@@ -135455,7 +135680,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
   int __pyx_clineno = 0;
   __Pyx_RefNannySetupContext("_layout_tuple", 0);
 
-  /* "meltygui_imgui/core.pyx":14697
+  /* "meltygui_imgui/core.pyx":14704
  * 
  * cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:
  *     if recording() == NULL:             # <<<<<<<<<<<<<<
@@ -135465,18 +135690,18 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
   __pyx_t_1 = ((meltygui::layout::recording() == NULL) != 0);
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14698
+    /* "meltygui_imgui/core.pyx":14705
  * cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:
  *     if recording() == NULL:
  *         return _cast_tuple_ImVec2(pair)             # <<<<<<<<<<<<<<
  *     if len(pair) != 2:
  *         raise ValueError("pair param must be length of 2")
  */
-    __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_tuple_ImVec2(__pyx_v_pair); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14698, __pyx_L1_error)
+    __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_tuple_ImVec2(__pyx_v_pair); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14705, __pyx_L1_error)
     __pyx_r = __pyx_t_2;
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14697
+    /* "meltygui_imgui/core.pyx":14704
  * 
  * cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:
  *     if recording() == NULL:             # <<<<<<<<<<<<<<
@@ -135485,31 +135710,31 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14699
+  /* "meltygui_imgui/core.pyx":14706
  *     if recording() == NULL:
  *         return _cast_tuple_ImVec2(pair)
  *     if len(pair) != 2:             # <<<<<<<<<<<<<<
  *         raise ValueError("pair param must be length of 2")
  *     x, y = pair
  */
-  __pyx_t_3 = PyObject_Length(__pyx_v_pair); if (unlikely(__pyx_t_3 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14699, __pyx_L1_error)
+  __pyx_t_3 = PyObject_Length(__pyx_v_pair); if (unlikely(__pyx_t_3 == ((Py_ssize_t)-1))) __PYX_ERR(0, 14706, __pyx_L1_error)
   __pyx_t_1 = ((__pyx_t_3 != 2) != 0);
   if (unlikely(__pyx_t_1)) {
 
-    /* "meltygui_imgui/core.pyx":14700
+    /* "meltygui_imgui/core.pyx":14707
  *         return _cast_tuple_ImVec2(pair)
  *     if len(pair) != 2:
  *         raise ValueError("pair param must be length of 2")             # <<<<<<<<<<<<<<
  *     x, y = pair
  *     return _layout_pair(op, x, y)
  */
-    __pyx_t_4 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__2, NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14700, __pyx_L1_error)
+    __pyx_t_4 = __Pyx_PyObject_Call(__pyx_builtin_ValueError, __pyx_tuple__2, NULL); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14707, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
     __Pyx_Raise(__pyx_t_4, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_4); __pyx_t_4 = 0;
-    __PYX_ERR(0, 14700, __pyx_L1_error)
+    __PYX_ERR(0, 14707, __pyx_L1_error)
 
-    /* "meltygui_imgui/core.pyx":14699
+    /* "meltygui_imgui/core.pyx":14706
  *     if recording() == NULL:
  *         return _cast_tuple_ImVec2(pair)
  *     if len(pair) != 2:             # <<<<<<<<<<<<<<
@@ -135518,7 +135743,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14701
+  /* "meltygui_imgui/core.pyx":14708
  *     if len(pair) != 2:
  *         raise ValueError("pair param must be length of 2")
  *     x, y = pair             # <<<<<<<<<<<<<<
@@ -135531,7 +135756,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
     if (unlikely(size != 2)) {
       if (size > 2) __Pyx_RaiseTooManyValuesError(2);
       else if (size >= 0) __Pyx_RaiseNeedMoreValuesError(size);
-      __PYX_ERR(0, 14701, __pyx_L1_error)
+      __PYX_ERR(0, 14708, __pyx_L1_error)
     }
     #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
     if (likely(PyTuple_CheckExact(sequence))) {
@@ -135544,21 +135769,21 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
     __Pyx_INCREF(__pyx_t_4);
     __Pyx_INCREF(__pyx_t_5);
     #else
-    __pyx_t_4 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14701, __pyx_L1_error)
+    __pyx_t_4 = PySequence_ITEM(sequence, 0); if (unlikely(!__pyx_t_4)) __PYX_ERR(0, 14708, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_4);
-    __pyx_t_5 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14701, __pyx_L1_error)
+    __pyx_t_5 = PySequence_ITEM(sequence, 1); if (unlikely(!__pyx_t_5)) __PYX_ERR(0, 14708, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_5);
     #endif
   } else {
     Py_ssize_t index = -1;
-    __pyx_t_6 = PyObject_GetIter(__pyx_v_pair); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14701, __pyx_L1_error)
+    __pyx_t_6 = PyObject_GetIter(__pyx_v_pair); if (unlikely(!__pyx_t_6)) __PYX_ERR(0, 14708, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_6);
     __pyx_t_7 = Py_TYPE(__pyx_t_6)->tp_iternext;
     index = 0; __pyx_t_4 = __pyx_t_7(__pyx_t_6); if (unlikely(!__pyx_t_4)) goto __pyx_L5_unpacking_failed;
     __Pyx_GOTREF(__pyx_t_4);
     index = 1; __pyx_t_5 = __pyx_t_7(__pyx_t_6); if (unlikely(!__pyx_t_5)) goto __pyx_L5_unpacking_failed;
     __Pyx_GOTREF(__pyx_t_5);
-    if (__Pyx_IternextUnpackEndCheck(__pyx_t_7(__pyx_t_6), 2) < 0) __PYX_ERR(0, 14701, __pyx_L1_error)
+    if (__Pyx_IternextUnpackEndCheck(__pyx_t_7(__pyx_t_6), 2) < 0) __PYX_ERR(0, 14708, __pyx_L1_error)
     __pyx_t_7 = NULL;
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
     goto __pyx_L6_unpacking_done;
@@ -135566,7 +135791,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
     __pyx_t_7 = NULL;
     if (__Pyx_IterFinish() == 0) __Pyx_RaiseNeedMoreValuesError(index);
-    __PYX_ERR(0, 14701, __pyx_L1_error)
+    __PYX_ERR(0, 14708, __pyx_L1_error)
     __pyx_L6_unpacking_done:;
   }
   __pyx_v_x = __pyx_t_4;
@@ -135574,18 +135799,18 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
   __pyx_v_y = __pyx_t_5;
   __pyx_t_5 = 0;
 
-  /* "meltygui_imgui/core.pyx":14702
+  /* "meltygui_imgui/core.pyx":14709
  *         raise ValueError("pair param must be length of 2")
  *     x, y = pair
  *     return _layout_pair(op, x, y)             # <<<<<<<<<<<<<<
  * 
  * 
  */
-  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__layout_pair(__pyx_v_op, __pyx_v_x, __pyx_v_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14702, __pyx_L1_error)
+  __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__layout_pair(__pyx_v_op, __pyx_v_x, __pyx_v_y); if (unlikely(PyErr_Occurred())) __PYX_ERR(0, 14709, __pyx_L1_error)
   __pyx_r = __pyx_t_2;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14696
+  /* "meltygui_imgui/core.pyx":14703
  * 
  * 
  * cdef inline cimgui.ImVec2 _layout_tuple(Input op, pair) except *:             # <<<<<<<<<<<<<<
@@ -135607,7 +135832,7 @@ static CYTHON_INLINE ImVec2 __pyx_f_14meltygui_imgui_4core__layout_tuple(enum me
   return __pyx_r;
 }
 
-/* "meltygui_imgui/core.pyx":14705
+/* "meltygui_imgui/core.pyx":14712
  * 
  * 
  * cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):             # <<<<<<<<<<<<<<
@@ -135646,7 +135871,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     }
   }
 
-  /* "meltygui_imgui/core.pyx":14706
+  /* "meltygui_imgui/core.pyx":14713
  * 
  * cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):
  *     cdef Tape* t = recording()             # <<<<<<<<<<<<<<
@@ -135655,7 +135880,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
  */
   __pyx_v_t = meltygui::layout::recording();
 
-  /* "meltygui_imgui/core.pyx":14709
+  /* "meltygui_imgui/core.pyx":14716
  *     cdef _LayoutTape owner
  *     cdef Pair p
  *     if t == NULL:             # <<<<<<<<<<<<<<
@@ -135665,7 +135890,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   __pyx_t_1 = ((__pyx_v_t == NULL) != 0);
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14710
+    /* "meltygui_imgui/core.pyx":14717
  *     cdef Pair p
  *     if t == NULL:
  *         return _cast_ImVec2_tuple(v)             # <<<<<<<<<<<<<<
@@ -135673,13 +135898,13 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
  *     if wrap:
  */
     __Pyx_XDECREF(__pyx_r);
-    __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_ImVec2_tuple(__pyx_v_v); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14710, __pyx_L1_error)
+    __pyx_t_2 = __pyx_f_14meltygui_imgui_4core__cast_ImVec2_tuple(__pyx_v_v); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14717, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
     __pyx_r = __pyx_t_2;
     __pyx_t_2 = 0;
     goto __pyx_L0;
 
-    /* "meltygui_imgui/core.pyx":14709
+    /* "meltygui_imgui/core.pyx":14716
  *     cdef _LayoutTape owner
  *     cdef Pair p
  *     if t == NULL:             # <<<<<<<<<<<<<<
@@ -135688,7 +135913,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14711
+  /* "meltygui_imgui/core.pyx":14718
  *     if t == NULL:
  *         return _cast_ImVec2_tuple(v)
  *     owner = <_LayoutTape>t.owner             # <<<<<<<<<<<<<<
@@ -135700,7 +135925,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   __pyx_v_owner = ((struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *)__pyx_t_2);
   __pyx_t_2 = 0;
 
-  /* "meltygui_imgui/core.pyx":14712
+  /* "meltygui_imgui/core.pyx":14719
  *         return _cast_ImVec2_tuple(v)
  *     owner = <_LayoutTape>t.owner
  *     if wrap:             # <<<<<<<<<<<<<<
@@ -135710,16 +135935,16 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   __pyx_t_1 = (__pyx_v_wrap != 0);
   if (__pyx_t_1) {
 
-    /* "meltygui_imgui/core.pyx":14713
+    /* "meltygui_imgui/core.pyx":14720
  *     owner = <_LayoutTape>t.owner
  *     if wrap:
  *         owner.losses.append((t.samples.size(), "text reflow"))             # <<<<<<<<<<<<<<
  *     p = t.read(op, v, wrap)
  *     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
  */
-    __pyx_t_2 = __Pyx_PyInt_FromSize_t(__pyx_v_t->samples.size()); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14713, __pyx_L1_error)
+    __pyx_t_2 = __Pyx_PyInt_FromSize_t(__pyx_v_t->samples.size()); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14720, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_2);
-    __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14713, __pyx_L1_error)
+    __pyx_t_3 = PyTuple_New(2); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14720, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_GIVEREF(__pyx_t_2);
     PyTuple_SET_ITEM(__pyx_t_3, 0, __pyx_t_2);
@@ -135727,10 +135952,10 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     __Pyx_GIVEREF(__pyx_kp_s_text_reflow);
     PyTuple_SET_ITEM(__pyx_t_3, 1, __pyx_kp_s_text_reflow);
     __pyx_t_2 = 0;
-    __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_owner->losses, __pyx_t_3); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14713, __pyx_L1_error)
+    __pyx_t_4 = __Pyx_PyObject_Append(__pyx_v_owner->losses, __pyx_t_3); if (unlikely(__pyx_t_4 == ((int)-1))) __PYX_ERR(0, 14720, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
 
-    /* "meltygui_imgui/core.pyx":14712
+    /* "meltygui_imgui/core.pyx":14719
  *         return _cast_ImVec2_tuple(v)
  *     owner = <_LayoutTape>t.owner
  *     if wrap:             # <<<<<<<<<<<<<<
@@ -135739,7 +135964,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
  */
   }
 
-  /* "meltygui_imgui/core.pyx":14714
+  /* "meltygui_imgui/core.pyx":14721
  *     if wrap:
  *         owner.losses.append((t.samples.size(), "text reflow"))
  *     p = t.read(op, v, wrap)             # <<<<<<<<<<<<<<
@@ -135750,23 +135975,23 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     __pyx_t_5 = __pyx_v_t->read(__pyx_v_op, __pyx_v_v, __pyx_v_wrap);
   } catch(...) {
     __Pyx_CppExn2PyErr();
-    __PYX_ERR(0, 14714, __pyx_L1_error)
+    __PYX_ERR(0, 14721, __pyx_L1_error)
   }
   __pyx_v_p = __pyx_t_5;
 
-  /* "meltygui_imgui/core.pyx":14715
+  /* "meltygui_imgui/core.pyx":14722
  *         owner.losses.append((t.samples.size(), "text reflow"))
  *     p = t.read(op, v, wrap)
  *     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,             # <<<<<<<<<<<<<<
  *                 owner.scalar(owner, v.y, p.y) if p.y else v.y)
  */
   __Pyx_XDECREF(__pyx_r);
-  __Pyx_GetModuleGlobalName(__pyx_t_2, __pyx_n_s_Vec2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14715, __pyx_L1_error)
+  __Pyx_GetModuleGlobalName(__pyx_t_2, __pyx_n_s_Vec2); if (unlikely(!__pyx_t_2)) __PYX_ERR(0, 14722, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_2);
   if ((__pyx_v_p.x != 0)) {
-    __pyx_t_8 = PyFloat_FromDouble(__pyx_v_v.x); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_8 = PyFloat_FromDouble(__pyx_v_v.x); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_8);
-    __pyx_t_9 = __Pyx_PyInt_From_int(__pyx_v_p.x); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_9 = __Pyx_PyInt_From_int(__pyx_v_p.x); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_INCREF(__pyx_v_owner->scalar);
     __pyx_t_10 = __pyx_v_owner->scalar; __pyx_t_11 = NULL;
@@ -135784,7 +136009,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     #if CYTHON_FAST_PYCALL
     if (PyFunction_Check(__pyx_t_10)) {
       PyObject *__pyx_temp[4] = {__pyx_t_11, ((PyObject *)__pyx_v_owner), __pyx_t_8, __pyx_t_9};
-      __pyx_t_7 = __Pyx_PyFunction_FastCall(__pyx_t_10, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14715, __pyx_L1_error)
+      __pyx_t_7 = __Pyx_PyFunction_FastCall(__pyx_t_10, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14722, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
@@ -135794,7 +136019,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     #if CYTHON_FAST_PYCCALL
     if (__Pyx_PyFastCFunction_Check(__pyx_t_10)) {
       PyObject *__pyx_temp[4] = {__pyx_t_11, ((PyObject *)__pyx_v_owner), __pyx_t_8, __pyx_t_9};
-      __pyx_t_7 = __Pyx_PyCFunction_FastCall(__pyx_t_10, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14715, __pyx_L1_error)
+      __pyx_t_7 = __Pyx_PyCFunction_FastCall(__pyx_t_10, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14722, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
@@ -135802,7 +136027,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     } else
     #endif
     {
-      __pyx_t_13 = PyTuple_New(3+__pyx_t_12); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14715, __pyx_L1_error)
+      __pyx_t_13 = PyTuple_New(3+__pyx_t_12); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14722, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_13);
       if (__pyx_t_11) {
         __Pyx_GIVEREF(__pyx_t_11); PyTuple_SET_ITEM(__pyx_t_13, 0, __pyx_t_11); __pyx_t_11 = NULL;
@@ -135816,7 +136041,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
       PyTuple_SET_ITEM(__pyx_t_13, 2+__pyx_t_12, __pyx_t_9);
       __pyx_t_8 = 0;
       __pyx_t_9 = 0;
-      __pyx_t_7 = __Pyx_PyObject_Call(__pyx_t_10, __pyx_t_13, NULL); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14715, __pyx_L1_error)
+      __pyx_t_7 = __Pyx_PyObject_Call(__pyx_t_10, __pyx_t_13, NULL); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14722, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_7);
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
     }
@@ -135824,21 +136049,21 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     __pyx_t_6 = __pyx_t_7;
     __pyx_t_7 = 0;
   } else {
-    __pyx_t_7 = PyFloat_FromDouble(__pyx_v_v.x); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_7 = PyFloat_FromDouble(__pyx_v_v.x); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_7);
     __pyx_t_6 = __pyx_t_7;
     __pyx_t_7 = 0;
   }
 
-  /* "meltygui_imgui/core.pyx":14716
+  /* "meltygui_imgui/core.pyx":14723
  *     p = t.read(op, v, wrap)
  *     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
  *                 owner.scalar(owner, v.y, p.y) if p.y else v.y)             # <<<<<<<<<<<<<<
  */
   if ((__pyx_v_p.y != 0)) {
-    __pyx_t_13 = PyFloat_FromDouble(__pyx_v_v.y); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14716, __pyx_L1_error)
+    __pyx_t_13 = PyFloat_FromDouble(__pyx_v_v.y); if (unlikely(!__pyx_t_13)) __PYX_ERR(0, 14723, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_13);
-    __pyx_t_9 = __Pyx_PyInt_From_int(__pyx_v_p.y); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14716, __pyx_L1_error)
+    __pyx_t_9 = __Pyx_PyInt_From_int(__pyx_v_p.y); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14723, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_INCREF(__pyx_v_owner->scalar);
     __pyx_t_8 = __pyx_v_owner->scalar; __pyx_t_11 = NULL;
@@ -135856,7 +136081,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     #if CYTHON_FAST_PYCALL
     if (PyFunction_Check(__pyx_t_8)) {
       PyObject *__pyx_temp[4] = {__pyx_t_11, ((PyObject *)__pyx_v_owner), __pyx_t_13, __pyx_t_9};
-      __pyx_t_10 = __Pyx_PyFunction_FastCall(__pyx_t_8, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14716, __pyx_L1_error)
+      __pyx_t_10 = __Pyx_PyFunction_FastCall(__pyx_t_8, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14723, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
       __Pyx_GOTREF(__pyx_t_10);
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
@@ -135866,7 +136091,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     #if CYTHON_FAST_PYCCALL
     if (__Pyx_PyFastCFunction_Check(__pyx_t_8)) {
       PyObject *__pyx_temp[4] = {__pyx_t_11, ((PyObject *)__pyx_v_owner), __pyx_t_13, __pyx_t_9};
-      __pyx_t_10 = __Pyx_PyCFunction_FastCall(__pyx_t_8, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14716, __pyx_L1_error)
+      __pyx_t_10 = __Pyx_PyCFunction_FastCall(__pyx_t_8, __pyx_temp+1-__pyx_t_12, 3+__pyx_t_12); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14723, __pyx_L1_error)
       __Pyx_XDECREF(__pyx_t_11); __pyx_t_11 = 0;
       __Pyx_GOTREF(__pyx_t_10);
       __Pyx_DECREF(__pyx_t_13); __pyx_t_13 = 0;
@@ -135874,7 +136099,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     } else
     #endif
     {
-      __pyx_t_14 = PyTuple_New(3+__pyx_t_12); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14716, __pyx_L1_error)
+      __pyx_t_14 = PyTuple_New(3+__pyx_t_12); if (unlikely(!__pyx_t_14)) __PYX_ERR(0, 14723, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_14);
       if (__pyx_t_11) {
         __Pyx_GIVEREF(__pyx_t_11); PyTuple_SET_ITEM(__pyx_t_14, 0, __pyx_t_11); __pyx_t_11 = NULL;
@@ -135888,7 +136113,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
       PyTuple_SET_ITEM(__pyx_t_14, 2+__pyx_t_12, __pyx_t_9);
       __pyx_t_13 = 0;
       __pyx_t_9 = 0;
-      __pyx_t_10 = __Pyx_PyObject_Call(__pyx_t_8, __pyx_t_14, NULL); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14716, __pyx_L1_error)
+      __pyx_t_10 = __Pyx_PyObject_Call(__pyx_t_8, __pyx_t_14, NULL); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14723, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_10);
       __Pyx_DECREF(__pyx_t_14); __pyx_t_14 = 0;
     }
@@ -135896,7 +136121,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     __pyx_t_7 = __pyx_t_10;
     __pyx_t_10 = 0;
   } else {
-    __pyx_t_10 = PyFloat_FromDouble(__pyx_v_v.y); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14716, __pyx_L1_error)
+    __pyx_t_10 = PyFloat_FromDouble(__pyx_v_v.y); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 14723, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_10);
     __pyx_t_7 = __pyx_t_10;
     __pyx_t_10 = 0;
@@ -135916,7 +136141,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   #if CYTHON_FAST_PYCALL
   if (PyFunction_Check(__pyx_t_2)) {
     PyObject *__pyx_temp[3] = {__pyx_t_10, __pyx_t_6, __pyx_t_7};
-    __pyx_t_3 = __Pyx_PyFunction_FastCall(__pyx_t_2, __pyx_temp+1-__pyx_t_12, 2+__pyx_t_12); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyFunction_FastCall(__pyx_t_2, __pyx_temp+1-__pyx_t_12, 2+__pyx_t_12); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
@@ -135926,7 +136151,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   #if CYTHON_FAST_PYCCALL
   if (__Pyx_PyFastCFunction_Check(__pyx_t_2)) {
     PyObject *__pyx_temp[3] = {__pyx_t_10, __pyx_t_6, __pyx_t_7};
-    __pyx_t_3 = __Pyx_PyCFunction_FastCall(__pyx_t_2, __pyx_temp+1-__pyx_t_12, 2+__pyx_t_12); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyCFunction_FastCall(__pyx_t_2, __pyx_temp+1-__pyx_t_12, 2+__pyx_t_12); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_XDECREF(__pyx_t_10); __pyx_t_10 = 0;
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_DECREF(__pyx_t_6); __pyx_t_6 = 0;
@@ -135934,7 +136159,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   } else
   #endif
   {
-    __pyx_t_8 = PyTuple_New(2+__pyx_t_12); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_8 = PyTuple_New(2+__pyx_t_12); if (unlikely(!__pyx_t_8)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_8);
     if (__pyx_t_10) {
       __Pyx_GIVEREF(__pyx_t_10); PyTuple_SET_ITEM(__pyx_t_8, 0, __pyx_t_10); __pyx_t_10 = NULL;
@@ -135945,7 +136170,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
     PyTuple_SET_ITEM(__pyx_t_8, 1+__pyx_t_12, __pyx_t_7);
     __pyx_t_6 = 0;
     __pyx_t_7 = 0;
-    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_t_2, __pyx_t_8, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14715, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_Call(__pyx_t_2, __pyx_t_8, NULL); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 14722, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_DECREF(__pyx_t_8); __pyx_t_8 = 0;
   }
@@ -135954,7 +136179,7 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
   __pyx_t_3 = 0;
   goto __pyx_L0;
 
-  /* "meltygui_imgui/core.pyx":14705
+  /* "meltygui_imgui/core.pyx":14712
  * 
  * 
  * cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):             # <<<<<<<<<<<<<<
@@ -135990,10 +136215,10 @@ static CYTHON_INLINE PyObject *__pyx_f_14meltygui_imgui_4core__layout_read(enum 
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTooltip(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_703__pyx_unpickle__BeginEndTooltip[] = "__pyx_unpickle__BeginEndTooltip(__pyx_type, long __pyx_checksum, __pyx_state)";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTooltip = {"__pyx_unpickle__BeginEndTooltip", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTooltip, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_703__pyx_unpickle__BeginEndTooltip};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTooltip(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndTooltip(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndTooltip[] = "__pyx_unpickle__BeginEndTooltip(__pyx_type, long __pyx_checksum, __pyx_state)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndTooltip = {"__pyx_unpickle__BeginEndTooltip", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndTooltip, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndTooltip};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndTooltip(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v___pyx_type = 0;
   long __pyx_v___pyx_checksum;
   PyObject *__pyx_v___pyx_state = 0;
@@ -136059,14 +136284,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTool
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_703__pyx_unpickle__BeginEndTooltip(__pyx_self, __pyx_v___pyx_type, __pyx_v___pyx_checksum, __pyx_v___pyx_state);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndTooltip(__pyx_self, __pyx_v___pyx_type, __pyx_v___pyx_checksum, __pyx_v___pyx_state);
 
   /* function exit code */
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_703__pyx_unpickle__BeginEndTooltip(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndTooltip(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state) {
   PyObject *__pyx_v___pyx_PickleError = 0;
   PyObject *__pyx_v___pyx_result = 0;
   PyObject *__pyx_r = NULL;
@@ -136373,10 +136598,10 @@ static PyObject *__pyx_f_14meltygui_imgui_4core___pyx_unpickle__BeginEndTooltip_
  */
 
 /* Python wrapper */
-static PyObject *__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGroup(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
-static char __pyx_doc_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndGroup[] = "__pyx_unpickle__BeginEndGroup(__pyx_type, long __pyx_checksum, __pyx_state)";
-static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGroup = {"__pyx_unpickle__BeginEndGroup", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGroup, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndGroup};
-static PyObject *__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGroup(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
+static PyObject *__pyx_pw_14meltygui_imgui_4core_708__pyx_unpickle__BeginEndGroup(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds); /*proto*/
+static char __pyx_doc_14meltygui_imgui_4core_707__pyx_unpickle__BeginEndGroup[] = "__pyx_unpickle__BeginEndGroup(__pyx_type, long __pyx_checksum, __pyx_state)";
+static PyMethodDef __pyx_mdef_14meltygui_imgui_4core_708__pyx_unpickle__BeginEndGroup = {"__pyx_unpickle__BeginEndGroup", (PyCFunction)(void*)(PyCFunctionWithKeywords)__pyx_pw_14meltygui_imgui_4core_708__pyx_unpickle__BeginEndGroup, METH_VARARGS|METH_KEYWORDS, __pyx_doc_14meltygui_imgui_4core_707__pyx_unpickle__BeginEndGroup};
+static PyObject *__pyx_pw_14meltygui_imgui_4core_708__pyx_unpickle__BeginEndGroup(PyObject *__pyx_self, PyObject *__pyx_args, PyObject *__pyx_kwds) {
   PyObject *__pyx_v___pyx_type = 0;
   long __pyx_v___pyx_checksum;
   PyObject *__pyx_v___pyx_state = 0;
@@ -136442,14 +136667,14 @@ static PyObject *__pyx_pw_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGrou
   __Pyx_RefNannyFinishContext();
   return NULL;
   __pyx_L4_argument_unpacking_done:;
-  __pyx_r = __pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndGroup(__pyx_self, __pyx_v___pyx_type, __pyx_v___pyx_checksum, __pyx_v___pyx_state);
+  __pyx_r = __pyx_pf_14meltygui_imgui_4core_707__pyx_unpickle__BeginEndGroup(__pyx_self, __pyx_v___pyx_type, __pyx_v___pyx_checksum, __pyx_v___pyx_state);
 
   /* function exit code */
   __Pyx_RefNannyFinishContext();
   return __pyx_r;
 }
 
-static PyObject *__pyx_pf_14meltygui_imgui_4core_705__pyx_unpickle__BeginEndGroup(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state) {
+static PyObject *__pyx_pf_14meltygui_imgui_4core_707__pyx_unpickle__BeginEndGroup(CYTHON_UNUSED PyObject *__pyx_self, PyObject *__pyx_v___pyx_type, long __pyx_v___pyx_checksum, PyObject *__pyx_v___pyx_state) {
   PyObject *__pyx_v___pyx_PickleError = 0;
   PyObject *__pyx_v___pyx_result = 0;
   PyObject *__pyx_r = NULL;
@@ -160095,6 +160320,7 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_filename, __pyx_k_filename, sizeof(__pyx_k_filename), 0, 0, 1, 1},
   {&__pyx_n_s_fills, __pyx_k_fills, sizeof(__pyx_k_fills), 0, 0, 1, 1},
   {&__pyx_n_s_fillvalue, __pyx_k_fillvalue, sizeof(__pyx_k_fillvalue), 0, 0, 1, 1},
+  {&__pyx_n_s_fit_text, __pyx_k_fit_text, sizeof(__pyx_k_fit_text), 0, 0, 1, 1},
   {&__pyx_n_s_flags, __pyx_k_flags, sizeof(__pyx_k_flags), 0, 0, 1, 1},
   {&__pyx_n_s_flags_value, __pyx_k_flags_value, sizeof(__pyx_k_flags_value), 0, 0, 1, 1},
   {&__pyx_kp_u_floats_at_most, __pyx_k_floats_at_most, sizeof(__pyx_k_floats_at_most), 0, 1, 0, 0},
@@ -160344,6 +160570,7 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_memview, __pyx_k_memview, sizeof(__pyx_k_memview), 0, 0, 1, 1},
   {&__pyx_n_s_menu_item, __pyx_k_menu_item, sizeof(__pyx_k_menu_item), 0, 0, 1, 1},
   {&__pyx_n_s_merge_mode, __pyx_k_merge_mode, sizeof(__pyx_k_merge_mode), 0, 0, 1, 1},
+  {&__pyx_n_s_metrics, __pyx_k_metrics, sizeof(__pyx_k_metrics), 0, 0, 1, 1},
   {&__pyx_n_s_min_row_height, __pyx_k_min_row_height, sizeof(__pyx_k_min_row_height), 0, 0, 1, 1},
   {&__pyx_n_s_min_value, __pyx_k_min_value, sizeof(__pyx_k_min_value), 0, 0, 1, 1},
   {&__pyx_n_s_mode, __pyx_k_mode, sizeof(__pyx_k_mode), 0, 0, 1, 1},
@@ -160744,6 +160971,7 @@ static __Pyx_StringTabEntry __pyx_string_tab[] = {
   {&__pyx_n_s_weights, __pyx_k_weights, sizeof(__pyx_k_weights), 0, 0, 1, 1},
   {&__pyx_n_s_wide, __pyx_k_wide, sizeof(__pyx_k_wide), 0, 0, 1, 1},
   {&__pyx_n_s_width, __pyx_k_width, sizeof(__pyx_k_width), 0, 0, 1, 1},
+  {&__pyx_n_s_wrap, __pyx_k_wrap, sizeof(__pyx_k_wrap), 0, 0, 1, 1},
   {&__pyx_n_s_wrap_pos_x, __pyx_k_wrap_pos_x, sizeof(__pyx_k_wrap_pos_x), 0, 0, 1, 1},
   {&__pyx_n_s_wrap_width, __pyx_k_wrap_width, sizeof(__pyx_k_wrap_width), 0, 0, 1, 1},
   {&__pyx_n_s_written, __pyx_k_written, sizeof(__pyx_k_written), 0, 0, 1, 1},
@@ -161973,25 +162201,25 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GOTREF(__pyx_tuple__152);
   __Pyx_GIVEREF(__pyx_tuple__152);
 
-  /* "meltygui_imgui/core.pyx":14500
+  /* "meltygui_imgui/core.pyx":14507
  *     def stop(self):
  *         if active() != &self.tape:
  *             raise RuntimeError("Layout recorder was not started")             # <<<<<<<<<<<<<<
  *         try:
  *             self.tape.end()
  */
-  __pyx_tuple__153 = PyTuple_Pack(1, __pyx_kp_s_Layout_recorder_was_not_started); if (unlikely(!__pyx_tuple__153)) __PYX_ERR(0, 14500, __pyx_L1_error)
+  __pyx_tuple__153 = PyTuple_Pack(1, __pyx_kp_s_Layout_recorder_was_not_started); if (unlikely(!__pyx_tuple__153)) __PYX_ERR(0, 14507, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__153);
   __Pyx_GIVEREF(__pyx_tuple__153);
 
-  /* "meltygui_imgui/core.pyx":14602
+  /* "meltygui_imgui/core.pyx":14609
  *                 sample = &self.tape.samples.at(i)
  *                 if edge < 0 or edge >= sample.count:
  *                     raise IndexError("Invalid layout component")             # <<<<<<<<<<<<<<
  *                 targets.push_back(sample.node[edge])
  *                 targets.push_back(sample.guard)
  */
-  __pyx_tuple__154 = PyTuple_Pack(1, __pyx_kp_s_Invalid_layout_component); if (unlikely(!__pyx_tuple__154)) __PYX_ERR(0, 14602, __pyx_L1_error)
+  __pyx_tuple__154 = PyTuple_Pack(1, __pyx_kp_s_Invalid_layout_component); if (unlikely(!__pyx_tuple__154)) __PYX_ERR(0, 14609, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__154);
   __Pyx_GIVEREF(__pyx_tuple__154);
 
@@ -162014,14 +162242,14 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GOTREF(__pyx_tuple__156);
   __Pyx_GIVEREF(__pyx_tuple__156);
 
-  /* "meltygui_imgui/core.pyx":14668
+  /* "meltygui_imgui/core.pyx":14675
  *         return 0
  *     if value.tape is not owner:
  *         raise ValueError("Measurement belongs to a different layout recording")             # <<<<<<<<<<<<<<
  *     cdef int node = value.node
  *     owner.tape.check(node)
  */
-  __pyx_tuple__157 = PyTuple_Pack(1, __pyx_kp_s_Measurement_belongs_to_a_differe); if (unlikely(!__pyx_tuple__157)) __PYX_ERR(0, 14668, __pyx_L1_error)
+  __pyx_tuple__157 = PyTuple_Pack(1, __pyx_kp_s_Measurement_belongs_to_a_differe); if (unlikely(!__pyx_tuple__157)) __PYX_ERR(0, 14675, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__157);
   __Pyx_GIVEREF(__pyx_tuple__157);
 
@@ -165713,127 +165941,139 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_GIVEREF(__pyx_tuple__696);
   __pyx_codeobj__697 = (PyObject*)__Pyx_PyCode_New(1, 0, 1, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__696, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_push_grid_font, 14284, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__697)) __PYX_ERR(0, 14284, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14293
+  /* "meltygui_imgui/core.pyx":14294
+ * 
+ * 
+ * def _fit_text(str text, float wrap, int fills, float x, float y):             # <<<<<<<<<<<<<<
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+ */
+  __pyx_tuple__698 = PyTuple_Pack(7, __pyx_n_s_text, __pyx_n_s_wrap, __pyx_n_s_fills, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_metrics, __pyx_n_s_size); if (unlikely(!__pyx_tuple__698)) __PYX_ERR(0, 14294, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__698);
+  __Pyx_GIVEREF(__pyx_tuple__698);
+  __pyx_codeobj__699 = (PyObject*)__Pyx_PyCode_New(5, 0, 7, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__698, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_fit_text, 14294, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__699)) __PYX_ERR(0, 14294, __pyx_L1_error)
+
+  /* "meltygui_imgui/core.pyx":14300
  * 
  * 
  * def _box_text(str text='', int fills=1):             # <<<<<<<<<<<<<<
  *     """Measure a label over the given number of nested fills, before their layout."""
  *     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))
  */
-  __pyx_tuple__698 = PyTuple_Pack(2, __pyx_n_s_text, __pyx_n_s_fills); if (unlikely(!__pyx_tuple__698)) __PYX_ERR(0, 14293, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__698);
-  __Pyx_GIVEREF(__pyx_tuple__698);
-  __pyx_codeobj__699 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__698, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_box_text, 14293, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__699)) __PYX_ERR(0, 14293, __pyx_L1_error)
+  __pyx_tuple__700 = PyTuple_Pack(2, __pyx_n_s_text, __pyx_n_s_fills); if (unlikely(!__pyx_tuple__700)) __PYX_ERR(0, 14300, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__700);
+  __Pyx_GIVEREF(__pyx_tuple__700);
+  __pyx_codeobj__701 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__700, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_box_text, 14300, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__701)) __PYX_ERR(0, 14300, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14322
+  /* "meltygui_imgui/core.pyx":14329
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_tuple__700 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__700)) __PYX_ERR(0, 14322, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__700);
-  __Pyx_GIVEREF(__pyx_tuple__700);
-  __pyx_codeobj__701 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__700, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14322, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__701)) __PYX_ERR(0, 14322, __pyx_L1_error)
+  __pyx_tuple__702 = PyTuple_Pack(11, __pyx_n_s_records, __pyx_n_s_previous, __pyx_n_s_result, __pyx_n_s_leaves, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__702)) __PYX_ERR(0, 14329, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__702);
+  __Pyx_GIVEREF(__pyx_tuple__702);
+  __pyx_codeobj__703 = (PyObject*)__Pyx_PyCode_New(2, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__702, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_visual_groups, 14329, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__703)) __PYX_ERR(0, 14329, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14351
+  /* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
  *     """Resolve the active margin on unstyled leaves, including shared edges."""
  *     cdef vector[Leaf] leaves
  */
-  __pyx_tuple__702 = PyTuple_Pack(14, __pyx_n_s_capture, __pyx_n_s_records, __pyx_n_s_leaves, __pyx_n_s_margins, __pyx_n_s_m, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b, __pyx_n_s_genexpr, __pyx_n_s_genexpr); if (unlikely(!__pyx_tuple__702)) __PYX_ERR(0, 14351, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__702);
-  __Pyx_GIVEREF(__pyx_tuple__702);
-  __pyx_codeobj__703 = (PyObject*)__Pyx_PyCode_New(2, 0, 14, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__702, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_margins, 14351, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__703)) __PYX_ERR(0, 14351, __pyx_L1_error)
+  __pyx_tuple__704 = PyTuple_Pack(14, __pyx_n_s_capture, __pyx_n_s_records, __pyx_n_s_leaves, __pyx_n_s_margins, __pyx_n_s_m, __pyx_n_s_leaf, __pyx_n_s_uid, __pyx_n_s_kind, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b, __pyx_n_s_genexpr, __pyx_n_s_genexpr); if (unlikely(!__pyx_tuple__704)) __PYX_ERR(0, 14358, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__704);
+  __Pyx_GIVEREF(__pyx_tuple__704);
+  __pyx_codeobj__705 = (PyObject*)__Pyx_PyCode_New(2, 0, 14, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__704, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_margins, 14358, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__705)) __PYX_ERR(0, 14358, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14364
+  /* "meltygui_imgui/core.pyx":14371
  * 
  * 
  * def _layout_space(DrawCapture capture not None):             # <<<<<<<<<<<<<<
  *     cdef LayoutSides edge = layout_space(capture._capture)
  *     return edge.l, edge.t, edge.r, edge.b
  */
-  __pyx_tuple__704 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_edge); if (unlikely(!__pyx_tuple__704)) __PYX_ERR(0, 14364, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__704);
-  __Pyx_GIVEREF(__pyx_tuple__704);
-  __pyx_codeobj__705 = (PyObject*)__Pyx_PyCode_New(1, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__704, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_space, 14364, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__705)) __PYX_ERR(0, 14364, __pyx_L1_error)
+  __pyx_tuple__706 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_edge); if (unlikely(!__pyx_tuple__706)) __PYX_ERR(0, 14371, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__706);
+  __Pyx_GIVEREF(__pyx_tuple__706);
+  __pyx_codeobj__707 = (PyObject*)__Pyx_PyCode_New(1, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__706, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_space, 14371, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__707)) __PYX_ERR(0, 14371, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14368
+  /* "meltygui_imgui/core.pyx":14375
  *     return edge.l, edge.t, edge.r, edge.b
  * 
  * def _layout_row(DrawCapture capture not None, bint enter):             # <<<<<<<<<<<<<<
  *     cdef LayoutSides edge = layout_row(capture._capture, enter)
  *     return edge.t, edge.b
  */
-  __pyx_tuple__706 = PyTuple_Pack(3, __pyx_n_s_capture, __pyx_n_s_enter, __pyx_n_s_edge); if (unlikely(!__pyx_tuple__706)) __PYX_ERR(0, 14368, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__706);
-  __Pyx_GIVEREF(__pyx_tuple__706);
-  __pyx_codeobj__707 = (PyObject*)__Pyx_PyCode_New(2, 0, 3, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__706, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_row, 14368, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__707)) __PYX_ERR(0, 14368, __pyx_L1_error)
+  __pyx_tuple__708 = PyTuple_Pack(3, __pyx_n_s_capture, __pyx_n_s_enter, __pyx_n_s_edge); if (unlikely(!__pyx_tuple__708)) __PYX_ERR(0, 14375, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__708);
+  __Pyx_GIVEREF(__pyx_tuple__708);
+  __pyx_codeobj__709 = (PyObject*)__Pyx_PyCode_New(2, 0, 3, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__708, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_row, 14375, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__709)) __PYX_ERR(0, 14375, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14373
+  /* "meltygui_imgui/core.pyx":14380
  * 
  * 
  * def _layout_panel(DrawCapture capture not None, float bottom):             # <<<<<<<<<<<<<<
  *     return layout_panel(capture._capture, bottom)
  * 
  */
-  __pyx_tuple__708 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_bottom); if (unlikely(!__pyx_tuple__708)) __PYX_ERR(0, 14373, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__708);
-  __Pyx_GIVEREF(__pyx_tuple__708);
-  __pyx_codeobj__709 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__708, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_panel, 14373, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__709)) __PYX_ERR(0, 14373, __pyx_L1_error)
+  __pyx_tuple__710 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_bottom); if (unlikely(!__pyx_tuple__710)) __PYX_ERR(0, 14380, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__710);
+  __Pyx_GIVEREF(__pyx_tuple__710);
+  __pyx_codeobj__711 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__710, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_panel, 14380, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__711)) __PYX_ERR(0, 14380, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14377
+  /* "meltygui_imgui/core.pyx":14384
  * 
  * 
  * def _layout_take(DrawCapture capture not None, int axis):             # <<<<<<<<<<<<<<
  *     """Keep the view's outer margin when a verified body handles its own spacing."""
  *     layout_take(capture._capture, axis)
  */
-  __pyx_tuple__710 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_axis); if (unlikely(!__pyx_tuple__710)) __PYX_ERR(0, 14377, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__710);
-  __Pyx_GIVEREF(__pyx_tuple__710);
-  __pyx_codeobj__711 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__710, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_take, 14377, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__711)) __PYX_ERR(0, 14377, __pyx_L1_error)
+  __pyx_tuple__712 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_axis); if (unlikely(!__pyx_tuple__712)) __PYX_ERR(0, 14384, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__712);
+  __Pyx_GIVEREF(__pyx_tuple__712);
+  __pyx_codeobj__713 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__712, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_take, 14384, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__713)) __PYX_ERR(0, 14384, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14382
+  /* "meltygui_imgui/core.pyx":14389
  * 
  * 
  * def _layout_commit(DrawCapture capture not None, int axis, records):             # <<<<<<<<<<<<<<
  *     """Place verified paint and native item bounds before measuring this capture."""
  *     cdef vector[Leaf] paint, items
  */
-  __pyx_tuple__712 = PyTuple_Pack(11, __pyx_n_s_capture, __pyx_n_s_axis, __pyx_n_s_records, __pyx_n_s_paint, __pyx_n_s_items, __pyx_n_s_leaf, __pyx_n_s_row, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__712)) __PYX_ERR(0, 14382, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__712);
-  __Pyx_GIVEREF(__pyx_tuple__712);
-  __pyx_codeobj__713 = (PyObject*)__Pyx_PyCode_New(3, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__712, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_commit, 14382, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__713)) __PYX_ERR(0, 14382, __pyx_L1_error)
+  __pyx_tuple__714 = PyTuple_Pack(11, __pyx_n_s_capture, __pyx_n_s_axis, __pyx_n_s_records, __pyx_n_s_paint, __pyx_n_s_items, __pyx_n_s_leaf, __pyx_n_s_row, __pyx_n_s_x, __pyx_n_s_y, __pyx_n_s_r, __pyx_n_s_b); if (unlikely(!__pyx_tuple__714)) __PYX_ERR(0, 14389, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__714);
+  __Pyx_GIVEREF(__pyx_tuple__714);
+  __pyx_codeobj__715 = (PyObject*)__Pyx_PyCode_New(3, 0, 11, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__714, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_layout_commit, 14389, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__715)) __PYX_ERR(0, 14389, __pyx_L1_error)
 
-  /* "meltygui_imgui/core.pyx":14405
+  /* "meltygui_imgui/core.pyx":14412
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_tuple__714 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__714)) __PYX_ERR(0, 14405, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__714);
-  __Pyx_GIVEREF(__pyx_tuple__714);
-  __pyx_codeobj__715 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__714, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14405, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__715)) __PYX_ERR(0, 14405, __pyx_L1_error)
+  __pyx_tuple__716 = PyTuple_Pack(2, __pyx_n_s_capture, __pyx_n_s_on); if (unlikely(!__pyx_tuple__716)) __PYX_ERR(0, 14412, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__716);
+  __Pyx_GIVEREF(__pyx_tuple__716);
+  __pyx_codeobj__717 = (PyObject*)__Pyx_PyCode_New(2, 0, 2, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__716, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_meltygui_imgui_core_pyx, __pyx_n_s_show_hierarchy, 14412, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__717)) __PYX_ERR(0, 14412, __pyx_L1_error)
 
   /* "(tree fragment)":1
  * def __pyx_unpickle__BeginEndTooltip(__pyx_type, long __pyx_checksum, __pyx_state):             # <<<<<<<<<<<<<<
  *     cdef object __pyx_PickleError
  *     cdef object __pyx_result
  */
-  __pyx_tuple__716 = PyTuple_Pack(5, __pyx_n_s_pyx_type, __pyx_n_s_pyx_checksum, __pyx_n_s_pyx_state, __pyx_n_s_pyx_PickleError, __pyx_n_s_pyx_result); if (unlikely(!__pyx_tuple__716)) __PYX_ERR(2, 1, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__716);
-  __Pyx_GIVEREF(__pyx_tuple__716);
-  __pyx_codeobj__717 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__716, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle__BeginEndTooltip, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__717)) __PYX_ERR(2, 1, __pyx_L1_error)
   __pyx_tuple__718 = PyTuple_Pack(5, __pyx_n_s_pyx_type, __pyx_n_s_pyx_checksum, __pyx_n_s_pyx_state, __pyx_n_s_pyx_PickleError, __pyx_n_s_pyx_result); if (unlikely(!__pyx_tuple__718)) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_tuple__718);
   __Pyx_GIVEREF(__pyx_tuple__718);
-  __pyx_codeobj__719 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__718, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle__BeginEndGroup, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__719)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __pyx_codeobj__719 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__718, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle__BeginEndTooltip, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__719)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __pyx_tuple__720 = PyTuple_Pack(5, __pyx_n_s_pyx_type, __pyx_n_s_pyx_checksum, __pyx_n_s_pyx_state, __pyx_n_s_pyx_PickleError, __pyx_n_s_pyx_result); if (unlikely(!__pyx_tuple__720)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__720);
+  __Pyx_GIVEREF(__pyx_tuple__720);
+  __pyx_codeobj__721 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__720, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle__BeginEndGroup, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__721)) __PYX_ERR(2, 1, __pyx_L1_error)
 
   /* "View.MemoryView":287
  *         return self.name
@@ -165842,9 +166082,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * cdef strided = Enum("<strided and direct>") # default
  * cdef indirect = Enum("<strided and indirect>")
  */
-  __pyx_tuple__720 = PyTuple_Pack(1, __pyx_kp_s_strided_and_direct_or_indirect); if (unlikely(!__pyx_tuple__720)) __PYX_ERR(2, 287, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__720);
-  __Pyx_GIVEREF(__pyx_tuple__720);
+  __pyx_tuple__722 = PyTuple_Pack(1, __pyx_kp_s_strided_and_direct_or_indirect); if (unlikely(!__pyx_tuple__722)) __PYX_ERR(2, 287, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__722);
+  __Pyx_GIVEREF(__pyx_tuple__722);
 
   /* "View.MemoryView":288
  * 
@@ -165853,9 +166093,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * cdef indirect = Enum("<strided and indirect>")
  * 
  */
-  __pyx_tuple__721 = PyTuple_Pack(1, __pyx_kp_s_strided_and_direct); if (unlikely(!__pyx_tuple__721)) __PYX_ERR(2, 288, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__721);
-  __Pyx_GIVEREF(__pyx_tuple__721);
+  __pyx_tuple__723 = PyTuple_Pack(1, __pyx_kp_s_strided_and_direct); if (unlikely(!__pyx_tuple__723)) __PYX_ERR(2, 288, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__723);
+  __Pyx_GIVEREF(__pyx_tuple__723);
 
   /* "View.MemoryView":289
  * cdef generic = Enum("<strided and direct or indirect>")
@@ -165864,9 +166104,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * 
  * 
  */
-  __pyx_tuple__722 = PyTuple_Pack(1, __pyx_kp_s_strided_and_indirect); if (unlikely(!__pyx_tuple__722)) __PYX_ERR(2, 289, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__722);
-  __Pyx_GIVEREF(__pyx_tuple__722);
+  __pyx_tuple__724 = PyTuple_Pack(1, __pyx_kp_s_strided_and_indirect); if (unlikely(!__pyx_tuple__724)) __PYX_ERR(2, 289, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__724);
+  __Pyx_GIVEREF(__pyx_tuple__724);
 
   /* "View.MemoryView":292
  * 
@@ -165875,9 +166115,9 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * cdef indirect_contiguous = Enum("<contiguous and indirect>")
  * 
  */
-  __pyx_tuple__723 = PyTuple_Pack(1, __pyx_kp_s_contiguous_and_direct); if (unlikely(!__pyx_tuple__723)) __PYX_ERR(2, 292, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__723);
-  __Pyx_GIVEREF(__pyx_tuple__723);
+  __pyx_tuple__725 = PyTuple_Pack(1, __pyx_kp_s_contiguous_and_direct); if (unlikely(!__pyx_tuple__725)) __PYX_ERR(2, 292, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__725);
+  __Pyx_GIVEREF(__pyx_tuple__725);
 
   /* "View.MemoryView":293
  * 
@@ -165886,19 +166126,19 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
  * 
  * 
  */
-  __pyx_tuple__724 = PyTuple_Pack(1, __pyx_kp_s_contiguous_and_indirect); if (unlikely(!__pyx_tuple__724)) __PYX_ERR(2, 293, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__724);
-  __Pyx_GIVEREF(__pyx_tuple__724);
+  __pyx_tuple__726 = PyTuple_Pack(1, __pyx_kp_s_contiguous_and_indirect); if (unlikely(!__pyx_tuple__726)) __PYX_ERR(2, 293, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__726);
+  __Pyx_GIVEREF(__pyx_tuple__726);
 
   /* "(tree fragment)":1
  * def __pyx_unpickle_Enum(__pyx_type, long __pyx_checksum, __pyx_state):             # <<<<<<<<<<<<<<
  *     cdef object __pyx_PickleError
  *     cdef object __pyx_result
  */
-  __pyx_tuple__725 = PyTuple_Pack(5, __pyx_n_s_pyx_type, __pyx_n_s_pyx_checksum, __pyx_n_s_pyx_state, __pyx_n_s_pyx_PickleError, __pyx_n_s_pyx_result); if (unlikely(!__pyx_tuple__725)) __PYX_ERR(2, 1, __pyx_L1_error)
-  __Pyx_GOTREF(__pyx_tuple__725);
-  __Pyx_GIVEREF(__pyx_tuple__725);
-  __pyx_codeobj__726 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__725, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle_Enum, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__726)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __pyx_tuple__727 = PyTuple_Pack(5, __pyx_n_s_pyx_type, __pyx_n_s_pyx_checksum, __pyx_n_s_pyx_state, __pyx_n_s_pyx_PickleError, __pyx_n_s_pyx_result); if (unlikely(!__pyx_tuple__727)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_tuple__727);
+  __Pyx_GIVEREF(__pyx_tuple__727);
+  __pyx_codeobj__728 = (PyObject*)__Pyx_PyCode_New(3, 0, 5, 0, CO_OPTIMIZED|CO_NEWLOCALS, __pyx_empty_bytes, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_tuple__727, __pyx_empty_tuple, __pyx_empty_tuple, __pyx_kp_s_stringsource, __pyx_n_s_pyx_unpickle_Enum, 1, __pyx_empty_bytes); if (unlikely(!__pyx_codeobj__728)) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_RefNannyFinishContext();
   return 0;
   __pyx_L1_error:;
@@ -166512,28 +166752,28 @@ static int __Pyx_modinit_type_init_code(void) {
   if (PyObject_SetAttr(__pyx_m, __pyx_n_s_BeginEndGroup, (PyObject *)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__BeginEndGroup) < 0) __PYX_ERR(0, 13786, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__BeginEndGroup = &__pyx_type_14meltygui_imgui_4core__BeginEndGroup;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14325, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core__VisualTree.tp_print = 0;
   #endif
   if ((CYTHON_USE_TYPE_SLOTS && CYTHON_USE_PYTYPE_LOOKUP) && likely(!__pyx_type_14meltygui_imgui_4core__VisualTree.tp_dictoffset && __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro == PyObject_GenericGetAttr)) {
     __pyx_type_14meltygui_imgui_4core__VisualTree.tp_getattro = __Pyx_PyObject_GenericGetAttr;
   }
-  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
-  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14318, __pyx_L1_error)
+  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_VisualTree, (PyObject *)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14325, __pyx_L1_error)
+  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__VisualTree) < 0) __PYX_ERR(0, 14325, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__VisualTree = &__pyx_type_14meltygui_imgui_4core__VisualTree;
   __pyx_vtabptr_14meltygui_imgui_4core__LayoutTape = &__pyx_vtable_14meltygui_imgui_4core__LayoutTape;
   __pyx_vtable_14meltygui_imgui_4core__LayoutTape.evaluate = (void (*)(struct __pyx_obj_14meltygui_imgui_4core__LayoutTape *, PyObject *, PyObject *, std::vector<int>  const *))__pyx_f_14meltygui_imgui_4core_11_LayoutTape_evaluate;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14485, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14492, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core__LayoutTape.tp_print = 0;
   #endif
   if ((CYTHON_USE_TYPE_SLOTS && CYTHON_USE_PYTYPE_LOOKUP) && likely(!__pyx_type_14meltygui_imgui_4core__LayoutTape.tp_dictoffset && __pyx_type_14meltygui_imgui_4core__LayoutTape.tp_getattro == PyObject_GenericGetAttr)) {
     __pyx_type_14meltygui_imgui_4core__LayoutTape.tp_getattro = __Pyx_PyObject_GenericGetAttr;
   }
-  if (__Pyx_SetVtable(__pyx_type_14meltygui_imgui_4core__LayoutTape.tp_dict, __pyx_vtabptr_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14485, __pyx_L1_error)
-  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_LayoutTape, (PyObject *)&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14485, __pyx_L1_error)
-  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14485, __pyx_L1_error)
+  if (__Pyx_SetVtable(__pyx_type_14meltygui_imgui_4core__LayoutTape.tp_dict, __pyx_vtabptr_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14492, __pyx_L1_error)
+  if (PyObject_SetAttr(__pyx_m, __pyx_n_s_LayoutTape, (PyObject *)&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14492, __pyx_L1_error)
+  if (__Pyx_setup_reduce((PyObject*)&__pyx_type_14meltygui_imgui_4core__LayoutTape) < 0) __PYX_ERR(0, 14492, __pyx_L1_error)
   __pyx_ptype_14meltygui_imgui_4core__LayoutTape = &__pyx_type_14meltygui_imgui_4core__LayoutTape;
   if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct___py_font) < 0) __PYX_ERR(0, 14147, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
@@ -166575,7 +166815,7 @@ static int __Pyx_modinit_type_init_code(void) {
     __pyx_type_14meltygui_imgui_4core___pyx_scope_struct_4__py_scoped.tp_getattro = __Pyx_PyObject_GenericGetAttrNoDict;
   }
   __pyx_ptype_14meltygui_imgui_4core___pyx_scope_struct_4__py_scoped = &__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_4__py_scoped;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins) < 0) __PYX_ERR(0, 14351, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins) < 0) __PYX_ERR(0, 14358, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins.tp_print = 0;
   #endif
@@ -166583,7 +166823,7 @@ static int __Pyx_modinit_type_init_code(void) {
     __pyx_type_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins.tp_getattro = __Pyx_PyObject_GenericGetAttrNoDict;
   }
   __pyx_ptype_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins = &__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_5__layout_margins;
-  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_6_genexpr) < 0) __PYX_ERR(0, 14361, __pyx_L1_error)
+  if (PyType_Ready(&__pyx_type_14meltygui_imgui_4core___pyx_scope_struct_6_genexpr) < 0) __PYX_ERR(0, 14368, __pyx_L1_error)
   #if PY_VERSION_HEX < 0x030800B1
   __pyx_type_14meltygui_imgui_4core___pyx_scope_struct_6_genexpr.tp_print = 0;
   #endif
@@ -173495,7 +173735,7 @@ if (!__Pyx_RefNanny) {
  */
   __pyx_t_9 = __Pyx_PyDict_NewPresized(2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  __pyx_t_7 = __pyx_FusedFunction_New(&__pyx_fuse_0__pyx_mdef_14meltygui_imgui_4core_698begin_child, 0, __pyx_n_s_begin_child, NULL, __pyx_n_s_meltygui_imgui_core, __pyx_d, ((PyObject *)__pyx_codeobj__249)); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 5733, __pyx_L1_error)
+  __pyx_t_7 = __pyx_FusedFunction_New(&__pyx_fuse_0__pyx_mdef_14meltygui_imgui_4core_700begin_child, 0, __pyx_n_s_begin_child, NULL, __pyx_n_s_meltygui_imgui_core, __pyx_d, ((PyObject *)__pyx_codeobj__249)); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_7);
   if (!__Pyx_CyFunction_InitDefaults(__pyx_t_7, sizeof(__pyx_defaults2), 2)) __PYX_ERR(0, 5733, __pyx_L1_error)
 
@@ -173519,7 +173759,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_CyFunction_Defaults(__pyx_defaults2, __pyx_t_7)->__pyx_arg_border = 0;
   __Pyx_CyFunction_Defaults(__pyx_defaults2, __pyx_t_7)->__pyx_arg_flags = 0;
   __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_7, __pyx_t_8);
-  __Pyx_CyFunction_SetDefaultsGetter(__pyx_t_7, __pyx_pf_14meltygui_imgui_4core_711__defaults__);
+  __Pyx_CyFunction_SetDefaultsGetter(__pyx_t_7, __pyx_pf_14meltygui_imgui_4core_713__defaults__);
   if (PyDict_SetItem(__pyx_t_9, __pyx_n_s_str, __pyx_t_7) < 0) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
 
@@ -173530,7 +173770,7 @@ if (!__Pyx_RefNanny) {
  *     child_id label, width = 0, height = 0, bool border = False,
  *     cimgui.ImGuiWindowFlags flags = 0
  */
-  __pyx_t_7 = __pyx_FusedFunction_New(&__pyx_fuse_1__pyx_mdef_14meltygui_imgui_4core_700begin_child, 0, __pyx_n_s_begin_child, NULL, __pyx_n_s_meltygui_imgui_core, __pyx_d, ((PyObject *)__pyx_codeobj__249)); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 5733, __pyx_L1_error)
+  __pyx_t_7 = __pyx_FusedFunction_New(&__pyx_fuse_1__pyx_mdef_14meltygui_imgui_4core_702begin_child, 0, __pyx_n_s_begin_child, NULL, __pyx_n_s_meltygui_imgui_core, __pyx_d, ((PyObject *)__pyx_codeobj__249)); if (unlikely(!__pyx_t_7)) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_7);
   if (!__Pyx_CyFunction_InitDefaults(__pyx_t_7, sizeof(__pyx_defaults3), 2)) __PYX_ERR(0, 5733, __pyx_L1_error)
 
@@ -173554,7 +173794,7 @@ if (!__Pyx_RefNanny) {
   __Pyx_CyFunction_Defaults(__pyx_defaults3, __pyx_t_7)->__pyx_arg_border = 0;
   __Pyx_CyFunction_Defaults(__pyx_defaults3, __pyx_t_7)->__pyx_arg_flags = 0;
   __Pyx_CyFunction_SetDefaultsTuple(__pyx_t_7, __pyx_t_8);
-  __Pyx_CyFunction_SetDefaultsGetter(__pyx_t_7, __pyx_pf_14meltygui_imgui_4core_713__defaults__);
+  __Pyx_CyFunction_SetDefaultsGetter(__pyx_t_7, __pyx_pf_14meltygui_imgui_4core_715__defaults__);
   if (PyDict_SetItem(__pyx_t_9, __pyx_n_s_ImGuiID, __pyx_t_7) < 0) __PYX_ERR(0, 5733, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_7); __pyx_t_7 = 0;
 
@@ -177290,112 +177530,124 @@ if (!__Pyx_RefNanny) {
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_push_grid_font, __pyx_t_9) < 0) __PYX_ERR(0, 14284, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14293
+  /* "meltygui_imgui/core.pyx":14294
+ * 
+ * 
+ * def _fit_text(str text, float wrap, int fills, float x, float y):             # <<<<<<<<<<<<<<
+ *     cdef float metrics[4]
+ *     cdef cimgui.ImVec2 size = fit_text(_bytes(text), wrap, fills, x, y, metrics)
+ */
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_680_fit_text, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14294, __pyx_L1_error)
+  __Pyx_GOTREF(__pyx_t_9);
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_fit_text, __pyx_t_9) < 0) __PYX_ERR(0, 14294, __pyx_L1_error)
+  __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
+
+  /* "meltygui_imgui/core.pyx":14300
  * 
  * 
  * def _box_text(str text='', int fills=1):             # <<<<<<<<<<<<<<
  *     """Measure a label over the given number of nested fills, before their layout."""
  *     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_680_box_text, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14293, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_box_text, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14300, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_box_text, __pyx_t_9) < 0) __PYX_ERR(0, 14293, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_box_text, __pyx_t_9) < 0) __PYX_ERR(0, 14300, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14322
+  /* "meltygui_imgui/core.pyx":14329
  * 
  * 
  * def _visual_groups(records, _VisualTree previous=None):             # <<<<<<<<<<<<<<
  *     """One snapshot of (stable integer id, kind, left, top, right, bottom) records."""
  *     cdef _VisualTree result = _VisualTree()
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_682_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14322, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_visual_groups, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14329, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14322, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_visual_groups, __pyx_t_9) < 0) __PYX_ERR(0, 14329, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14351
+  /* "meltygui_imgui/core.pyx":14358
  * 
  * 
  * def _layout_margins(DrawCapture capture not None, records):             # <<<<<<<<<<<<<<
  *     """Resolve the active margin on unstyled leaves, including shared edges."""
  *     cdef vector[Leaf] leaves
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_684_layout_margins, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14351, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_686_layout_margins, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14358, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_margins, __pyx_t_9) < 0) __PYX_ERR(0, 14351, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_margins, __pyx_t_9) < 0) __PYX_ERR(0, 14358, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14364
+  /* "meltygui_imgui/core.pyx":14371
  * 
  * 
  * def _layout_space(DrawCapture capture not None):             # <<<<<<<<<<<<<<
  *     cdef LayoutSides edge = layout_space(capture._capture)
  *     return edge.l, edge.t, edge.r, edge.b
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_686_layout_space, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14364, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_688_layout_space, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14371, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_space, __pyx_t_9) < 0) __PYX_ERR(0, 14364, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_space, __pyx_t_9) < 0) __PYX_ERR(0, 14371, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14368
+  /* "meltygui_imgui/core.pyx":14375
  *     return edge.l, edge.t, edge.r, edge.b
  * 
  * def _layout_row(DrawCapture capture not None, bint enter):             # <<<<<<<<<<<<<<
  *     cdef LayoutSides edge = layout_row(capture._capture, enter)
  *     return edge.t, edge.b
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_688_layout_row, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14368, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_690_layout_row, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14375, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_row, __pyx_t_9) < 0) __PYX_ERR(0, 14368, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_row, __pyx_t_9) < 0) __PYX_ERR(0, 14375, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14373
+  /* "meltygui_imgui/core.pyx":14380
  * 
  * 
  * def _layout_panel(DrawCapture capture not None, float bottom):             # <<<<<<<<<<<<<<
  *     return layout_panel(capture._capture, bottom)
  * 
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_690_layout_panel, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14373, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_692_layout_panel, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14380, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_panel, __pyx_t_9) < 0) __PYX_ERR(0, 14373, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_panel, __pyx_t_9) < 0) __PYX_ERR(0, 14380, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14377
+  /* "meltygui_imgui/core.pyx":14384
  * 
  * 
  * def _layout_take(DrawCapture capture not None, int axis):             # <<<<<<<<<<<<<<
  *     """Keep the view's outer margin when a verified body handles its own spacing."""
  *     layout_take(capture._capture, axis)
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_692_layout_take, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14377, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_694_layout_take, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14384, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_take, __pyx_t_9) < 0) __PYX_ERR(0, 14377, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_take, __pyx_t_9) < 0) __PYX_ERR(0, 14384, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14382
+  /* "meltygui_imgui/core.pyx":14389
  * 
  * 
  * def _layout_commit(DrawCapture capture not None, int axis, records):             # <<<<<<<<<<<<<<
  *     """Place verified paint and native item bounds before measuring this capture."""
  *     cdef vector[Leaf] paint, items
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_694_layout_commit, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14382, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_696_layout_commit, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14389, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_commit, __pyx_t_9) < 0) __PYX_ERR(0, 14382, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_layout_commit, __pyx_t_9) < 0) __PYX_ERR(0, 14389, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-  /* "meltygui_imgui/core.pyx":14405
+  /* "meltygui_imgui/core.pyx":14412
  * 
  * 
  * def _show_hierarchy(DrawCapture capture not None, bint on):             # <<<<<<<<<<<<<<
  *     """Outline visual groups in the active run, including zero margins."""
  *     show_hierarchy(capture._capture, on)
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_696_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14405, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_698_show_hierarchy, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 14412, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
-  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14405, __pyx_L1_error)
+  if (PyDict_SetItem(__pyx_d, __pyx_n_s_show_hierarchy, __pyx_t_9) < 0) __PYX_ERR(0, 14412, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
   /* "(tree fragment)":1
@@ -177403,7 +177655,7 @@ if (!__Pyx_RefNanny) {
  *     cdef object __pyx_PickleError
  *     cdef object __pyx_result
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_704__pyx_unpickle__BeginEndTooltip, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndTooltip, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_pyx_unpickle__BeginEndTooltip, __pyx_t_9) < 0) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
@@ -177415,7 +177667,7 @@ if (!__Pyx_RefNanny) {
  *     if len(__pyx_state) > 0 and hasattr(__pyx_result, '__dict__'):
  *         __pyx_result.__dict__.update(__pyx_state[0])
  */
-  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_706__pyx_unpickle__BeginEndGroup, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 1, __pyx_L1_error)
+  __pyx_t_9 = PyCFunction_NewEx(&__pyx_mdef_14meltygui_imgui_4core_708__pyx_unpickle__BeginEndGroup, NULL, __pyx_n_s_meltygui_imgui_core); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   if (PyDict_SetItem(__pyx_d, __pyx_n_s_pyx_unpickle__BeginEndGroup, __pyx_t_9) < 0) __PYX_ERR(2, 1, __pyx_L1_error)
   __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
@@ -177450,7 +177702,7 @@ if (!__Pyx_RefNanny) {
  * cdef strided = Enum("<strided and direct>") # default
  * cdef indirect = Enum("<strided and indirect>")
  */
-  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__720, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 287, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__722, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 287, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __Pyx_XGOTREF(generic);
   __Pyx_DECREF_SET(generic, __pyx_t_9);
@@ -177464,7 +177716,7 @@ if (!__Pyx_RefNanny) {
  * cdef indirect = Enum("<strided and indirect>")
  * 
  */
-  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__721, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 288, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__723, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 288, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __Pyx_XGOTREF(strided);
   __Pyx_DECREF_SET(strided, __pyx_t_9);
@@ -177478,7 +177730,7 @@ if (!__Pyx_RefNanny) {
  * 
  * 
  */
-  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__722, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 289, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__724, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 289, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __Pyx_XGOTREF(indirect);
   __Pyx_DECREF_SET(indirect, __pyx_t_9);
@@ -177492,7 +177744,7 @@ if (!__Pyx_RefNanny) {
  * cdef indirect_contiguous = Enum("<contiguous and indirect>")
  * 
  */
-  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__723, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 292, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__725, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 292, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __Pyx_XGOTREF(contiguous);
   __Pyx_DECREF_SET(contiguous, __pyx_t_9);
@@ -177506,7 +177758,7 @@ if (!__Pyx_RefNanny) {
  * 
  * 
  */
-  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__724, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 293, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_Call(((PyObject *)__pyx_MemviewEnum_type), __pyx_tuple__726, NULL); if (unlikely(!__pyx_t_9)) __PYX_ERR(2, 293, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __Pyx_XGOTREF(indirect_contiguous);
   __Pyx_DECREF_SET(indirect_contiguous, __pyx_t_9);

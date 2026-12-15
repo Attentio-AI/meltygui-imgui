@@ -1756,6 +1756,31 @@ inline unsigned font_here() {
 
 // Text on a view's own boxes starts at the fill the view sits on. Measuring
 // before painting keeps sibling fills and the previous frame out of the answer.
+// A2 trial. Measure at the actual anchor, projecting only the fills still to open.
+inline ImVec2 fit_text(const char* text, float wrap, int fills, float x, float y, float* metrics) {
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    const ImFont* font = g.Font;
+    float size = g.FontSize;
+    metrics[0] = size;
+    metrics[1] = -1;
+    metrics[2] = -1;
+    Style* style = style_top();
+    if (style && style->letters) {
+        auto* run = style->letters;
+        const auto here = run->levels.back();
+        if (here.size > 0) metrics[0] = here.size * g.FontSize / g.Font->FontSize;
+        const int at = style->under(ImVec2(x, y));
+        style->text(at, font, size, fills);
+        metrics[1] = run->over(at).place;
+        metrics[2] = here.sized;
+    }
+    metrics[3] = size;
+    if (!*text) return ImVec2(0, size);
+    if (font == g.Font) return ImGui::CalcTextSize(text, nullptr, false, wrap);
+    ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, wrap, text);
+    extent.x = IM_FLOOR(extent.x + 0.99999f);
+    return extent;
+}
 inline ImVec2 box_text(const char* text, int fills) {
     ImGuiContext& g = *ImGui::GetCurrentContext();
     const ImFont* font = g.Font;
