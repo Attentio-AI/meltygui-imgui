@@ -367,6 +367,9 @@ struct Style {
     void step(int on);
     void text(int at, const ImFont*& font, float& size, int fills = 0);
     bool busy = false;              // a fill is drawing: the shapes it is made of are styled already
+    // Trial F2 (style_fit.h). `fit_aware`: this run measured a label at its fill's font (box_text), so
+    // its text is placed for the size it is drawn at. `refit`: a child's content needs one more run.
+    bool fit_aware = false, refit = false;
     // The effects of the levels drawn from here on (borrowed), or null. `rows`: one per level and
     // part, where the raster reads them (their addresses stay until the next run). `row_of`: the
     // part each is of, its level, and the row of the level around it it was asked with (or -1).
@@ -610,6 +613,7 @@ struct Style {
         overflow.clear();
         inner = {};
         busy = false;
+        fit_aware = refit = false;
         for (auto& s : seen) s.under = -1;
     }
     // The last fill drawn that holds the point, or the rectangle. 0: none, the view's own ground.
@@ -1196,3 +1200,4 @@ inline bool font_of(unsigned token, FontLevel& level) {
     return true;
 }
 }
+#include "style_fit.h"      // trial F2: text placed in the room its box has

@@ -93,6 +93,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void begin_view(float width, float height, float x, float y, const char* label) except +
         bool end_view(bool end_if_idle, float* width, float* height, bool* live) except +
         int draw_count()
+        bool refit()
         bool active_widget()
         cimgui.ImDrawList* draw_at(int index) except +
         cimgui.ImDrawList draw
@@ -5310,6 +5311,12 @@ cdef class DrawCapture:
         if self._capture == NULL:
             return False
         return self._capture.active_widget()
+
+    @property
+    def refit(self):
+        """Trial F2: the last run drew a child window whose content needs another start than it was
+        given (style_fit.h). The host runs the view once more, in the next frame."""
+        return self._capture.refit() if self._capture != NULL else False
 
     @property
     def floating(self):
@@ -14288,6 +14295,54 @@ def _push_grid_font(key):
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     cimgui.ImVec2 box_text(const char* text, int fills) except +
+
+
+# Trial F2 (style_fit.h, branch styling-w1-f2): text placed in the room its box already has.
+cdef extern from "style_fit.h" namespace "meltygui":
+    cdef cppclass FitRow:
+        int kind
+        int level
+        float box[4]
+        float origin "from"[2]
+        float to[2]
+        float authored[2]
+        float styled[2]
+        float missing[2]
+        float surplus[2]
+    cdef cppclass Fit:
+        int mode
+        bool keep
+        vector[FitRow] rows
+    Fit& fit_state()
+
+STYLE_FIT_MODES = ('off', 'hold', 'center', 'anchor')
+
+
+def style_fit(mode=None):
+    """The fit pass of the F2 trial: 0 off (as the unchanged binding draws), 1 the leading inset is
+    held until room runs out, 2 text keeps its middle, 3 a centred label keeps its middle and any
+    other holds its nearer inset. Returns the mode in force; with no argument it only reads it."""
+    if mode is not None:
+        fit_state().mode = STYLE_FIT_MODES.index(mode) if isinstance(mode, str) else int(mode)
+    return fit_state().mode
+
+
+def style_fit_report(bint keep=True):
+    """What the fit pass placed since the last call, one dict per text, paragraph or child window:
+    kind, level, box, from, to, authored, styled, missing, surplus (pixels). Rows are kept from the
+    first call on; `keep=False` stops keeping them."""
+    cdef Fit* fit = &fit_state()
+    kinds = (None, 'text', 'wrap', 'child')
+    found = []
+    for row in fit.rows:
+        found.append({'kind': kinds[row.kind], 'level': row.level,
+                      'box': (row.box[0], row.box[1], row.box[2], row.box[3]),
+                      'from': (row.origin[0], row.origin[1]), 'to': (row.to[0], row.to[1]),
+                      'authored': (row.authored[0], row.authored[1]), 'styled': (row.styled[0], row.styled[1]),
+                      'missing': (row.missing[0], row.missing[1]), 'surplus': (row.surplus[0], row.surplus[1])})
+    fit.rows.clear()
+    fit.keep = keep
+    return found
 
 
 def _box_text(str text='', int fills=1):

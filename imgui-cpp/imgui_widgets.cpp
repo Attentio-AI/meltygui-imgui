@@ -169,6 +169,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     const ImFont* font = g.Font;
     float line_height = g.FontSize;
     if (flow && flow->letters) flow->text(level, font, line_height);
+    meltygui::FitFlow flowing;      // trial F2: what is drawn below is laid out at its styled size
     auto measure = [&](const char* first, const char* last, float width) {
         if (font == g.Font) return CalcTextSize(first, last, false, width);
         ImVec2 size = font->CalcTextSizeA(line_height, FLT_MAX, width, first, last);
@@ -252,7 +253,14 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     {
         float wrap_width = wrap_enabled ? CalcWrapWidthForPos(window->DC.CursorPos, wrap_pos_x) : 0.0f;
         if (flow && wrap_enabled) wrap_width = flow->wrap(level, text_pos.x, wrap_width);
-        const ImVec2 text_size = measure(text_begin, text_end, wrap_width);
+        ImVec2 text_size = measure(text_begin, text_end, wrap_width);
+        // Trial F2: a paragraph drawn larger than the code measured it, crossing the bottom of its box,
+        // wraps into the trailing inset as far as the clip the window has (style_fit.h).
+        if (flow && wrap_enabled && level > 0 && font != g.Font && !flow->fit_aware)
+            if (const meltygui::Fit::Child* held = meltygui::fit_child(window))
+                wrap_width = meltygui::fit_wrap(*flow, level, text_pos, held->shift, wrap_width,
+                    ImMin(flow->levels[level].max.x, window->InnerClipRect.Max.x) - text_pos.x, text_size,
+                    [&](float width) { return measure(text_begin, text_end, width); });
 
         ImRect bb(text_pos, text_pos + text_size);
         if (flow) flow->fit(level, bb.Max.y);

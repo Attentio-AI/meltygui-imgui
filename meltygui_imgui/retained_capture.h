@@ -1267,6 +1267,8 @@ struct RetainedCapture {
         for (ImGuiWindow* child : owned->DC.ChildWindows) renew_window(child);
     }
     int draw_count() const { return 1 + child_draw_count; }
+    // Trial F2 (style_fit.h): the last run drew a child whose content needs another start.
+    bool refit() const { return style.refit; }
     bool active_widget() const {
         return active && context->ActiveId && context->ActiveIdIsAlive == context->ActiveId
             && child_active != context->ActiveId;
@@ -1764,6 +1766,7 @@ inline ImVec2 box_text(const char* text, int fills) {
     if (style && style->letters) {
         RetainedCapture* view = capture_top();
         style->text(view && view->tinted ? 1 : 0, font, size, fills);
+        style->fit_aware = true;    // trial F2: this view lays its labels out at the size they are drawn
     }
     if (!*text) return ImVec2(0, size);
     if (font == g.Font) return ImGui::CalcTextSize(text);

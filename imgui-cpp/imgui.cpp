@@ -3883,6 +3883,7 @@ ImGuiKeyModFlags ImGui::GetMergedKeyModFlags()
 
 void ImGui::NewFrame()
 {
+    meltygui::fit_state().open.clear();     // trial F2 (style_fit.h): no child stays open across frames
     IM_ASSERT(GImGui != NULL && "No current context. Did you call ImGui::CreateContext() and ImGui::SetCurrentContext() ?");
     ImGuiContext& g = *GImGui;
 
@@ -4978,6 +4979,7 @@ bool ImGui::BeginChildEx(const char* name, ImGuiID id, const ImVec2& size_arg, b
     if (auto* tape = meltygui::layout::recording()) tape->child(parent_window, child_window);
     child_window->ChildId = id;
     child_window->AutoFitChildAxises = (ImS8)auto_fit_axises;
+    meltygui::fit_child_begin(child_window, flags, auto_fit_axises);     // trial F2 (style_fit.h)
 
     // Set the cursor to handle case where the user called SetNextWindowPos()+BeginChild() manually.
     // While this is not really documented/defined, it seems that the expected thing to do.
@@ -5015,6 +5017,7 @@ void ImGui::EndChild()
     IM_ASSERT(g.WithinEndChild == false);
     IM_ASSERT(window->Flags & ImGuiWindowFlags_ChildWindow);   // Mismatched BeginChild()/EndChild() calls
 
+    meltygui::fit_child_end(window);     // trial F2 (style_fit.h)
     g.WithinEndChild = true;
     if (window->BeginCount > 1)
     {
@@ -7319,6 +7322,7 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     const float offset_to_match_baseline_y = (text_baseline_y >= 0) ? ImMax(0.0f, window->DC.CurrLineTextBaseOffset - text_baseline_y) : 0.0f;
     const float line_height = ImMax(window->DC.CurrLineSize.y, size.y + offset_to_match_baseline_y);
     if (auto* tape = meltygui::layout::recording()) tape->item(window, size, offset_to_match_baseline_y);
+    meltygui::fit_child_item(window);    // trial F2 (style_fit.h): the lines of a held child are counted
 
     // Always align ourselves on pixel boundaries
     //if (g.IO.KeyAlt) window->DrawList->AddRect(window->DC.CursorPos, window->DC.CursorPos + ImVec2(size.x, line_height), IM_COL32(255,0,0,200)); // [DEBUG]
