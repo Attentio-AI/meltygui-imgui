@@ -238,6 +238,41 @@ The hooks are in `imgui-cpp/imgui_draw.cpp` (`AddRectFilled`, `AddConvexPolyFill
 `meltygui_imgui/relative_style.h`. With no styled view drawing they cost one test of a
 thread local pointer.
 
+## Experimental layout recording
+
+Inside an active ImGui window, seed a measurement once and reuse the value
+at each related call. After the recording, query a direction with `forward`
+or replay an absolute input with `at`. Neither query calls the view again.
+
+```python
+import meltygui_imgui as imgui
+from meltygui_imgui.layout import Recorder
+
+with Recorder() as tape:
+    height = tape.seed("height", 40)
+    imgui.dummy(120, height)
+    imgui.get_cursor_screen_pos()
+
+row, cursor = tape.forward(height=1)
+# The row bottom and following cursor each move down one pixel.
+assert row.values[3] == cursor.values[1] == 1
+larger = tape.at(height=46).records
+```
+
+[The recorder](meltygui_imgui/layout.py) exposes the submitted values and
+signed responses from [the native tape](meltygui_imgui/layout.h). Zero means
+stationary for this query. A component of `None` means unknown. Inspect
+`tape.losses` for detected losses and record again after a branch changes
+which items are submitted. See [layout tests](tests/test_layout.py).
+
+[Visual grouping](meltygui_imgui/visual_hierarchy.h) answers which marks
+belong together. [Placement](meltygui_imgui/visual_paint.h) shares coincident
+edges per side. Draw-list text can carry a visual leaf ID. Ordinary text
+widgets currently record generic items. Clip pushes are outside the tape,
+so matching predicted coordinates alone cannot verify clipped pixels or
+input. The [capture code](meltygui_imgui/retained_capture.h) applies the
+first placement and maps hits.
+
 ## Fonts baked off the render thread
 
 `FontAtlas()` is an atlas of its own. `atlas.bake(entries, rungs, max_texture)` adds each
