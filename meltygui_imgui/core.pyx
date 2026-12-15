@@ -42,6 +42,12 @@ cimport enums
 cimport ansifeed
 cimport internal
 
+cdef extern from "disclosure.h" namespace "meltygui":
+    int force_open(int forced)
+    int forced_open()
+    bool disclose(const char* label, bool* visible, cimgui.ImGuiTreeNodeFlags flags, bool header) except +
+    void disclosed(const char* label, int* saved, int* choice) except +
+
 cdef extern from "relative_style.h" namespace "meltygui":
     cdef cppclass FontRule:
         void* rule
@@ -6571,7 +6577,7 @@ def tree_node(str text, cimgui.ImGuiTreeNodeFlags flags=0):
         bool TreeNode(const char* label)
         bool TreeNodeEx(const char* label, ImGuiTreeNodeFlags flags = 0)
     """
-    return cimgui.TreeNodeEx(_bytes(text), flags)
+    return disclose(_bytes(text), NULL, flags, False)
 
 
 def tree_pop():
@@ -6660,10 +6666,36 @@ def collapsing_header(
     """
     cdef cimgui.bool inout_opened = visible
     if visible is None:
-        clicked = cimgui.CollapsingHeader(_bytes(text), NULL, flags)
+        clicked = disclose(_bytes(text), NULL, flags, True)
     else:
-        clicked = cimgui.CollapsingHeader(_bytes(text), &inout_opened, flags)
+        clicked = disclose(_bytes(text), &inout_opened, flags, True)
     return clicked, None if visible is None else inout_opened
+
+
+# `style(expanded=...)` (meltygui relative_style.py): disclosure.h holds tree nodes and collapsing headers.
+STYLE_EXPANDED = True
+
+
+def style_expanded(forced=None):
+    """Hold the tree nodes and collapsing headers submitted from here on open (True) or shut
+    (False), or let them be (None). Returns what was in force before, for the caller to put back."""
+    cdef int before = force_open(-1 if forced is None else 1 if forced else 0)
+    return None if before < 0 else before != 0
+
+
+def style_expanded_now():
+    """What `style_expanded` last set: True, False or None."""
+    cdef int now = forced_open()
+    return None if now < 0 else now != 0
+
+
+def tree_choice(str text):
+    """What the current window keeps of the tree node or collapsing header `text`, each True, False
+    or None: (the saved open state, the choice kept while a style holds it)."""
+    cdef int saved = -1
+    cdef int choice = -1
+    disclosed(_bytes(text), &saved, &choice)
+    return (None if saved < 0 else saved != 0, None if choice < 0 else choice != 0)
 
 def set_next_item_open(bool is_open, cimgui.ImGuiCond condition = 0):
     """Set next TreeNode/CollapsingHeader open state.
