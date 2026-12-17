@@ -43,6 +43,17 @@ cimport ansifeed
 cimport internal
 
 cdef extern from "relative_style.h" namespace "meltygui":
+    # One layer's say for one property, and the layers of a property (relative_style.h: STYLE_LAYERS).
+    cdef struct Slot:
+        void* rule
+        int shape
+        int mask
+        float add[4]
+        unsigned int id
+    cdef struct Slots:
+        int count
+        Slot at[6]
+    int style_mask(int shape)
     cdef cppclass FontRule:
         void* rule
         int shape
@@ -105,6 +116,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
                    float outline_width, bool outlining)
+        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, bool on)
+        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops) except +
         void rescroll(float x, float y)
@@ -4349,6 +4362,36 @@ cdef int _shape(rule) except -1:
     return shape
 
 
+cdef int _slots(entries, int count, Slots* out, list keep) except -1:
+    """The layers of one property as a capture takes them: ``(id, entry)`` each, outer first."""
+    cdef int at
+    out.count = 0
+    if entries is None:
+        return 0
+    for serial, entry in entries:
+        if out.count == 6:
+            raise ValueError('a style context holds at most 6 layers of one property (relative_style.h: STYLE_LAYERS)')
+        out.at[out.count].id = serial
+        out.at[out.count].add[0] = out.at[out.count].add[1] = out.at[out.count].add[2] = out.at[out.count].add[3] = 0.0
+        if callable(entry):
+            out.at[out.count].rule = <void*>entry
+            out.at[out.count].shape = _shape(entry)
+            out.at[out.count].mask = style_mask(out.at[out.count].shape)
+            keep.append(entry)
+        else:
+            out.at[out.count].rule = NULL
+            out.at[out.count].shape = out.at[out.count].mask = 0
+            if count == 1:
+                out.at[out.count].add[0] = entry
+            else:
+                if len(entry) != count:
+                    raise TypeError(f'a fixed offset is {count} numbers')
+                for at in range(count):
+                    out.at[out.count].add[at] = entry[at]
+        out.count += 1
+    return 0
+
+
 cdef int _STYLE_PARENT = _style_names.index('parent')
 cdef int _STYLE_DELTA = _style_names.index('delta')
 cdef int _STYLE_WRITTEN = _style_names.index('_written')
@@ -4606,6 +4649,8 @@ STYLE_FACE = True
 STYLE_STROKE = True
 # A level is drawn by effects of the host's (DrawCapture.relook, looks, retone, rows).
 STYLE_EFFECT = True
+# Fills and outlines are folded through ordered layers (DrawCapture.layers).
+STYLE_LAYERS = True
 
 
 cdef int _look_told(look, Look* told) except -1:
@@ -4884,6 +4929,8 @@ cdef class DrawCapture:
     cdef object _font_now
     cdef object _look       # the effects of relook, and those told since the run began (looks): their rules are borrowed
     cdef object _looks_now
+    cdef object _layers     # the rules of layers, and those told since the run began: borrowed by the capture
+    cdef object _layers_now
     cdef DrawCapture _above
 
     def relook(self, look=None):
@@ -5198,6 +5245,43 @@ cdef class DrawCapture:
                             ring, width, outline is not None)
         self._now = rule, radius, outline
 
+    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True):
+        """The layers of a style context for fills and outlines, outer first, in place of the
+        single rules of ``restyle``: for each property the ``(id, entry)`` of every layer that
+        gives it. ``id`` names the layer, the same number wherever it is in force. An entry is
+        a rule, given the arguments its signature names, or a fixed offset (four numbers; one
+        number for an outline).
+
+        A property of an element starts as written. Each layer in turn makes it
+        ``rule(parent, delta)``: ``parent`` is the element it is drawn on after this layer and
+        ``delta`` the element's own value before this layer less that one's before it. An offset
+        adds to the value before the layer. ``depth`` counts the elements above that took an
+        answer from this layer, and a rule that answers None takes none.
+
+        ``running``: for what is drawn from here on in the run that is drawing (a block in the
+        view's body); otherwise for the runs from now on. ``on`` False: the rules of ``restyle``
+        again. ``restyle`` still says whether a run is styled at all."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        cdef Slots tones, rounds, strokes
+        keep = []
+        _slots(background, 4, &tones, keep)
+        _slots(radius, 4, &rounds, keep)
+        _slots(outline, 1, &strokes, keep)
+        if running:
+            if self._layers_now is None:
+                self._layers_now = []
+            self._layers_now.append(keep)
+            self._capture.layers_now(tones, rounds, strokes)
+        else:
+            if self._capture.active and self._layers:
+                # The run that is drawing wrote its fills under the rules this replaces.
+                if self._layers_now is None:
+                    self._layers_now = []
+                self._layers_now.append(self._layers)
+            self._layers = keep
+            self._capture.relayer(tones, rounds, strokes, on)
+
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
         has for it. 0: the child was styled on that level already. Otherwise its next run is styled
@@ -5252,6 +5336,7 @@ cdef class DrawCapture:
         self._asked = None
         self._font_now = None
         self._looks_now = None
+        self._layers_now = None
 
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.

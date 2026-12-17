@@ -117,6 +117,26 @@ struct FontLevel {
     float size_shift = 0.0f, weight_shift = 0.0f;
 };
 struct FontRun;
+// --- Layers ----------------------------------------------------------------------------------------
+// A style context is an ordered list of layers, outer first (MeltyGUI: core/styling/layers.py). A
+// property of an element is folded through them (Style::fold): before the first layer it is the
+// value as written, and each layer makes it rule(the parent's value after this layer, its own value
+// before this layer less the parent's before it), or adds a fixed offset. A Trail is what an element
+// keeps for the elements on it: its value after each layer, the layers by `id`, and how many of
+// the elements down to it took an answer from each (`taken`: what a rule is given as `depth`).
+// Lever: STYLE_LAYERS, how many layers of one property are kept apart (core.pyx: Slots).
+const int STYLE_LAYERS = 6;
+struct Slot { void* rule = nullptr; int shape = 0, mask = 0; float add[4] = {0, 0, 0, 0}; unsigned id = 0; };
+struct Slots { int count = 0; Slot at[STYLE_LAYERS]; };
+struct Trail {
+    float v[STYLE_LAYERS][4]; unsigned ids[STYLE_LAYERS]; int taken[STYLE_LAYERS]; int count;
+    bool operator==(const Trail& o) const {
+        if (count != o.count) return false;
+        for (int i = 0; i < count; ++i)
+            if (ids[i] != o.ids[i] || taken[i] != o.taken[i] || memcmp(v[i], o.v[i], sizeof v[i])) return false;
+        return true;
+    }
+};
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
@@ -129,6 +149,8 @@ struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Si
     // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
     void* stroke_rule;
     int stroke_depth;
+    // Under layers (Style::layered): its colour, corners and outline after each layer.
+    Trail tones, rounds, strokes;
 };
 
 // --- Effects ---------------------------------------------------------------------------------------
@@ -358,6 +380,55 @@ struct Style {
     int outline_shape = 0, outline_mask = 0;
     float outline_width = 0.0f;
     bool outlining = false;
+    // The layers in force (Slots, above Level), each property its own list. When `layered`, fills
+    // and outlines are folded through them and the single rules above are not asked.
+    bool layered = false;
+    Slots tones, rounds, strokes;
+    // Corners are the style's to draw (imgui_draw.cpp): a rule of radii, or a layer that gives them.
+    bool turning() const { return layered ? rounds.count > 0 : round != nullptr; }
+    // One property of an element through the layers `by`: `written` in, `styled` out, and `out`
+    // for what is drawn on it. `below` is the element it is on, with that one's value as written
+    // and as drawn. A layer the parent is not under leaves the parent what it is drawn as.
+    void fold(const Slots& by, int count, int each, const float* below_written, const float* below_styled,
+              const Trail& below, const float* written, Trail& out, float* styled) {
+        const float* own = written;
+        const float* under = below_written;
+        bool shared = true;
+        for (int i = 0; i < by.count; ++i) {
+            const Slot& slot = by.at[i];
+            if (shared && !(i < below.count && below.ids[i] == slot.id)) {
+                shared = false;
+                under = below_styled;
+            }
+            const float* parent = shared ? below.v[i] : under;
+            const int taken = shared ? below.taken[i] : 0;
+            float delta[4] = {0, 0, 0, 0};
+            for (int k = 0; k < count; ++k) delta[k] = own[k] - under[k];
+            float* got = out.v[i];
+            bool skipped = false;
+            if (slot.rule) {
+                ask_depth = (float)taken;
+                rule_ask(*this, slot.rule, slot.shape, slot.mask, count, each, parent, delta, got, own);
+                ask_depth = 0.0f;
+                // A rule that answers None for all of it takes no stop: what is on this asks the same one.
+                skipped = true;
+                const int told = each == 2 ? 3 : count;     // a colour's None still answers an alpha (core.pyx)
+                for (int k = 0; k < count; ++k) {
+                    if (k < told && got[k] == got[k]) skipped = false;
+                    got[k] = style_or(got[k], own[k]);
+                }
+                if (skipped && each == 2) got[3] = own[3];
+            } else {
+                for (int k = 0; k < count; ++k) got[k] = own[k] + slot.add[k];
+            }
+            out.ids[i] = slot.id;
+            out.taken[i] = taken + (skipped ? 0 : 1);
+            own = got;
+            under = parent;
+        }
+        out.count = by.count;
+        for (int k = 0; k < count; ++k) styled[k] = own[k];
+    }
     std::vector<Level> levels;      // [0] is what the view sits on; then its tint and its fills, as drawn
     // Only runs with relative fonts need these. Index by fill, including the ground at 0.
     FontRun* letters = nullptr;
@@ -544,6 +615,9 @@ struct Style {
     std::vector<int> ancestors;
     float wrap(int at, float x, float width) {
         if (separate || !at || !levels[at].kind) return width;
+        // Under a margin only a fill the view's code wrote holds text. A widget's own frame (a
+        // button the text touches or overlaps) is no box: the paragraph keeps the width it had.
+        if (gap_on && levels[at].kind == 2) return width;
         if (gaps.empty()) return fmaxf(1.0f, fminf(width, levels[at].max.x - x));
         ancestors.clear();
         for (int i = at; i && levels[i].kind; i = levels[i].on) ancestors.push_back(i);
@@ -562,7 +636,8 @@ struct Style {
     struct Extent { int level; float bottom; };
     std::vector<Extent> overflow;
     void fit(int at, float bottom) {
-        if (!separate && at && bottom > levels[at].max.y) {
+        // (A widget's own frame is no box under a margin, as in wrap: text that overlaps a button leaves it its size.)
+        if (!separate && at && bottom > levels[at].max.y && !(gap_on && levels[at].kind == 2)) {
             overflow.push_back({at, bottom});
             cascades = true;
         }
@@ -642,9 +717,14 @@ struct Style {
         const Level below = levels[on];
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         offset.a = written.a - below.written.a;
-        const int depth = rule && (rule_mask & (1 << STYLE_depth)) && below.palette == rule ? below.depth + 1 : 0;
+        const int depth = !layered && rule && (rule_mask & (1 << STYLE_depth)) && below.palette == rule ? below.depth + 1 : 0;
         Tone styled = written;      // no rule of colours (a margin alone): as written
-        if (rule) {
+        Radii rounded = corners;
+        Trail tone_trail = {}, round_trail = {};
+        if (layered) {
+            fold(tones, 4, 2, &below.written.r, &below.styled.r, below.tones, &written.r, tone_trail, &styled.r);
+            fold(rounds, 4, 0, &below.corners.tl, &below.rounded.tl, below.rounds, &corners.tl, round_trail, &rounded.tl);
+        } else if (rule) {
             // Colour mode keeps RGBA cache entries distinct from four corner radii.
             ask_depth = (float)depth;
             rule_ask(*this, rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r, &written.r);
@@ -656,10 +736,9 @@ struct Style {
         // drawn on such a fill is not moved at all (mark).
         if (fabsf(styled.r - written.r) < 1e-5f && fabsf(styled.g - written.g) < 1e-5f && fabsf(styled.b - written.b) < 1e-5f && styled.a == written.a)
             styled = written;
-        Radii rounded = corners;
-        void* rounding = (round_mask & (1 << STYLE_depth)) ? round : nullptr;
+        void* rounding = !layered && (round_mask & (1 << STYLE_depth)) ? round : nullptr;
         const int radius_depth = rounding && below.rounding == rounding ? below.radius_depth + 1 : 0;
-        if (round) {
+        if (round && !layered) {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
             ask_depth = (float)radius_depth;
@@ -671,6 +750,10 @@ struct Style {
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
                        (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
                        below.stroke_rule, below.stroke_depth};
+        if (layered) {
+            level.palette = nullptr;
+            level.tones = tone_trail; level.rounds = round_trail; level.strokes = below.strokes;
+        }
         if (detached)
             level.kind = separate_list;
         else if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
@@ -711,12 +794,13 @@ struct Style {
         const Radii& r = level.rounded;
         corners = {fmaxf(r.tl, 0), fmaxf(r.tr, 0), fmaxf(r.br, 0), fmaxf(r.bl, 0)};
         const float alpha = fminf(1, fmaxf(0, level.styled.a));
-        return rule ? pack_tone(level.styled, (ImU32)(alpha * 127.0f + 0.5f) << 24) : col;
+        if (layered ? !tones.count : !rule) return col;
+        return pack_tone(level.styled, (ImU32)(alpha * 127.0f + 0.5f) << 24);
     }
     // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
     // of the level under it moved.
     Radii turned(const ImVec2& a, const ImVec2& c, Radii corners) const {
-        if (!round) return corners;
+        if (layered ? !rounds.count : !round) return corners;
         const Level& l = levels[under(a, c)];
         return {fmaxf(corners.tl + l.rounded.tl - l.corners.tl, 0.0f), fmaxf(corners.tr + l.rounded.tr - l.corners.tr, 0.0f),
                 fmaxf(corners.br + l.rounded.br - l.corners.br, 0.0f), fmaxf(corners.bl + l.rounded.bl - l.corners.bl, 0.0f)};
@@ -736,6 +820,15 @@ struct Style {
         void* sequence = (outline_mask & (1 << STYLE_depth)) ? outline : nullptr;
         const int depth = sequence && l.stroke_rule == sequence ? l.stroke_depth + 1 : 0;
         float width = written;
+        if (layered) {
+            Trail trail = {};
+            if (strokes.count) fold(strokes, 1, 1, &l.stroke, &l.stroked, l.strokes, &written, trail, &width);
+            if (own) {
+                Level& held = levels[on];
+                held.stroke = written; held.stroked = width; held.strokes = trail;
+            }
+            return fmaxf(width, 0.0f);
+        }
         if (outlining) {
             const float delta = written - l.stroke;
             if (outline) {

@@ -126,6 +126,7 @@ struct RetainedCapture {
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
     Level ground = {};          // the level the view sits on, as its parent's run last found it
+    int seat_at = -1;           // which of its parent's levels that is (seat, or its first run)
     FontLevel ground_font;      // the font of the fill under the child, also for solo runs
     ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
     bool grounded = false;
@@ -292,6 +293,17 @@ struct RetainedCapture {
                 const int at = portal ? 0 : held.under(place, ImVec2(place.x + sized.x, place.y + sized.y));
                 ground = held.levels[at];
                 ground_font = held.font_at(at);
+                seat_at = at;
+            } else if (above) {
+                // Its parent is running again and has drawn the fill it was seated on: taken as this
+                // run draws it, so a parent whose fills changed costs the view one run, not a second
+                // one after seat. A fill drawn after the view is still seat's to find.
+                const Style& held = above->style;
+                const int at = held.under(place, ImVec2(place.x + sized.x, place.y + sized.y));
+                if (at == seat_at && at < (int)held.levels.size()) {
+                    ground = held.levels[at];
+                    ground_font = held.font_at(at);
+                }
             } else if (!grounded) {
                 ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
                 Tone tone = tone_of_srgb(back.x, back.y, back.z);
@@ -302,6 +314,8 @@ struct RetainedCapture {
             Level floor = ground;
             if (based) floor.styled = base;
             style.begin(rule, rule_shape, round, round_shape, floor);
+            style.layered = layered;
+            if (layered) { style.tones = tones; style.rounds = rounds; style.strokes = strokes; }
             if (style.letters && ground_font.family >= 0) {
                 // Inherited rules have already stepped on the fill. Only local rules
                 // start anew here, with the fill as their parent.
@@ -318,9 +332,12 @@ struct RetainedCapture {
             // The raster paints a tint as a sharp rectangle: its corners are no rule's.
             if (tinted) {
                 void* turning = style.round;
+                const int turns = style.rounds.count;
                 style.round = nullptr;
+                style.rounds.count = 0;
                 style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint, Radii{0, 0, 0, 0});
                 style.round = turning;
+                style.rounds.count = turns;
             }
         }
         if (!styling && !style.rows.empty()) { style.look = nullptr; style.rows.clear(); style.row_of.clear(); }
@@ -520,6 +537,21 @@ struct RetainedCapture {
         style.told(rule_, shape_, round_, round_shape_);
         style.outlines(outline_, outline_shape_, outline_width_, outlining_);
     }
+    // The layers of the next runs (relative_style.h: Slots, rules borrowed), each property its own
+    // list, or the single rules of restyle again (`on` false). `layers_now`: of what is drawn from
+    // here on in the run that is drawing, a block that opens or closes in the view's body.
+    Slots tones, rounds, strokes;
+    bool layered = false;
+    void relayer(const Slots& tones_, const Slots& rounds_, const Slots& strokes_, bool on) {
+        tones = tones_; rounds = rounds_; strokes = strokes_; layered = on;
+    }
+    void layers_now(const Slots& tones_, const Slots& rounds_, const Slots& strokes_) {
+        if (!active || capture_top() != this) return;
+        // A block in a run that began unstyled: styled from here on, as a pushed margin starts one.
+        if (!styling) start_block();
+        style.layered = true;
+        style.tones = tones_; style.rounds = rounds_; style.strokes = strokes_;
+    }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
         based = based_;
@@ -543,9 +575,13 @@ struct RetainedCapture {
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
+            && (!child.layered || (l.tones == child.ground.tones && l.rounds == child.ground.rounds
+                                   && l.strokes == child.ground.strokes && l.stroke == child.ground.stroke
+                                   && l.stroked == child.ground.stroked))
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
                 && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth))) return 0;
         child.ground = l;
+        child.seat_at = at;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
     // The view's own background as styled, in extended sRGB. False without one.

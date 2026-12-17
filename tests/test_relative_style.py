@@ -897,8 +897,11 @@ def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it
     run(2.0)
     assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0
     run(4.0)                                                # the outline around both is wider now
-    assert parent.seat(child, 10, 10) == 2 and parent.seat(plain, 100, 10) == 0
-    ring(child, 10, 10)                                     # its next run, alone, measures from it
+    # (R2: a view called again in its parent's run takes the fill it was seated on as that run has drawn
+    # it, so it measured from the wider outline in this run already and seat has nothing to change.
+    # Before, seat answered 2 here and the view ran once more.)
+    assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0
+    ring(child, 10, 10)                                     # a run alone measures from it too
     assert asked == [(3.0, 0.0), (5.0, -2.0)]
 
 def test_style_values_do_arithmetic_value_by_value():
