@@ -70,8 +70,14 @@ def boxes():
 def test_a_view_without_a_margin_is_drawn_as_written(frame):
     capture = frame('plain')
     marks = run(capture, boxes)
-    assert not capture.cascaded and capture.grown == 0
     assert box(capture, marks[1], marks[2]) == (10, 20, WIDE, 60)
+
+
+@pytest.mark.style_internal
+def test_a_view_without_a_margin_is_drawn_as_written_internal(frame):
+    capture = frame('plain')
+    run(capture, boxes)
+    assert not capture.cascaded and capture.grown == 0
     assert capture.remap(16, 24, 100, 10) == (16, 24, 100, 10)
     assert capture.unmap(16, 24) == (16, 24)
 
@@ -80,11 +86,18 @@ def test_a_fill_is_inset_from_the_fill_it_sits_on(frame):
     capture = frame('inset')
     capture.remargin(FOUR)
     marks = run(capture, boxes)
-    assert capture.cascaded
     assert box(capture, marks[0], marks[1]) == (0, 0, WIDE, TALL)           # the view's own background
     assert box(capture, marks[1], marks[2]) == (14, 24, WIDE - 4, 64)       # 4 from each edge it was written at
     assert box(capture, marks[4], marks[5]) == (14, 72, WIDE - 4, 92)       # under the first: its 4 below, this one's above
-    assert capture.grown == 16
+    assert box(capture, marks[5], marks[6]) == (20, 106, 30, 112)           # under both: pushed by both
+
+
+@pytest.mark.style_internal
+def test_a_fill_is_inset_from_the_fill_it_sits_on_internal(frame):
+    capture = frame('inset')
+    capture.remargin(FOUR)
+    run(capture, boxes)
+    assert capture.cascaded and capture.grown == 16
 
 
 def test_the_background_is_no_outline_of_a_panel_padded_alike(frame):
@@ -161,6 +174,7 @@ def test_a_view_called_on_a_fill_moves_with_it(frame):
     assert tuple(clip) == (154, 34, WIDE - 4, 54)       # cut where the box it is on ends
 
 
+@pytest.mark.style_internal
 def test_the_capture_says_where_a_layout_position_is_drawn(frame):
     capture = frame('asked')
     capture.remargin(FOUR)
@@ -223,6 +237,7 @@ def test_a_fill_that_holds_no_item_is_a_mark(frame):
     assert box(capture, first, first + 4) == (104, 34, 124, 44)     # moved with the box, as large as written
 
 
+@pytest.mark.style_internal
 def test_the_frames_imgui_draws_are_no_containers(frame):
     capture = frame('widgets')
     capture.remargin(FOUR)
@@ -230,8 +245,9 @@ def test_the_frames_imgui_draws_are_no_containers(frame):
     assert not capture.cascaded and capture.grown == 0
 
 
-@pytest.mark.parametrize('other_box', [False, True])
-def test_later_decoration_cannot_own_a_larger_child(frame, other_box):
+def decoration(frame, other_box):
+    """A 610 by 166 child under a signed margin and a 20 px mark drawn after it on its corner, and with
+    `other_box` a box holding a child of its own: the capture, where the child's image begins, the draw list."""
     capture = frame('decoration')
     capture.remargin((-22, -4, 13, 6))
     capture.begin_view(800, 300, 0, 0, b'root')
@@ -249,16 +265,30 @@ def test_later_decoration_cannot_own_a_larger_child(frame, other_box):
         imgui.set_cursor_screen_pos((650, 45))
         imgui.child_dummy(40, 20)
     capture.end_view(True)
+    return capture, first, draw
+
+
+@pytest.mark.parametrize('other_box', [False, True])
+def test_later_decoration_cannot_own_a_larger_child(frame, other_box):
+    capture, first, draw = decoration(frame, other_box)
     assert box(capture, first, first + 4) == (0, 0, 610, 166)
     assert (0, 0, 610, 166) in [tuple(cmd.clip_rect) for cmd in draw.commands]
-    assert capture.remap(0, 0, 610, 166) == (0, 0, 610, 166)
     assert box(capture, first + 4, first + 8) == (0, 0, 20, 20)
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('other_box', [False, True])
+def test_later_decoration_cannot_own_a_larger_child_internal(frame, other_box):
+    capture, _, _ = decoration(frame, other_box)
+    assert capture.remap(0, 0, 610, 166) == (0, 0, 610, 166)
     assert capture.cascaded == other_box
     if other_box:
         assert capture.remap(650, 45, 40, 20) == (628, 41, 40, 20)
 
 
-def test_child_list_keeps_style_without_claiming_parent_items(frame):
+def separate(frame):
+    """A fill in a child window under a constant colour and a signed margin, and an item of the parent
+    over it: the capture and where the fill begins."""
     capture = frame('separate')
     capture.restyle(lambda: (0.6, 0.6, 0.6, 1.0))
     capture.remargin((-22, -4, 13, 6))
@@ -272,10 +302,20 @@ def test_child_list_keeps_style_without_claiming_parent_items(frame):
     imgui.set_cursor_screen_pos((27, 40))
     imgui.dummy(80, 20)
     capture.end_view(True)
+    return capture, first
+
+
+def test_child_list_keeps_style_without_claiming_parent_items(frame):
+    capture, first = separate(frame)
     child = capture.draw_lists[-1]
     vertex = child.vtx_buffer_data + first * 20
     assert tuple((ctypes.c_float * 2).from_address(vertex)) == (20, 20)
     assert ctypes.c_uint32.from_address(vertex + 16).value & 0xffffff == 0x999999
+
+
+@pytest.mark.style_internal
+def test_child_list_keeps_style_without_claiming_parent_items_internal(frame):
+    capture, _ = separate(frame)
     assert not capture.cascaded
     assert capture.remap(27, 40, 80, 20) == (27, 40, 80, 20)
 
@@ -437,38 +477,47 @@ def test_side_by_side_cards_keep_width_and_push_the_next(frame):
     assert [box(capture, i, i+4) for i in marks] == [(14, 10, 104, 60), (124, 10, 214, 60), (234, 10, 324, 60)]
 
 
+def painted_rows(capture, child):
+    """Two painted rows, in a child window or not: the top left and bottom right of each."""
+    capture.begin_view(240, 180, 0, 0, b'panel')
+    if child:
+        imgui.set_cursor_screen_pos((0, 0))
+        imgui.begin_child('list', 220, 160, False)
+    draw = imgui.get_window_draw_list()
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(10, 10, 190, 50, GREY)
+    draw.add_text(16, 14, 0xFFFFFFFF, 'first')
+    second = draw.vtx_buffer_size
+    draw.add_rect_filled(10, 60, 190, 100, DARK)
+    draw.add_text(16, 64, 0xFFFFFFFF, 'second')
+    if child:
+        imgui.end_child()
+    capture.end_view(True)
+    data = capture.draw_lists[-1].vtx_buffer_data
+    return [tuple((ctypes.c_float * 2).from_address(data + index * 20)) for index in (first, first + 2, second, second + 2)]
+
+
 @pytest.mark.parametrize("child", [False, True])
 def test_painted_rows_keep_height_and_push_the_next(frame, child):
     capture = frame("painted rows")
     capture.remargin(lambda depth: 0 if depth == 0 else 3)
     for _ in range(2):
-        capture.begin_view(240, 180, 0, 0, b'panel')
-        if child:
-            imgui.set_cursor_screen_pos((0, 0))
-            imgui.begin_child('list', 220, 160, False)
-        draw = imgui.get_window_draw_list()
-        first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 10, 190, 50, GREY)
-        draw.add_text(16, 14, 0xFFFFFFFF, 'first')
-        second = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 60, 190, 100, DARK)
-        draw.add_text(16, 64, 0xFFFFFFFF, 'second')
-        if child:
-            imgui.end_child()
-        capture.end_view(True)
-        data = capture.draw_lists[-1].vtx_buffer_data
-        def point(index):
-            return tuple((ctypes.c_float * 2).from_address(data + index * 20))
-        assert point(first) == (13, 13)
-        assert point(first + 2) == (187, 53)
-        assert point(second) == (13, 69)
-        assert point(second + 2) == (187, 109)
+        assert painted_rows(capture, child) == [(13, 13), (187, 53), (13, 69), (187, 109)]
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize("child", [False, True])
+def test_painted_rows_keep_height_and_push_the_next_internal(frame, child):
+    capture = frame("painted rows")
+    capture.remargin(lambda depth: 0 if depth == 0 else 3)
+    for _ in range(2):
+        painted_rows(capture, child)
         assert capture.grown == (0 if child else 12)
 
 
-@pytest.mark.parametrize("child", [False, True])
-@pytest.mark.parametrize("margin", [None, (0, 0, 0, 0), (5, 3, 0, 0)])
-def test_hierarchy_outlines_preserve_geometry_and_reset_each_run(frame, child, margin):
+def inspected(frame, child, margin):
+    """A card drawn with the hierarchy overlay off, on and off again: each time the view's size, the
+    card's vertex bytes and how many vertices the overlay added."""
     capture = frame("inspect")
     capture.remargin(margin)
 
@@ -490,11 +539,24 @@ def test_hierarchy_outlines_preserve_geometry_and_reset_each_run(frame, child, m
         data = rendered.vtx_buffer_data
         return size, ctypes.string_at(data, end * 20), rendered.vtx_buffer_size - end
 
-    before = draw(False)
-    after = draw(True)
+    return draw(False), draw(True), draw(False)
+
+
+@pytest.mark.parametrize("child", [False, True])
+@pytest.mark.parametrize("margin", [None, (0, 0, 0, 0), (5, 3, 0, 0)])
+def test_hierarchy_outlines_preserve_geometry_and_reset_each_run(frame, child, margin):
+    before, after, again = inspected(frame, child, margin)
     assert before[:2] == after[:2]
-    assert not before[2] and after[2] == (32 if margin and margin[0] else 16)
-    assert draw(False) == before
+    assert not before[2] and after[2]
+    assert again == before
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize("child", [False, True])
+@pytest.mark.parametrize("margin", [None, (0, 0, 0, 0), (5, 3, 0, 0)])
+def test_hierarchy_outlines_preserve_geometry_and_reset_each_run_internal(frame, child, margin):
+    _, after, _ = inspected(frame, child, margin)
+    assert after[2] == (32 if margin and margin[0] else 16)         # the outlines as this overlay draws them
 
 
 def test_hierarchy_block_does_not_split_a_card(frame):
@@ -626,10 +688,9 @@ def test_scrolling_a_title_above_the_clip_preserves_metadata(frame):
     assert offsets(20) == offsets(-30)
 
 
-@pytest.mark.parametrize('child', [True, False])
-@pytest.mark.parametrize('part', [0, 0.08, 0.5, 0.8, 1])
-def test_composite_chart_moves_with_metadata(frame, child, part):
-    """Entry Points draws a disc and up to two wedges between the provider and time."""
+def chart(frame, child, part):
+    """Entry Points draws a disc and up to two wedges between the provider and time: the (x, y, u, v)
+    of those and the time, with left margins of 0, 12, -3 and 0 on the card."""
     from math import pi
 
     capture = frame('chart')
@@ -672,14 +733,27 @@ def test_composite_chart_moves_with_metadata(frame, child, part):
         data = capture.draw_lists[-1].vtx_buffer_data
         return [tuple((ctypes.c_float*4).from_address(data+i*20)) for i in range(first, end)]
 
-    original = render(0)
-    for left in (12, -3, 0):
-        moved = render(left)
-        assert len(original) == len(moved)
-        dx = moved[0][0] - original[0][0]
-        assert dx == 2 * left
-        for (x, y, u, v), vertex in zip(original, moved):
+    return [render(left) for left in (0, 12, -3, 0)]
+
+
+@pytest.mark.parametrize('child', [True, False])
+@pytest.mark.parametrize('part', [0, 0.08, 0.5, 0.8, 1])
+def test_composite_chart_moves_with_metadata(frame, child, part):
+    original, *moved = chart(frame, child, part)
+    for left, vertices in zip((12, -3, 0), moved):
+        assert len(original) == len(vertices)
+        dx = vertices[0][0] - original[0][0]
+        assert (dx > 0, dx < 0) == (left > 0, left < 0)        # the way the margin goes, and back at 0
+        for (x, y, u, v), vertex in zip(original, vertices):
             assert vertex == pytest.approx((x+dx, y, u, v), abs=1e-4)
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('child', [True, False])
+@pytest.mark.parametrize('part', [0, 0.08, 0.5, 0.8, 1])
+def test_composite_chart_moves_with_metadata_internal(frame, child, part):
+    original, *moved = chart(frame, child, part)
+    assert [vertices[0][0] - original[0][0] for vertices in moved] == [24, -6, 0]     # the card's stop and its line's
 
 
 @pytest.mark.parametrize('shape', [
@@ -713,9 +787,8 @@ def test_custom_geometry_alone_is_card_content(frame, shape):
     assert render(9) == pytest.approx((x+9, y, r+9, b))
 
 
-@pytest.mark.parametrize('disc', [False, True])
-@pytest.mark.parametrize('image', [False, True])
-def test_trailing_graphic_keeps_its_anchor_and_shape(frame, disc, image):
+def budget(frame, disc, image):
+    """A card with a pie at its right: the x of each of the pie's vertices with side margins of 0, 16 and -6."""
     from math import pi
     capture = frame('budget')
     texture = object()
@@ -749,12 +822,30 @@ def test_trailing_graphic_keeps_its_anchor_and_shape(frame, disc, image):
         data = capture.draw_list.vtx_buffer_data
         return [ctypes.c_float.from_address(data+i*20).value for i in range(first, end)]
 
-    base = render(0)
-    for offset in (16, -6):
-        assert render(offset) == pytest.approx([x-offset for x in base], abs=1e-4)
+    return [render(offset) for offset in (0, 16, -6)]
 
 
-def test_framed_symbol_stays_with_its_background_and_line(frame):
+@pytest.mark.parametrize('disc', [False, True])
+@pytest.mark.parametrize('image', [False, True])
+def test_trailing_graphic_keeps_its_anchor_and_shape(frame, disc, image):
+    base, *moved = budget(frame, disc, image)
+    for offset, xs in zip((16, -6), moved):
+        dx = xs[0] - base[0]
+        assert dx * offset < 0                          # the way the margin moves the card's right edge
+        assert xs == pytest.approx([x + dx for x in base], abs=1e-4)
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('disc', [False, True])
+@pytest.mark.parametrize('image', [False, True])
+def test_trailing_graphic_keeps_its_anchor_and_shape_internal(frame, disc, image):
+    base, *moved = budget(frame, disc, image)
+    for offset, xs in zip((16, -6), moved):
+        assert xs == pytest.approx([x - offset for x in base], abs=1e-4)      # the card's right edge takes one stop
+
+
+def framed_symbol(frame):
+    """A framed symbol before its label on a card: the x of each of its vertices with no left margin, then 8."""
     capture = frame('task')
 
     def render(left):
@@ -774,23 +865,48 @@ def test_framed_symbol_stays_with_its_background_and_line(frame):
         data = capture.draw_list.vtx_buffer_data
         return [ctypes.c_float.from_address(data+i*20).value for i in range(start, end)]
 
-    base = render(0)
-    moved = render(8)
-    assert moved == pytest.approx([x+16 for x in base], abs=1e-4)
+    return render(0), render(8)
 
 
-def test_painted_status_mark_follows_its_card(frame):
+def test_framed_symbol_stays_with_its_background_and_line(frame):
+    base, moved = framed_symbol(frame)
+    dx = moved[0] - base[0]
+    assert dx > 0
+    assert moved == pytest.approx([x + dx for x in base], abs=1e-4)
+
+
+@pytest.mark.style_internal
+def test_framed_symbol_stays_with_its_background_and_line_internal(frame):
+    base, moved = framed_symbol(frame)
+    assert moved == pytest.approx([x + 16 for x in base], abs=1e-4)          # the card's stop and its row's
+
+
+def status_mark(frame):
+    """A card with a status dot at its top right, under a margin of 5 below the view: the card's bounds and the dot's."""
     capture = frame('dot')
     capture.remargin(lambda depth: 0 if depth == 0 else 5)
     capture.begin_view(220, 120, 0, 0, b'host')
     draw = imgui.get_window_draw_list()
+    card = draw.vtx_buffer_size
     draw.add_rect_filled(10, 10, 185, 75, GREY)
     draw.add_text(16, 21, 0xFFFFFFFF, 'Title')
     first = draw.vtx_buffer_size
     draw.add_circle_filled(168, 24, 5, 0xFFFFFFFF)
     last = draw.vtx_buffer_size
     capture.end_view(True)
-    x, y, r, b = box(capture, first, last)
+    return box(capture, card, card + 4), box(capture, first, last)
+
+
+def test_painted_status_mark_follows_its_card(frame):
+    card, (x, y, r, b) = status_mark(frame)
+    assert card != (10, 10, 185, 75)
+    # The dot's centre is as far in from the card's right and top as it was written.
+    assert (card[2] - (x + r) / 2, (y + b) / 2 - card[1]) == pytest.approx((185 - 168, 24 - 10), abs=0.5)
+
+
+@pytest.mark.style_internal
+def test_painted_status_mark_follows_its_card_internal(frame):
+    _, (x, y, r, b) = status_mark(frame)
     assert (x+r, y+b) == pytest.approx((326, 58), abs=1)
 
 
@@ -844,6 +960,7 @@ def test_visual_card_respects_child_widget_bounds(frame, highlight):
         assert point(first + 2) == (246, 78)
 
 
+@pytest.mark.style_internal
 def test_child_items_and_text_do_not_move_parent_fill(frame):
     capture = frame('separate text')
     capture.remargin((-22, -4, 13, 6))
@@ -878,21 +995,30 @@ def test_a_fill_drawn_over_an_item_holds_it(frame):
     assert box(capture, first, first + 4) == (14, 24, WIDE - 4, 64)
 
 
+def item_under():
+    """A box with an item where it ends."""
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(10, 20, WIDE, 60, GREY)
+    imgui.set_cursor_screen_pos((16, 60))       # where the box ends: the row under it
+    imgui.dummy(10, 10)
+    return first
+
+
 def test_an_item_under_a_fill_is_not_on_it(frame):
     capture = frame('under')
     capture.remargin(FOUR)
+    first = run(capture, item_under)
+    assert box(capture, first, first + 4) == (10, 20, WIDE, 60)
 
-    def body():
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
-        first = draw.vtx_buffer_size
-        draw.add_rect_filled(10, 20, WIDE, 60, GREY)
-        imgui.set_cursor_screen_pos((16, 60))       # where the box ends: the row under it
-        imgui.dummy(10, 10)
-        return first
 
-    first = run(capture, body)
-    assert box(capture, first, first + 4) == (10, 20, WIDE, 60) and not capture.cascaded
+@pytest.mark.style_internal
+def test_an_item_under_a_fill_is_not_on_it_internal(frame):
+    capture = frame('under')
+    capture.remargin(FOUR)
+    run(capture, item_under)
+    assert not capture.cascaded
 
 
 def test_an_outline_keeps_to_its_fill_between_pixels(frame):
@@ -931,18 +1057,34 @@ def test_a_margin_needs_room(frame):
     capture = frame('tight')
     capture.remargin(FOUR)
     first = run(capture, filled)
-    assert not capture.cascaded and box(capture, first, first + 4) == (0, 10, WIDE, TALL)
+    assert box(capture, first, first + 4) == (0, 10, WIDE, TALL)
+
+
+@pytest.mark.style_internal
+def test_a_margin_needs_room_internal(frame):
+    capture = frame('tight')
+    capture.remargin(FOUR)
+    run(capture, filled)
+    assert not capture.cascaded
 
 
 def test_a_view_that_scrolls_has_room(frame):
     capture = frame('scrolls')
     capture.remargin(FOUR, True)
     first = run(capture, filled)
-    assert capture.cascaded and box(capture, first, first + 4) == (4, 14, WIDE - 4, TALL + 4)
-    assert capture.grown == 8
+    assert box(capture, first, first + 4) == (4, 14, WIDE - 4, TALL + 4)
+
+
+@pytest.mark.style_internal
+def test_a_view_that_scrolls_has_room_internal(frame):
+    capture = frame('scrolls')
+    capture.remargin(FOUR, True)
+    run(capture, filled)
+    assert capture.cascaded and capture.grown == 8
 
 
 
+@pytest.mark.style_internal
 def test_a_view_that_scrolls_holds_its_children_where_they_are_drawn(frame):
     """The host lays a scrolling view's children out in the layout that scrolls (child_dummy), and
     the body paints where things are drawn: the capture is told how far apart those are (rescroll)."""
@@ -968,6 +1110,7 @@ def test_a_view_that_scrolls_holds_its_children_where_they_are_drawn(frame):
     assert not capture.cascaded
 
 
+@pytest.mark.style_internal
 def test_what_a_view_that_scrolls_lays_out_itself_is_on_the_fill_it_is_drawn_on(frame):
     """Only the room of a child is laid out where it scrolls: a widget of the body is where it is drawn."""
     capture = frame('own')
@@ -987,6 +1130,7 @@ def test_what_a_view_that_scrolls_lays_out_itself_is_on_the_fill_it_is_drawn_on(
     assert capture.cascaded and box(capture, first, first + 4) == (14, 24, WIDE - 4, 64)
 
 
+@pytest.mark.style_internal
 def test_the_band_under_a_box_is_on_nothing(frame):
     capture = frame('band')
     capture.remargin(FOUR)
@@ -1101,6 +1245,7 @@ def test_a_margin_wider_than_its_box_leaves_the_box_its_least_width(frame):
     assert right - left == pytest.approx(4.0) and 10 <= left and right <= 35
 
 
+@pytest.mark.style_internal
 def test_a_point_beside_two_close_boxes_is_found_again(frame):
     capture = frame('inverse')
     capture.remargin((20.0, 20.0, 20.0, 20.0), True)
@@ -1138,6 +1283,7 @@ def test_a_clip_moves_with_what_is_drawn_in_it(frame):
     assert tuple(clip) == (4, 28, 94, 54)
 
 
+@pytest.mark.style_internal
 def test_a_point_on_the_edge_of_a_box_is_found_again(frame):
     capture = frame('edge')
     capture.remargin(FOUR)
@@ -1233,9 +1379,8 @@ def test_zero_is_a_level_with_no_room(frame):
     assert box(capture, first, first + 4) == (101, 31, 119, 41)        # the box's 0 and 1
 
 
-@pytest.mark.parametrize('endless', [float('inf'), 1e39])
-def test_an_answer_that_is_no_number_is_none(frame, endless):
-    """inf, or more than a float holds: the margin is not taken, and nothing is drawn elsewhere."""
+def answered(frame, endless):
+    """`boxes` under a rule that answers None, then one that answers `endless`: (size, grown, vertex bytes) of each."""
     drawn = []
     for answer in (None, endless):
         capture = frame(f'answers {answer}')
@@ -1245,7 +1390,21 @@ def test_an_answer_that_is_no_number_is_none(frame, endless):
         size = capture.end_view(True)[:2]
         draw = capture.draw_list
         drawn.append((size, capture.grown, ctypes.string_at(draw.vtx_buffer_data, draw.vtx_buffer_size * 20)))
-    assert drawn[0] == drawn[1]
+    return drawn
+
+
+@pytest.mark.parametrize('endless', [float('inf'), 1e39])
+def test_an_answer_that_is_no_number_is_none(frame, endless):
+    """inf, or more than a float holds: the margin is not taken, and nothing is drawn elsewhere."""
+    (size, _, drawn), (endless_size, _, endless_drawn) = answered(frame, endless)
+    assert (size, drawn) == (endless_size, endless_drawn)
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('endless', [float('inf'), 1e39])
+def test_an_answer_that_is_no_number_is_none_internal(frame, endless):
+    (_, grown, _), (_, endless_grown, _) = answered(frame, endless)
+    assert grown == endless_grown
 
 
 def test_a_rule_is_told_how_many_margins_are_around(frame):
@@ -1291,7 +1450,8 @@ def test_a_thin_fill_is_a_line(frame):
     assert box(capture, first + 4, first + 8) == (10, 38, 190, 58)     # under the line's margins
 
 
-def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
+def asked_without_kind(frame):
+    """The parents a rule that names no kind is asked with for `boxes`, in order."""
     capture = frame('plain')
     asked = []
 
@@ -1301,7 +1461,17 @@ def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
 
     capture.remargin(rule)
     run(capture, boxes)
-    assert asked == [(0,) * 4, (2,) * 4]             # the view, and the boxes on it
+    return asked
+
+
+def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only(frame):
+    asked = asked_without_kind(frame)
+    assert {tuple(parent) for parent in asked} == {(0,) * 4, (2,) * 4}      # the view, and the boxes on it
+
+
+@pytest.mark.style_internal
+def test_a_rule_that_names_no_kind_is_asked_for_views_and_boxes_only_internal(frame):
+    assert asked_without_kind(frame) == [(0,) * 4, (2,) * 4]               # once each: the boxes share an answer
     assert imgui.style_arguments(lambda parent, kind, depth: 0.0) == ('parent', 'kind', 'depth')
 
 
@@ -1319,6 +1489,22 @@ def test_a_pushed_rule_is_kept_until_the_run_has_asked_it(frame):
 
 
 def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
+    capture = frame('replaced')
+    capture.remargin(lambda parent, kind: parent + 4.0, True)  # nothing else holds it
+    capture.begin_view(WIDE, TALL, 0.0, 0.0, b'view')
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(10, 20, WIDE, 60, GREY)        # written under the rule: asked as the run ends
+    imgui.set_cursor_screen_pos((16, 40))
+    imgui.dummy(10, 10)
+    capture.remargin(None)                              # the margin of the runs from now on
+    capture.end_view(True)
+    assert box(capture, first, first + 4) == (18, 28, 192, 68)
+
+
+@pytest.mark.style_internal
+def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it_internal(frame):
     from sys import getrefcount
     capture = frame('replaced')
     asked = []
@@ -1332,7 +1518,6 @@ def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
     held = getrefcount(rule)                            # the capture holds it, and this test
     draw = imgui.get_window_draw_list()
     draw.add_rect_filled(0, 0, WIDE, TALL, DARK)
-    first = draw.vtx_buffer_size
     draw.add_rect_filled(10, 20, WIDE, 60, GREY)        # written under the rule: asked as the run ends
     imgui.set_cursor_screen_pos((16, 40))
     imgui.dummy(10, 10)
@@ -1340,7 +1525,7 @@ def test_a_margin_replaced_in_a_run_is_kept_until_the_run_has_asked_it(frame):
     kept = getrefcount(rule)
     capture.end_view(True)
     assert kept == held                                 # the run's fills borrowed it: it is not freed under them
-    assert asked == ['view', 'box'] and box(capture, first, first + 4) == (18, 28, 192, 68)
+    assert asked == ['view', 'box']
     run(capture, lambda: None)
     assert getrefcount(rule) == held - 1                # let go as the next run begins
 
@@ -1360,27 +1545,35 @@ def test_a_refused_begin_leaves_the_run_its_rules(frame):
     assert box(capture, first, first + 4) == (24, 24, 116, 44)
 
 
+def on_a_box():
+    """A box across the view with a line, a see-through fill and a knob on it, and an item."""
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, WIDE, 200, DARK)
+    first = draw.vtx_buffer_size
+    draw.add_rect_filled(0, 10, WIDE, 80, GREY)                 # a box
+    draw.add_rect_filled(0, 30, WIDE, 32, 0xFFFFFFFF)           # a line across it
+    draw.add_rect_filled(0, 40, WIDE, 60, 0x80FFFFFF)           # a see-through fill across it
+    draw.add_rect_filled(100, 62, 120, 72, DARK)                # a knob inside it: as written
+    imgui.set_cursor_screen_pos((20, 12))
+    imgui.dummy(10, 10)
+    return first
+
+
 def test_what_is_on_a_box_ends_where_the_box_ends(frame):
     capture = frame('ends')
     capture.remargin(FOUR, True)
-
-    def body():
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(0, 0, WIDE, 200, DARK)
-        first = draw.vtx_buffer_size
-        draw.add_rect_filled(0, 10, WIDE, 80, GREY)                 # a box
-        draw.add_rect_filled(0, 30, WIDE, 32, 0xFFFFFFFF)           # a line across it
-        draw.add_rect_filled(0, 40, WIDE, 60, 0x80FFFFFF)           # a see-through fill across it
-        draw.add_rect_filled(100, 62, 120, 72, DARK)                # a knob inside it: as written
-        imgui.set_cursor_screen_pos((20, 12))
-        imgui.dummy(10, 10)
-        return first
-
-    first = run(capture, body)
+    first = run(capture, on_a_box)
     assert box(capture, first, first + 4) == (4, 14, WIDE - 4, 84)
     assert box(capture, first + 4, first + 8) == (4, 34, WIDE - 4, 36)
     assert box(capture, first + 8, first + 12) == (4, 44, WIDE - 4, 64)
     assert box(capture, first + 12, first + 16) == (104, 66, 124, 76)
+
+
+@pytest.mark.style_internal
+def test_what_is_on_a_box_ends_where_the_box_ends_internal(frame):
+    capture = frame('ends')
+    capture.remargin(FOUR, True)
+    run(capture, on_a_box)
     assert capture.remap(0, 40, WIDE, 10) == (4.0, 44.0, WIDE - 8, 10)   # a view called on the fill is no wider
 
 
@@ -1443,39 +1636,66 @@ def cards(*spans):
     return body
 
 
+def wrapped(capture, text):
+    """`text` wrapped on a box that a block widens by 7 on each side: its item size."""
+    capture.begin_view(180, 8192, 0, 0, b'wrap')
+    capture.margins((-7, 0, -7, 0))
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(15, 10, 85, 60, GREY)
+    imgui.set_cursor_screen_pos((15, 10))
+    imgui.text_wrapped(text)
+    actual = imgui.get_item_rect_size()
+    capture.margins(None)
+    capture.end_view(True)
+    return actual
+
+
 def test_negative_block_wraps_text_in_the_expanded_box(frame):
     capture = frame('pushed')
     text = 'AA BB CC DD EE FF GG HH'
     expected = imgui.calc_text_size(text, wrap_width=84)
     for _ in range(3):
-        capture.begin_view(180, 8192, 0, 0, b'wrap')
-        capture.margins((-7, 0, -7, 0))
-        draw = imgui.get_window_draw_list()
-        draw.add_rect_filled(15, 10, 85, 60, GREY)
-        imgui.set_cursor_screen_pos((15, 10))
-        imgui.text_wrapped(text)
-        actual = imgui.get_item_rect_size()
-        capture.margins(None)
-        capture.end_view(True)
-        assert actual == expected
+        assert wrapped(capture, text) == expected
+
+
+@pytest.mark.style_internal
+def test_negative_block_wraps_text_in_the_expanded_box_internal(frame):
+    capture = frame('pushed')
+    for _ in range(3):
+        wrapped(capture, 'AA BB CC DD EE FF GG HH')
         assert capture.remap(15, 10, 84, 10) == (8, 10, 84, 10)
+
+
+def shorter_stack(capture):
+    """Three touching boxes, each with an item, in a view that wraps: its size."""
+    capture.begin_view(200, 8192, 0, 0, b'view')
+    draw = imgui.get_window_draw_list()
+    for y in (10, 30, 50):
+        draw.add_rect_filled(10, y, 70, y + 20, GREY)
+        imgui.set_cursor_screen_pos((10, y))
+        imgui.dummy(60, 20)
+    return capture.end_view(True)[:2]
 
 
 def test_negative_stack_wraps_last_row_without_clipping_it(frame):
     capture = frame('shorter')
     capture.remargin(lambda kind: (0, -4, 0, -4) if kind == 'box' else None)
     for _ in range(3):
-        capture.begin_view(200, 8192, 0, 0, b'view')
-        draw = imgui.get_window_draw_list()
-        for y in (10, 30, 50):
-            draw.add_rect_filled(10, y, 70, y + 20, GREY)
-            imgui.set_cursor_screen_pos((10, y))
-            imgui.dummy(60, 20)
-        assert capture.end_view(True)[:2] == (70, 50)
+        assert shorter_stack(capture) == (70, 50)
+
+
+@pytest.mark.style_internal
+def test_negative_stack_wraps_last_row_without_clipping_it_internal(frame):
+    capture = frame('shorter')
+    capture.remargin(lambda kind: (0, -4, 0, -4) if kind == 'box' else None)
+    for _ in range(3):
+        shorter_stack(capture)
         assert capture.grown == -24
 
 
-def test_negative_pushed_box_reveals_inline_child_in_fixed_view(frame):
+def inline_child(frame):
+    """A box that a block pushes up and left in a fixed view, with an image and an inline child on it
+    below the view: the capture, where the image begins and the draw list."""
     capture = frame('inline')
     rule = lambda kind: (-6, -8, 0, 0) if kind == 'box' else None
     capture.begin_view(200, 100, 0, 0, b'view')
@@ -1490,13 +1710,25 @@ def test_negative_pushed_box_reveals_inline_child_in_fixed_view(frame):
     imgui.child_dummy(64, 20)
     capture.margins(None)
     capture.end_view(True)
+    return capture, first, draw
+
+
+def test_negative_pushed_box_reveals_inline_child_in_fixed_view(frame):
+    capture, first, draw = inline_child(frame)
     assert box(capture, first, first + 4) == (14, 94, 78, 114)
     assert tuple(draw.commands[-1].clip_rect) == (14, 94, 78, 100)
+
+
+@pytest.mark.style_internal
+def test_negative_pushed_box_reveals_inline_child_in_fixed_view_internal(frame):
+    capture, _, _ = inline_child(frame)
     assert capture.remap(20, 102, 64, 20) == (14, 94, 64, 20)
     assert capture.unmap(16, 99) == (22, 107)
 
 
-def test_negative_box_pulls_offscreen_text_and_clip_into_view(frame):
+def pulled_up(frame):
+    """Text written below a fixed view after a box that a negative margin shortens: the capture, where the
+    text begins and the draw list."""
     capture = frame('revealed')
     capture.remargin(lambda kind: (0, -12, 0, -8) if kind == 'box' else None)
     capture.begin_view(160, 100, 0, 0, b'view')
@@ -1510,20 +1742,44 @@ def test_negative_box_pulls_offscreen_text_and_clip_into_view(frame):
     imgui.text('pulled up')
     draw.pop_clip_rect()
     capture.end_view(True)
-    assert capture.remap(14, 102, 30, 13) == (14, 82, 30, 13)
+    return capture, start, draw
+
+
+def test_negative_box_pulls_offscreen_text_and_clip_into_view(frame):
+    capture, start, draw = pulled_up(frame)
     assert draw.vtx_buffer_size > start
     assert tuple(draw.commands[-1].clip_rect) == (10, 82, 100, 100)
     assert 82 <= box(capture, start, draw.vtx_buffer_size)[1] < 96
 
 
+@pytest.mark.style_internal
+def test_negative_box_pulls_offscreen_text_and_clip_into_view_internal(frame):
+    capture, _, _ = pulled_up(frame)
+    assert capture.remap(14, 102, 30, 13) == (14, 82, 30, 13)
+
+
 def test_negative_stack_moves_clips_and_hits_once(frame):
     capture = frame('stack')
     capture.remargin(lambda kind: (-3, -4, -2, -4) if kind == 'box' else None)
+    stack = cards((10, 20, 96, 50), (10, 50, 96, 80))
     for _ in range(3):
-        first, second, mark = run(capture, cards((10, 20, 96, 50), (10, 50, 96, 80)))
+        first, second, mark = run(capture, stack)
         assert box(capture, first, first + 4) == (7, 16, 98, 46)
         assert box(capture, second, second + 4) == (7, 38, 98, 68)
         assert box(capture, mark, mark + 4) == (20, 74, 30, 80)
+    capture.remargin(None)
+    first, second, mark = run(capture, stack)
+    assert box(capture, first, first + 4) == (10, 20, 96, 50)            # without the rule: as written
+    assert box(capture, second, second + 4) == (10, 50, 96, 80)
+    assert box(capture, mark, mark + 4) == (20, 90, 30, 96)
+
+
+@pytest.mark.style_internal
+def test_negative_stack_moves_clips_and_hits_once_internal(frame):
+    capture = frame('stack')
+    capture.remargin(lambda kind: (-3, -4, -2, -4) if kind == 'box' else None)
+    for _ in range(3):
+        run(capture, cards((10, 20, 96, 50), (10, 50, 96, 80)))
         assert capture.grown == -16
         assert capture.displacement == (-3, -16, 0, 0)
         assert capture.remap(14, 54, 100, 4) == (11, 42, 87, 4)
@@ -1540,8 +1796,15 @@ def test_negative_boxes_share_a_row_and_stop_at_edges(frame):
     left, right, mark = run(capture, cards((0, 0, 96, 40), (104, 0, WIDE, 40)))
     assert box(capture, left, left + 4) == (0, 0, 100, 40)
     assert box(capture, right, right + 4) == (100, 0, WIDE, 40)
-    assert capture.grown == -4
     assert box(capture, mark, mark + 4) == (20, 86, 30, 92)
+
+
+@pytest.mark.style_internal
+def test_negative_boxes_share_a_row_and_stop_at_edges_internal(frame):
+    capture = frame('edges')
+    capture.remargin((-4,) * 4)
+    run(capture, cards((0, 0, 96, 40), (104, 0, WIDE, 40)))
+    assert capture.grown == -4
 
 
 def test_boxes_beside_each_other_push_what_is_under_them_once(frame):
@@ -1551,6 +1814,13 @@ def test_boxes_beside_each_other_push_what_is_under_them_once(frame):
     assert box(capture, left, left + 4) == (4, 24, 92, 64)
     assert box(capture, right, right + 4) == (108, 24, WIDE - 4, 64)
     assert box(capture, mark, mark + 4) == (20, 98, 30, 104)            # the row's 4 above and 4 below, once
+
+
+@pytest.mark.style_internal
+def test_boxes_beside_each_other_push_what_is_under_them_once_internal(frame):
+    capture = frame('beside')
+    capture.remargin(FOUR, True)
+    run(capture, cards((0, 20, 96, 60), (104, 20, WIDE, 60)))
     assert capture.grown == 8
 
 
@@ -1562,6 +1832,13 @@ def test_the_box_that_grows_most_pushes_what_is_under_a_row(frame):
     assert box(capture, left, left + 4) == (4, 24, 92, 72)              # which is 8 taller for it
     assert box(capture, right, right + 4) == (108, 24, WIDE - 4, 64)    # the one beside it keeps its height
     assert box(capture, mark, mark + 4) == (20, 106, 30, 112)           # under both: the 16 of the taller
+
+
+@pytest.mark.style_internal
+def test_the_box_that_grows_most_pushes_what_is_under_a_row_internal(frame):
+    capture = frame('uneven')
+    capture.remargin(FOUR, True)
+    run(capture, cards((0, 20, 96, 60), (104, 20, WIDE, 60), (10, 30, 90, 50)))
     assert capture.grown == 16
 
 
@@ -1573,9 +1850,17 @@ def test_a_box_under_one_of_two_is_pushed_by_that_one(frame):
     assert box(capture, tall, tall + 4) == (108, 14, WIDE - 4, 84)
     assert box(capture, second, second + 4) == (4, 56, 92, 82)          # under the first: its 8, and 4 of its own
     assert box(capture, mark, mark + 4) == (20, 106, 30, 112)           # the two on the left reach further than the tall one
+
+
+@pytest.mark.style_internal
+def test_a_box_under_one_of_two_is_pushed_by_that_one_internal(frame):
+    capture = frame('stacked')
+    capture.remargin(FOUR, True)
+    run(capture, cards((0, 10, 96, 40), (104, 10, WIDE, 80), (0, 44, 96, 70)))
     assert capture.grown == 16
 
 
+@pytest.mark.style_internal
 def test_a_point_beside_a_row_of_boxes_is_found_again(frame):
     capture = frame('row')
     capture.remargin(FOUR, True)

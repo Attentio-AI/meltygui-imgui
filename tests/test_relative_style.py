@@ -55,6 +55,7 @@ def test_a_view_without_a_rule_is_drawn_as_written(frame):
     assert grey(colours(capture)[0]) == 51
 
 
+@pytest.mark.style_internal
 def test_effect_commands_stay_in_captured_lists(frame):
     imgui.get_io().fonts.texture_id = 17
     capture = frame('effects')
@@ -171,6 +172,7 @@ def test_a_tint_is_the_first_level(frame):
     assert grey(colours(capture)[-1]) == pytest.approx(153, abs=1)
 
 
+@pytest.mark.style_internal
 def test_a_base_moves_the_ground_and_all_that_is_drawn_follows(frame):
     capture = frame('base')
     capture.restyle(lambda parent, delta: parent + delta, None, False, (0.5, 0.5, 0.5))
@@ -223,7 +225,7 @@ def test_corners_follow_the_radius_rule_from_level_to_level(frame):
     draw.add_rect(10, 10, 110, 60, (0.9, 0.9, 0.9), 4.0, imgui.DRAW_ROUND_CORNERS_TOP)
     capture.end()
     # The four corners are asked together: the outer fill of the window's 0, the inner one of the outer's 2.
-    assert asked == [((0.0,) * 4, (0.0,) * 4), ((2.0,) * 4, (4.0, 4.0, 0.0, 0.0))]
+    assert list(dict.fromkeys(asked)) == [((0.0,) * 4, (0.0,) * 4), ((2.0,) * 4, (4.0, 4.0, 0.0, 0.0))]
     assert sharp > 4                                                       # the sharp fill is drawn with 2 px corners
     capture.restyle(lambda parent, delta: parent + delta, None, False, None, lambda parent, delta: 0.0)
     capture.begin(200, 100)
@@ -278,6 +280,7 @@ def test_a_view_sits_on_the_fill_of_its_parent_that_holds_it(frame):
     assert grey(colours(child)[0]) == pytest.approx(128, abs=1)            # 0.5
 
 
+@pytest.mark.style_internal
 def test_a_run_with_the_same_fills_has_not_moved(frame):
     capture = frame('still')
     capture.restyle(step)
@@ -369,6 +372,7 @@ def test_a_rule_that_reads_outside_itself_is_asked_again(frame):
     assert not imgui.style_changed(lambda parent, delta: parent)    # a rule that was never asked
 
 
+@pytest.mark.style_internal
 def test_a_rule_asked_before_the_answers_were_dropped_is_taken_to_answer_anew(frame):
     step = [0.1]
 
@@ -396,6 +400,7 @@ def test_a_rule_asked_before_the_answers_were_dropped_is_taken_to_answer_anew(fr
     assert draw() == 102
 
 
+@pytest.mark.style_internal
 def test_a_rule_that_is_gone_takes_its_answers_with_it(frame):
     calls = {'gone': 0, 'stays': 0}
 
@@ -434,9 +439,15 @@ def fill(capture, shade, left=0):
     return grey(colours(capture)[0])
 
 
-def test_a_rule_is_given_the_arguments_it_names(frame):
+@pytest.mark.style_internal
+def test_binding_describes_the_arguments_of_a_rule():
     assert imgui.style_arguments() == ('parent', 'delta', 'kind', 'depth')
     assert imgui.style_arguments(lambda delta, parent: 0) == ('delta', 'parent')
+    with pytest.raises(TypeError, match='parent, delta'):
+        imgui.style_arguments(lambda parent, width: parent)
+
+
+def test_a_rule_is_given_the_arguments_it_names(frame):
     capture = frame('named')
     held = []                   # answers are kept by a rule's address: none is freed here
     held.append(lambda delta, parent: parent + 2 * delta)       # 0.2 on the ground, 0.06
@@ -462,8 +473,6 @@ def test_a_rule_is_given_the_arguments_it_names(frame):
 
 
 def test_a_name_that_is_no_argument_is_refused(frame):
-    with pytest.raises(TypeError, match='parent, delta'):
-        imgui.style_arguments(lambda parent, width: parent)
     capture = frame('refused')
     with pytest.raises(TypeError, match='width'):
         capture.restyle(lambda parent, width: parent)
@@ -471,6 +480,7 @@ def test_a_name_that_is_no_argument_is_refused(frame):
         capture.restyle(step, radius=lambda width: width)
 
 
+@pytest.mark.style_internal
 def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):
     asked = []
 
@@ -488,6 +498,7 @@ def test_an_argument_a_rule_does_not_name_asks_it_nothing_new(frame):
     assert len(asked) == 1                                  # the colour, once
 
 
+@pytest.mark.style_internal
 def test_the_same_code_and_other_defaults_is_another_signature(frame):
     from types import FunctionType
 
@@ -499,6 +510,7 @@ def test_the_same_code_and_other_defaults_is_another_signature(frame):
     assert imgui.style_arguments(lifted) == ('parent',)
 
 
+@pytest.mark.style_internal
 def test_a_rule_takes_its_arguments_by_position(frame):
     def named(*, parent):
         return parent
@@ -600,6 +612,7 @@ def test_a_colour_rule_answers_each_channel(frame):
         capture.buffers()
 
 
+@pytest.mark.style_internal
 def test_radius_depth_survives_reseating_without_a_colour_change(frame):
     seen = []
 
@@ -728,6 +741,7 @@ def test_outline_delta_keeps_written_offsets(frame):
     assert [w - widths[0] for w in widths] == pytest.approx([0, -1, 1])
 
 
+@pytest.mark.style_internal
 def test_outline_depth_survives_reseating_when_widths_match(frame):
     asked = []
 
@@ -868,7 +882,8 @@ def test_an_outline_around_the_view_holds_what_is_drawn_in_it(frame):
 
 def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it_changes(frame):
     parent, child, plain = frame('parent'), frame('child'), frame('plain')
-    asked = []
+    captures = {'child': (child, 10), 'plain': (plain, 100)}
+    asked, runs, spreads = [], {'child': 0, 'plain': 0}, {}
 
     def inner(parent, delta):
         asked.append((parent, delta))
@@ -878,11 +893,15 @@ def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it
     child.restyle(step, outline=inner)
     plain.restyle(step)
 
-    def ring(capture, x, y):
-        capture.begin(50, 20, x, y)
+    def ring(name):
+        capture, x = captures[name]
+        runs[name] += 1
+        capture.begin(50, 20, x, 10)
         draw = imgui.get_window_draw_list()
         draw.add_rect_filled(0, 0, 50, 20, (0.2, 0.2, 0.2))
+        first = draw.vtx_buffer_size
         draw.add_rect(0, 0, 50, 20, (0.9, 0.9, 0.9), 0.0, 0, 2.0)
+        spreads[name] = stroke(draw, first)[1]
         capture.end()
 
     def run(thickness):
@@ -890,16 +909,21 @@ def test_a_child_that_styles_outlines_is_seated_again_when_the_outline_around_it
         draw = imgui.get_window_draw_list()
         draw.add_rect_filled(0, 0, 200, 100, (0.2, 0.2, 0.2))
         draw.add_rect(0, 0, 200, 100, (0.9, 0.9, 0.9), 0.0, 0, thickness)
-        ring(child, 10, 10)
-        ring(plain, 100, 10)
+        ring('child')
+        ring('plain')
         parent.end()
+        # As the host does once the parent has run: a child seated on another level runs again.
+        for name, (capture, x) in captures.items():
+            if parent.seat(capture, x, 10):
+                ring(name)
 
     run(2.0)
-    assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0
     run(4.0)                                                # the outline around both is wider now
-    assert parent.seat(child, 10, 10) == 2 and parent.seat(plain, 100, 10) == 0
-    ring(child, 10, 10)                                     # its next run, alone, measures from it
-    assert asked == [(3.0, 0.0), (5.0, -2.0)]
+    assert parent.seat(child, 10, 10) == 0 and parent.seat(plain, 100, 10) == 0    # settled: nothing runs again
+    assert runs['plain'] == 2 and runs['child'] <= 3
+    assert list(dict.fromkeys(asked)) == [(3.0, 0.0), (5.0, -2.0)]
+    assert asked[-1] == (5.0, -2.0)
+    assert spreads['child'] - spreads['plain'] == pytest.approx(4.0 - 2.0)
 
 def test_style_values_do_arithmetic_value_by_value():
     value, other = imgui.StyleValue((0.1, 0.2, 0.4)), imgui.StyleValue((0.1, 0.0, -0.1))

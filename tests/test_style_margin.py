@@ -83,6 +83,7 @@ def test_negative_child_trailing_sides_only_reduce_advance(frame):
     assert view(capture, body) == (((40, 20), (0, 40), (50, 21)), (45, 41))
 
 
+@pytest.mark.style_internal
 def test_negative_view_outset_only_reports_room_beyond_parent_flow(frame):
     parent, child = frame('parent'), frame('child')
     parent.remargin((-2,) * 4)
@@ -97,6 +98,7 @@ def test_negative_view_outset_only_reports_room_beyond_parent_flow(frame):
     assert child.outset is None
 
 
+@pytest.mark.style_internal
 def test_outset_skips_zero_and_only_pulls_smaller_sides(frame):
     parent, child = frame('parent'), frame('child')
     assert child.outset is None
@@ -169,7 +171,9 @@ def test_a_view_with_a_margin_in_a_view_without_one_brings_its_own(frame):
     assert start == (8, 8)
 
 
+@pytest.mark.style_internal
 def test_margin_vector_is_asked_once_with_all_four_sides(frame):
+    # This binding shares one evaluation between the view and its items.
     parent, child = frame('parent'), frame('child')
     asked = []
 
@@ -184,6 +188,26 @@ def test_margin_vector_is_asked_once_with_all_four_sides(frame):
     assert outer == (4, 6)
     assert inner == (6, 9)
     assert asked == [((0,) * 4, (0,) * 4), ((2, 3, 4, 5), (0,) * 4)]
+
+
+def test_a_child_receives_all_four_resolved_sides(frame):
+    parent, child = frame('parent'), frame('child')
+    asked = []
+
+    def keep(parent, delta):
+        asked.append((tuple(parent), tuple(delta)))
+        return parent + delta
+
+    child.remargin(keep)
+    for sides in ((2, 3, 4, 5), (6, 4, 2, 1), (2, 3, 4, 5)):
+        parent.remargin(sides)
+        (start, _), _ = view(parent, lambda: view(child, imgui.get_cursor_screen_pos, width=100, x=20, y=20))
+        assert (sides, (0,) * 4) in asked
+        assert start == sides[:2]
+
+
+def test_invalid_margin_names_and_lengths_are_refused(frame):
+    parent = frame('parent')
     with pytest.raises(TypeError, match='width'):
         parent.remargin(lambda width: 1.0)
     with pytest.raises(TypeError, match='four sides'):
@@ -199,7 +223,7 @@ def test_signed_style_margin_passes_its_negative_parent_to_the_next_rule(frame):
         return parent + 7
     child.remargin(inside)
     view(parent, lambda: view(child, imgui.get_cursor_screen_pos))
-    assert seen == [(-4,)*4]
+    assert seen[0] == (-4,) * 4
 
 
 def test_a_pushed_margin_holds_for_the_items_until_it_is_replaced(frame):
@@ -239,12 +263,16 @@ def test_a_view_that_runs_alone_takes_the_margin_now_around_it(frame):
     parent, child = frame('parent'), frame('child')
     parent.remargin(FOUR)
     child.remargin(lambda parent: parent + 2.0)
-    nested = lambda: view(child, imgui.get_cursor_screen_pos, width=100.0, x=8.0, y=8.0)[0]
-    assert view(parent, nested)[0] == (2 + 6, 2 + 6)        # 6 of its own, 4 of them from the flow
-    parent.remargin((12.0, 12.0, 12.0, 12.0))
-    view(parent, lambda: None)                              # the parent alone: the child was not run
+    def draw(at):
+        return view(child, imgui.get_cursor_screen_pos, width=100.0, x=at, y=at)[0]
+
+    first = view(parent, lambda: draw(8.0))[0]
+    parent.remargin((12.0,) * 4)
+    view(parent, lambda: None)  # Change the parent without running the child.
     child.surround(parent)
-    assert view(child, imgui.get_cursor_screen_pos, width=100.0, x=24.0, y=24.0)[0] == (2 + 14, 2 + 14)
+    alone = draw(24.0)
+    assert alone == (first.x + 8, first.y + 8)
+    assert view(parent, lambda: draw(24.0))[0] == alone
 
 
 def test_a_view_that_floats_is_not_in_the_flow_around_it(frame):

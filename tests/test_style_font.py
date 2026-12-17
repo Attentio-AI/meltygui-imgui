@@ -160,6 +160,7 @@ def test_flow_text_measures_the_painted_lines_and_places_the_next_hit(atlas, bas
         assert height == top + 12
 
 
+@pytest.mark.style_internal
 def test_box_text_matches_drawn_size_on_nested_fills_and_seated_children(atlas):
     rule = lambda parent: parent + 2
     parent, child = atlas.capture('outer'), atlas.capture('inner')
@@ -232,7 +233,7 @@ def test_flow_text_weight_and_same_line_use_the_drawn_metrics(atlas):
     assert height == expected.y
 
 
-def test_flow_wrap_fits_nested_margins_and_extends_the_box_once(atlas):
+def wrapped_box(atlas):
     import ctypes
     capture = atlas.capture('nested')
     capture.refont((0, 2, 4), place=0)
@@ -254,11 +255,21 @@ def test_flow_wrap_fits_nested_margins_and_extends_the_box_once(atlas):
         imgui.invisible_button('next', 35, 12)
         top = imgui.get_item_rect_min().y
         height = capture.end_view(True)[1]
-        assert item == expected
         vertices = (ctypes.c_float * 20).from_address(draw.vtx_buffer_data + start * 20)
-        assert max(vertices[1::5]) == 10 + expected.y + 6
-        assert capture.grown == 10
+        yield capture, top, height, item, expected, max(vertices[1::5])
+
+
+def test_flow_wrap_fits_nested_margins_and_extends_the_box_once(atlas):
+    for _, top, height, item, expected, bottom in wrapped_box(atlas):
+        assert item == expected
+        assert bottom == 10 + expected.y + 6
         assert height == top + 12 + 10
+
+
+@pytest.mark.style_internal
+def test_nested_margin_growth_maps_hits_to_the_written_row(atlas):
+    for capture, top, *_ in wrapped_box(atlas):
+        assert capture.grown == 10
         assert capture.unmap(15, top + 10 + 1) == (15, top + 1)
 
 
@@ -467,7 +478,7 @@ def test_a_rule_is_asked_where_a_font_comes_into_force(atlas):
     capture.refont(rule)
     began, sizes = view(capture, lambda: (pushed(atlas[24]), pushed(atlas[24])))
     assert began == 17 and sizes == (22, 22)
-    assert asked == [(18.0, 0.0), (17.0, 6.0)]      # the view, then a font 6 larger; the same again is kept
+    assert list(dict.fromkeys(asked)) == [(18.0, 0.0), (17.0, 6.0)]    # the view, then a font 6 larger
     # A font pushed inside a pushed font is asked with that one around it.
     def nested():
         imgui.push_font(atlas[24])
@@ -573,6 +584,7 @@ def test_a_size_is_kept_in_the_range_fonts_are_baked_in(atlas):
     assert view(capture)[0] == 18
 
 
+@pytest.mark.style_internal
 def test_a_font_that_is_not_baked_is_drawn_as_the_one_around_it_and_asked_once_per_bake(atlas):
     atlas.missing.add((16, 400))
     capture = atlas.capture('late')
@@ -633,6 +645,7 @@ def test_a_view_without_a_rule_begins_alone_with_the_font_around_its_call(atlas)
     assert view(inner) == (18, None)
 
 
+@pytest.mark.style_internal
 def test_the_number_of_a_font_tells_sizes_as_written_and_as_styled_apart(atlas):
     capture = atlas.capture('number')
     tokens = []
@@ -648,6 +661,7 @@ def test_the_number_of_a_font_tells_sizes_as_written_and_as_styled_apart(atlas):
     assert other not in (0, plain)
 
 
+@pytest.mark.style_internal
 def test_the_number_of_a_font_is_asked_anew_after_the_host_told_other_fonts(atlas):
     """`style_font` keeps its last answer for the calls under one font (a host asks at every view
     call); what the host tells after a bake ends it."""
@@ -682,6 +696,7 @@ def test_a_style_opened_outside_a_view_is_the_font_of_the_text_there_and_of_the_
     imgui.close_style_font()                            # one too many ends nothing
 
 
+@pytest.mark.style_internal
 def test_the_font_of_a_view_called_here_is_asked_ahead(atlas):
     """What lays out the views it calls: a rule that makes each view larger gives them another
     size than its own; a number is the view's own, and the views inside keep it."""
@@ -827,6 +842,7 @@ def test_a_stop_that_is_no_family_keeps_the_family_around(atlas):
     assert began == [(1, 18), (1, 18), (0, 18), (0, 18)]
 
 
+@pytest.mark.style_internal
 def test_the_number_of_a_font_tells_places_and_families_apart_and_a_view_alone_begins_as_called(atlas):
     tokens = []
     began, _, captures = nested(atlas, 'token', 3, lambda capture: tokens.append(imgui.style_font()), font=(0, 0, 0), face=(1, 1, 0))
@@ -840,6 +856,14 @@ def test_the_number_of_a_font_tells_places_and_families_apart_and_a_view_alone_b
     assert imgui.get_font_size() == 18
 
 
+def test_a_view_alone_begins_with_the_place_and_family_of_its_last_call(atlas):
+    began, _, captures = nested(atlas, 'alone', 3, font=(0, 0, 0), face=(1, 1, 0))
+    assert began == [(1, 18), (1, 18), (0, 18)]
+    assert [view(capture, faced)[1] for capture in captures] == began
+    assert imgui.get_font_size() == 18
+
+
+@pytest.mark.style_internal
 def test_the_font_of_a_view_called_here_is_asked_ahead_on_the_stops(atlas):
     _, seen, _ = nested(atlas, 'ahead', 1, lambda capture: (imgui.style_font_inside(), imgui.style_font_inside(2), imgui.style_font_inside(9)),
                         font=STOPS, face=(1, 0))

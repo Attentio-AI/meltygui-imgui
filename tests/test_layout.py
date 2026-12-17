@@ -225,6 +225,7 @@ def test_measured_label_uses_the_original_integer():
     assert tape.at(amount=26).records[0].values[-1] is None
 
 
+@pytest.mark.style_internal
 def test_strict_prediction_distinguishes_a_fixed_value_from_a_lost_one():
     with Recorder() as tape:
         h = tape.seed("height", 30)
@@ -307,6 +308,7 @@ def test_replay_formatted_auto_width_is_unknown(label):
     assert tape.forward(h=1)[2].values[0] is None
 
 
+@pytest.mark.style_internal
 def test_relative_box_margins_resolve_original_stops_and_shared_edges():
     capture = ui.DrawCapture("relative")
     capture.remargin(lambda kind, depth: (0, 0, depth, depth + 1) if kind == "box" else 0)
@@ -325,6 +327,7 @@ def test_relative_box_margins_resolve_original_stops_and_shared_edges():
         capture.close()
 
 
+@pytest.mark.style_internal
 def test_consumed_flow_keeps_outer_margin_and_resets_between_runs():
     capture = ui.DrawCapture("consumed")
     capture.remargin((0, 0, 0, 7))
@@ -347,6 +350,7 @@ def test_consumed_flow_keeps_outer_margin_and_resets_between_runs():
         capture.close()
 
 
+@pytest.mark.style_internal
 def test_measured_rows_do_not_reverse_an_opening_allocation():
     capture = ui.DrawCapture("growing")
     capture.remargin((0, -8, 0, -3))
@@ -365,6 +369,7 @@ def test_measured_rows_do_not_reverse_an_opening_allocation():
         capture.close()
 
 
+@pytest.mark.style_internal
 def test_commit_moves_the_recording_frame_before_end_group():
     capture = ui.DrawCapture("commit")
     capture.remargin((0, 0, 0, 4))
@@ -391,6 +396,7 @@ def test_commit_moves_the_recording_frame_before_end_group():
         capture.close()
 
 
+@pytest.mark.style_internal
 def test_commit_updates_both_axes_in_one_capture():
     capture = ui.DrawCapture("axes")
     capture.remargin((0, 0, 0, 4))
@@ -415,6 +421,7 @@ def test_commit_updates_both_axes_in_one_capture():
         capture.close()
 
 
+@pytest.mark.style_internal
 def test_observed_return_value_uses_the_selected_point_after_other_queries():
     with Recorder() as tape:
         gap = tape.seed("gap", 8)
@@ -469,8 +476,9 @@ def test_child_fill_fixed_and_sibling():
     assert [r.values for r in t.forward(h=1) if r.kind == "child"] == [(0, 1.5, 0, 1), (0, 1, 0, 1)]
 
 
-@pytest.mark.parametrize("anchor", [0, 0.5, 1])
-def test_wrap_fixed_anchor_and_retained_leaf(anchor):
+def anchored(anchor):
+    """A fill anchored at `anchor` of its height and a fixed outline, checked against the oracle with the
+    hierarchy overlay on: the forward rates for the height, then the records."""
     capture = ui.DrawCapture("layout")
     try:
         capture.begin_view(360, 420, 0, 0, b"panel")
@@ -482,14 +490,26 @@ def test_wrap_fixed_anchor_and_retained_leaf(anchor):
             draw.add_rect_filled(10, y, 110, y + h, 0xffffffff)
             draw.add_rect(10, 10, 110, 180, 0xffffffff)
         t = check(scene, h=48)
-        wrap, fixed = t.forward(h=1)
-        assert wrap.values == (0, -anchor, 0, 1 - anchor)
-        assert fixed.values == (0, 0, 0, 0)
-        assert wrap.leaf is not None and wrap.leaf >> 32 == wrap.scope
-        assert t.records[0].values == (10, 100 - anchor * 48, 110, 148 - anchor * 48)
+        return t.forward(h=1), t.records
     finally:
         capture.end_view(True)
         capture.close()
+
+
+@pytest.mark.parametrize("anchor", [0, 0.5, 1])
+def test_wrap_fixed_anchor_and_retained_leaf(anchor):
+    (wrap, fixed), records = anchored(anchor)
+    assert wrap.values == (0, -anchor, 0, 1 - anchor)
+    assert fixed.values == (0, 0, 0, 0)
+    assert wrap.leaf is not None
+    assert records[0].values == (10, 100 - anchor * 48, 110, 148 - anchor * 48)
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize("anchor", [0, 0.5, 1])
+def test_wrap_fixed_anchor_and_retained_leaf_internal(anchor):
+    (wrap, _), _ = anchored(anchor)
+    assert wrap.leaf >> 32 == wrap.scope           # a leaf's id begins with its scope
 
 
 def test_math_directions_clamp_and_identity():

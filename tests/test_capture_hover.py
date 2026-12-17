@@ -52,11 +52,9 @@ def button():
             pressed, tuple(imgui.get_mouse_drag_delta(0, 0)))
 
 
-@pytest.mark.parametrize('alone', [False, True])
-@pytest.mark.parametrize('scroll', [0, 70])
-@pytest.mark.parametrize('margin', [-6, 6])
-def test_child_mouse_uses_its_own_box_across_a_sibling_or_gap(mouse, margin, scroll, alone):
-    parent, child, frame = mouse
+def tiles(parent, child, margin, scroll):
+    """A panel at (30, 40) of two boxes under a signed box margin, with a tile view on the second:
+    (tile, panel), each a run that returns what `button` saw."""
     rule = lambda kind: margin if kind == 'box' else None
     parent.remargin(rule, bool(scroll))
     parent.rescroll(0, scroll)
@@ -84,8 +82,16 @@ def test_child_mouse_uses_its_own_box_across_a_sibling_or_gap(mouse, margin, scr
         parent.end()
         return result
 
+    return tile, panel
+
+
+@pytest.mark.parametrize('alone', [False, True])
+@pytest.mark.parametrize('scroll', [0, 70])
+@pytest.mark.parametrize('margin', [-6, 6])
+def test_child_mouse_uses_its_own_box_across_a_sibling_or_gap(mouse, margin, scroll, alone):
+    parent, child, frame = mouse
+    tile, panel = tiles(parent, child, margin, scroll)
     frame(panel, (300, 200))
-    assert parent.remap(20, 34, 60, 24) == (20 + margin, 34 + margin, 60, 24)
     show = tile if alone else panel
     point = (55 + margin, 93 + margin)
     assert frame(show, point)[:2] == ((5, 19), True)
@@ -95,6 +101,16 @@ def test_child_mouse_uses_its_own_box_across_a_sibling_or_gap(mouse, margin, scr
     drag = frame(show, (point[0] + 17, point[1] + 24), True)
     assert drag[0] == (22, 43) and drag[2] and drag[4] == (17, 24)
     assert not frame(show, (point[0] + 17, point[1] + 24))[3]
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('scroll', [0, 70])
+@pytest.mark.parametrize('margin', [-6, 6])
+def test_child_mouse_uses_its_own_box_across_a_sibling_or_gap_internal(mouse, margin, scroll):
+    parent, child, frame = mouse
+    _, panel = tiles(parent, child, margin, scroll)
+    frame(panel, (300, 200))
+    assert parent.remap(20, 34, 60, 24) == (20 + margin, 34 + margin, 60, 24)
 
 
 @pytest.mark.parametrize('margin', [-6, 6])
@@ -120,9 +136,9 @@ def test_widget_drag_keeps_pressed_box_transform(mouse, margin):
     assert not frame(panel, (point[0] + 16, point[1] + 46))[3]
 
 
-@pytest.mark.parametrize('alone', [False, True])
-def test_child_mouse_respects_drawn_clip(mouse, alone):
-    parent, child, frame = mouse
+def clipped_tile(parent, child):
+    """A tile view on a box that a margin of 4 on each side cuts: (tile, panel), each a run that returns
+    what `button` saw."""
     parent.remargin(lambda kind: (4, 0, 4, 0) if kind == 'box' else None)
     child.surround(parent)
 
@@ -143,13 +159,27 @@ def test_child_mouse_respects_drawn_clip(mouse, alone):
         parent.end()
         return result
 
+    return tile, panel
+
+
+@pytest.mark.parametrize('alone', [False, True])
+def test_child_mouse_respects_drawn_clip(mouse, alone):
+    parent, child, frame = mouse
+    tile, panel = clipped_tile(parent, child)
     frame(panel, (300, 200))
     show = tile if alone else panel
-    assert parent.remap(90, 30, 60, 24) == (94, 30, 32, 24)
     assert frame(show, (125, 40))[1]
     assert not frame(show, (135, 40))[1]
     assert not frame(show, (135, 40), True)[2]
     assert not frame(show, (135, 40))[3]
+
+
+@pytest.mark.style_internal
+def test_child_mouse_respects_drawn_clip_internal(mouse):
+    parent, child, frame = mouse
+    _, panel = clipped_tile(parent, child)
+    frame(panel, (300, 200))
+    assert parent.remap(90, 30, 60, 24) == (94, 30, 32, 24)
 
 
 @pytest.mark.parametrize('alone', [False, True])
@@ -207,9 +237,9 @@ def test_widget_cannot_claim_clipped_tail(mouse):
     assert not frame(panel, (135, 40))[3]
 
 
-@pytest.mark.parametrize('pushed', [False, True])
-def test_asymmetric_margin_stays_put_when_button_becomes_opaque(mouse, pushed):
-    parent, _, frame = mouse
+def opaque_button(parent, pushed):
+    """A panel at (30, 40) with a button past its box's right edge, under a signed margin given to the
+    view or pushed in its body: a run that returns (hovered, pressed)."""
     sides = (-22, -4, 13, 6)
     if not pushed:
         parent.remargin(sides)
@@ -229,12 +259,29 @@ def test_asymmetric_margin_stays_put_when_button_becomes_opaque(mouse, pushed):
         parent.end()
         return hovered, pressed
 
+    return panel
+
+
+@pytest.mark.parametrize('pushed', [False, True])
+def test_asymmetric_margin_stays_put_when_button_becomes_opaque(mouse, pushed):
+    parent, _, frame = mouse
+    panel = opaque_button(parent, pushed)
     frame(panel, (300, 200))
     for down, pressed in [(False, False), (False, False), (True, False), (False, True)]:
         assert frame(panel, (155, 66), down) == (True, pressed)
+    assert not frame(panel, (197, 66))[0]
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('pushed', [False, True])
+def test_asymmetric_margin_stays_put_when_button_becomes_opaque_internal(mouse, pushed):
+    parent, _, frame = mouse
+    panel = opaque_button(parent, pushed)
+    frame(panel, (300, 200))
+    for down in (False, False, True, False):
+        frame(panel, (155, 66), down)
         assert parent.remap(142, 24, 60, 24) == (120, 20, 47, 24)
         assert parent.grown == 2
-    assert not frame(panel, (197, 66))[0]
 
 
 def test_child_row_spacing_tracks_hits_and_scroll_range(mouse):
@@ -269,10 +316,9 @@ def test_child_row_spacing_tracks_hits_and_scroll_range(mouse):
     assert frame(rows, point)[0][1][2]
 
 
-@pytest.mark.parametrize('nested', [False, True])
-@pytest.mark.parametrize('mixed', [False, True])
-def test_child_list_mouse_stays_on_drawn_row(mouse, nested, mixed):
-    capture, _, frame = mouse
+def drawn_row(capture, nested, mixed):
+    """A row in a child list under a signed margin, with `mixed` a box of the main list behind it: a run
+    that returns what the row saw and the pointer after the child."""
     capture.remargin((-22, -4, 13, 6))
 
     def panel():
@@ -301,13 +347,20 @@ def test_child_list_mouse_stays_on_drawn_row(mouse, nested, mixed):
         capture.end()
         return result, after
 
+    return panel
+
+
+@pytest.mark.parametrize('nested', [False, True])
+@pytest.mark.parametrize('mixed', [False, True])
+def test_child_list_mouse_stays_on_drawn_row(mouse, nested, mixed):
+    capture, _, frame = mouse
+    panel = drawn_row(capture, nested, mixed)
     frame(panel, (200, 210))
     for x in (18, 27, 580, 593, 594):
         row, after = frame(panel, (x, 50))
         assert row[:2] == ((x, 50), 27 <= x < 594)
         if mixed and x == 580:
             assert after == (600, 54)
-        assert capture.cascaded == mixed
     frame(panel, (580, 50), True)
     assert frame(panel, (580, 50))[0][2]
     frame(panel, (18, 50), True)
@@ -315,6 +368,18 @@ def test_child_list_mouse_stays_on_drawn_row(mouse, nested, mixed):
     frame(panel, (580, 50), True)
     assert frame(panel, (15, 110), True)[0][3] == (-565, 60)
     assert not frame(panel, (15, 110))[0][2]
+
+
+@pytest.mark.style_internal
+@pytest.mark.parametrize('nested', [False, True])
+@pytest.mark.parametrize('mixed', [False, True])
+def test_child_list_mouse_stays_on_drawn_row_internal(mouse, nested, mixed):
+    capture, _, frame = mouse
+    panel = drawn_row(capture, nested, mixed)
+    frame(panel, (200, 210))
+    for x in (18, 27, 580, 593, 594):
+        frame(panel, (x, 50))
+        assert capture.cascaded == mixed
 
 
 def test_negative_overlap_routes_press_to_last_widget():
