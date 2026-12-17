@@ -30,6 +30,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <set>
@@ -96,6 +97,17 @@ struct ItemMargin {
     }
 };
 inline ItemMargin& style_margin() { static thread_local ItemMargin value; return value; }
+// Local styles (experiment R3): on unless the environment says MELTY_STYLE=stock, or local-v1 (the
+// first version: the new resolver over this binding as it was). A view and the items of its body
+// are then two things for a margin (retained_capture.h: margin_enter) and no fill is a container
+// of one (Style::space).
+inline bool style_local() {
+    static const bool local = [] {
+        const char* mode = getenv("MELTY_STYLE");
+        return !mode || (strcmp(mode, "stock") != 0 && strcmp(mode, "local-v1") != 0);
+    }();
+    return local;
+}
 // The shape being added was written by the view's code, not by an ImGui widget (core.pyx sets it
 // around ImDrawList.add_rect_filled): only such a fill takes a margin.
 inline bool& style_own() { static thread_local bool value = false; return value; }
@@ -475,6 +487,9 @@ struct Style {
     ImVec2 whole;
     bool gap_stops = false;
     void space(void* rule_, int shape_, const Sides& fixed, bool on, bool stops) {
+        // Local styles: a view and an item take a margin where they are laid out, so no fill is a
+        // container of one. Everything that groups, wraps or moves fills hangs off gap_on.
+        if (style_local()) on = false;
         gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; gap_stops = stops;
     }
     // The margin each fill of the view's was written under, by level: asked as the run ends

@@ -1040,7 +1040,14 @@ struct RetainedCapture {
             ImRect room(inset.l, inset.t, given.x - inset.r, given.y - inset.b);
             window->WorkRect = window->ParentWorkRect = window->ContentRegionRect = room;
         }
-        lay(margin);
+        // Local styles: the view took its own stop above. What its body lays out is one thing
+        // further in, and is asked for itself (a list's next stop, a rule with this view as parent).
+        Sides inner = margin;
+        if (style_local() && margined) {
+            MarginDepth inside = deep;
+            if (!style.room(edge, edge_shape, edges, chain, STYLE_VIEW, inside, edge_stops, inner)) inner = Sides{0, 0, 0, 0};
+        }
+        lay(inner);
         window->DC.CursorStartPos = window->DC.CursorPosPrevLine = window->DC.CursorPos;
     }
     // How far this view's rectangle is past the content of the view around it, at `at` and as
