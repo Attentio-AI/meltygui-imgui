@@ -14714,3 +14714,13 @@ cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):
     p = t.read(op, v, wrap)
     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
                 owner.scalar(owner, v.y, p.y) if p.y else v.y)
+
+
+cdef extern from "relative_style.h" namespace "meltygui":
+    void add_layer(void* owner, void* rule, int shape) except +
+
+
+def _style_pipeline(owner, steps):
+    """The owner retains the steps until forget_style removes their borrowed pointers."""
+    for rule in steps:
+        add_layer(<void*>owner, <void*>rule, _shape(rule))

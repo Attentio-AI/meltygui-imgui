@@ -45,6 +45,30 @@ def box():
     return at, imgui.get_cursor_screen_pos()
 
 
+@pytest.mark.parametrize("separation", [0, 2])
+@pytest.mark.parametrize("margin", [(0,) * 4, lambda: None])
+def test_neutral_margin_keeps_touching_paragraph_width(frame, margin, separation):
+    def invoice():
+        imgui.push_style_var(imgui.STYLE_ITEM_SPACING, (0, separation))
+        imgui.push_style_color(imgui.COLOR_BUTTON, 0.2, 0.2, 0.2, 1.0)
+        imgui.button("Pay")
+        imgui.pop_style_color()
+        button = imgui.get_item_rect_size()
+        imgui.text_wrapped("Payment is due within 30 days. Please include the invoice number.")
+        imgui.pop_style_var()
+        return button, imgui.get_item_rect_size()
+
+    def vertices(capture):
+        draw = capture.draw_list
+        return ctypes.string_at(draw.vtx_buffer_data, draw.vtx_buffer_size * 20)
+
+    base, styled = frame("plain"), frame("styled")
+    plain = view(base, invoice)
+    styled.remargin(margin)
+    assert view(styled, invoice) == plain
+    assert vertices(styled) == vertices(base)
+
+
 def test_a_view_without_a_margin_is_laid_out_as_before(frame):
     (first, second), measured = view(frame('plain'), box)
     assert first == (0, 0) and second == (0, 20 + SPACING[0]) and measured == (50, 20)

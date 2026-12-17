@@ -27,6 +27,7 @@
 // Levers: EDGE and LEAST below; which shapes are levels is decided in ImDrawList::AddRectFilled.
 #include "imgui.h"
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
@@ -107,6 +108,13 @@ inline void style_child_set(bool child, float right, float bottom) {
     margin.child = child;
     margin.pull = ImVec2(right, bottom);
 }
+// Only composed properties need to carry intermediate answers across a capture.
+using Answers = std::vector<std::array<float, 4>>;
+inline size_t hash_steps(size_t h, const Answers& steps) {
+    for (const auto& stage : steps)
+        for (float x : stage) h = (h ^ std::hash<float>()(x)) * 1099511628211ull;
+    return h;
+}
 // A font in force: its family, its size and weight as the code wrote them, and as styled
 // (`faced`: the family it is drawn in), and its place on the stops.
 // `family` -1: no font the host told. `size` 0: nothing is known of what is around.
@@ -115,6 +123,13 @@ struct FontLevel {
     int faced = -1; float place = 0.0f;
     // Offsets from enclosing scopes survive a change of stop and an authored font push.
     float size_shift = 0.0f, weight_shift = 0.0f;
+    Answers sizes, weights;
+    size_t hash(size_t h) const {
+        ImU32 words[(offsetof(FontLevel, weight_shift) + sizeof(float)) / sizeof(ImU32)];
+        memcpy(words, this, sizeof words);
+        for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        return hash_steps(hash_steps(h, sizes), weights);
+    }
 };
 struct FontRun;
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
@@ -125,10 +140,22 @@ struct FontRun;
 // item was laid on it (Style::item). `stroke` and `stroked`: the width of the outline in force on
 // it, as written and as drawn: its own (Style::outlined), else the one of the level under it.
 // `look`: the first of its rows under an effect (Style::rows) plus one, or 0: it is drawn as a plain fill.
+struct Layer { void* rule; int shape; };
+inline std::unordered_map<void*, std::vector<Layer>>& pipelines() {
+    static std::unordered_map<void*, std::vector<Layer>> rows;
+    return rows;
+}
+inline void add_layer(void* owner, void* rule, int shape) {
+    pipelines()[owner].push_back({rule, shape});
+}
 struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Sides edge; int on, kind, holds; float stroke, stroked; int look; void* palette; void* rounding; int depth, radius_depth;
     // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
     void* stroke_rule;
     int stroke_depth;
+    Answers colors, radii, strokes;
+    bool same_steps(const Level& other) const {
+        return colors == other.colors && radii == other.radii && strokes == other.strokes;
+    }
 };
 
 // --- Effects ---------------------------------------------------------------------------------------
@@ -329,6 +356,32 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
 }
 
 struct Style {
+    // Each step sees the parent's answer for that step and the difference at entry.
+    void resolve(void* fn, int shape, int mask, int n, int mode, const float* parent,
+                 const float* delta, float* result, const float* written, const Answers& above, Answers& steps) {
+        auto pipeline = pipelines().find(fn);
+        if (pipeline == pipelines().end()) {
+            rule_ask(*this, fn, shape, mask, n, mode, parent, delta, result, written);
+            return;
+        }
+        const auto& layers = pipeline->second;
+        steps.resize(layers.size() - 1);
+        const float* input = written;
+        float difference[4];
+        for (size_t i = 0; i < layers.size(); ++i) {
+            const Layer& layer = layers[i];
+            const float* next = i < above.size() ? above[i].data() : parent;
+            if (i) {
+                const float* prev = i <= above.size() ? above[i-1].data() : parent;
+                for (int j = 0; j < n; ++j) difference[j] = input[j] - prev[j];
+            }
+            float* output = i < steps.size() ? steps[i].data() : result;
+            rule_ask(*this, layer.rule, layer.shape, style_mask(layer.shape), n, mode,
+                     next, i ? difference : delta, output, input);
+            for (int j = 0; j < n; ++j) output[j] = style_or(output[j], input[j]);
+            input = output;
+        }
+    }
     static constexpr int separate_list = 4;
     ImDrawList* canvas = nullptr;   // the only list moved by cascade()
     bool separate = false;
@@ -477,6 +530,18 @@ struct Style {
     void space(void* rule_, int shape_, const Sides& fixed, bool on, bool stops) {
         gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; gap_stops = stops;
     }
+    // Resolve sibling spacing where ImGui knows the actual requested pitch.
+    // Keep leading and trailing sides separate until the one cursor advance.
+    float between(float x, float y, bool vertical) {
+        const int mask = style_mask(gap_shape);
+        if (!gap_on || !gap || !(mask & (1 << STYLE__written)) || busy) return 0;
+        const float half[4] = {x * 0.5f, y * 0.5f, x * 0.5f, y * 0.5f};
+        const float zero[4] = {};
+        float change[4];
+        rule_ask(*this, gap, gap_shape, mask, 4, false, &levels[0].edge.l, zero, change, half);
+        int i = vertical ? 1 : 0;
+        return style_or(change[i], 0) + style_or(change[i+2], 0);
+    }
     // The margin each fill of the view's was written under, by level: asked as the run ends
     // (RetainedCapture::cascade), when it is known which of them hold an item.
     struct Gap { int level; void* rule; int shape; Sides fixed; bool stops; };
@@ -499,6 +564,7 @@ struct Style {
                      MarginDepth& depth, bool stops, Sides& out) {
         out = Sides{0, 0, 0, 0};
         const int mask = rule_ ? style_mask(shape_) : 0;
+        if (mask & (1 << STYLE__written)) return false;  // owned by ItemSize and SameLine
         if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
         if (!rule_) { out = fixed; depth.take(nullptr); return true; }
         void* list = stops ? rule_ : nullptr;
@@ -643,11 +709,12 @@ struct Style {
         Tone offset = {written.r - below.written.r, written.g - below.written.g, written.b - below.written.b};
         offset.a = written.a - below.written.a;
         const int depth = rule && (rule_mask & (1 << STYLE_depth)) && below.palette == rule ? below.depth + 1 : 0;
+        Answers colors, radii;
         Tone styled = written;      // no rule of colours (a margin alone): as written
         if (rule) {
             // Colour mode keeps RGBA cache entries distinct from four corner radii.
             ask_depth = (float)depth;
-            rule_ask(*this, rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r, &written.r);
+            resolve(rule, rule_shape, rule_mask, 4, 2, &below.styled.r, &offset.r, &styled.r, &written.r, below.colors, colors);
             ask_depth = 0.0f;
             styled = {style_or(styled.r, written.r), style_or(styled.g, written.g), style_or(styled.b, written.b),
                       style_or(styled.a, written.a)};
@@ -663,14 +730,14 @@ struct Style {
             Radii turn = {corners.tl - below.corners.tl, corners.tr - below.corners.tr,
                           corners.br - below.corners.br, corners.bl - below.corners.bl};
             ask_depth = (float)radius_depth;
-            rule_ask(*this, round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl, &corners.tl);
+            resolve(round, round_shape, round_mask, 4, false, &below.rounded.tl, &turn.tl, &rounded.tl, &corners.tl, below.radii, radii);
             ask_depth = 0.0f;
             rounded = {style_or(rounded.tl, corners.tl), style_or(rounded.tr, corners.tr),
                        style_or(rounded.br, corners.br), style_or(rounded.bl, corners.bl)};
         }
         Level level = {a, c, written, styled, corners, rounded, below.edge, on, 2, 0, below.stroke, below.stroked, 0,
                        (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
-                       below.stroke_rule, below.stroke_depth};
+                       below.stroke_rule, below.stroke_depth, std::move(colors), std::move(radii), below.strokes};
         if (detached)
             level.kind = separate_list;
         else if (below.kind == 0 && a.x <= STYLE_EDGE && a.y <= STYLE_EDGE && c.x >= whole.x - STYLE_EDGE && c.y >= whole.y - STYLE_EDGE)
@@ -713,6 +780,18 @@ struct Style {
         const float alpha = fminf(1, fmaxf(0, level.styled.a));
         return rule ? pack_tone(level.styled, (ImU32)(alpha * 127.0f + 0.5f) << 24) : col;
     }
+    // An inferred paragraph starts with the underlying written color. Give it
+    // a level even when the result is unchanged, and skip redundant paint.
+    void paragraph(ImDrawList* list, const ImVec2& a, const ImVec2& b) {
+        const auto& base = levels[under(a, b)];
+        const Tone original = base.styled;
+        const auto& result = add(a, b, base.written, Radii{}, canvas && list != canvas);
+        if (result.styled == original) return;
+        const float alpha = fminf(1, fmaxf(0, result.styled.a));
+        busy = true;
+        list->AddRectFilled(a, b, pack_tone(result.styled, (ImU32)(alpha * 127.0f + 0.5f) << 24));
+        busy = false;
+    }
     // The corners of a rectangle that is a mark (an outline, a thin fill): moved by what the corners
     // of the level under it moved.
     Radii turned(const ImVec2& a, const ImVec2& c, Radii corners) const {
@@ -735,12 +814,13 @@ struct Style {
         const bool own = hugs(l, a, c);
         void* sequence = (outline_mask & (1 << STYLE_depth)) ? outline : nullptr;
         const int depth = sequence && l.stroke_rule == sequence ? l.stroke_depth + 1 : 0;
+        Answers strokes;
         float width = written;
         if (outlining) {
             const float delta = written - l.stroke;
             if (outline) {
                 ask_depth = (float)depth;
-                rule_ask(*this, outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width, &written);
+                resolve(outline, outline_shape, outline_mask, 1, true, &l.stroked, &delta, &width, &written, l.strokes, strokes);
                 ask_depth = 0.0f;
                 width = style_or(width, written);
             } else {
@@ -751,6 +831,7 @@ struct Style {
             Level& held = levels[on];
             held.stroke = written; held.stroked = width;
             held.stroke_rule = sequence; held.stroke_depth = depth;
+            held.strokes = std::move(strokes);
         }
         return fmaxf(width, 0.0f);
     }
@@ -785,13 +866,10 @@ struct Style {
         for (const Level& l : levels) {
             ImU32 words[bytes / sizeof(ImU32)];
             memcpy(words, &l, sizeof words);
+            h = hash_steps(hash_steps(hash_steps(h, l.colors), l.radii), l.strokes);
             for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
         }
-        for (const FontLevel& font : type) {
-            ImU32 words[sizeof(FontLevel) / sizeof(ImU32)];
-            memcpy(words, &font, sizeof words);
-            for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
-        }
+        for (const FontLevel& font : type) h = font.hash(h);
         return h;
     }
 };
@@ -811,6 +889,7 @@ inline void style_curve_set(float range, float octaves) { style_curve().range = 
 inline void style_forget() { rule_answers().clear(); rule_asked().clear(); }
 // Drop what one rule answered: the host freed it, and its address may be the next rule's.
 inline void style_forget_rule(void* rule) {
+    pipelines().erase(rule);
     auto asked = rule_asked().find(rule);
     if (asked == rule_asked().end()) return;
     for (const RuleKey& key : asked->second.keys) rule_answers().erase(key);
@@ -971,12 +1050,18 @@ struct FontRun {
     // One value of a font: the rule's of the one around it (`parent`, as styled) and its own
     // offset from that as written (`delta`; of a family, the family as written). `enters`: no code pushed it (a view begins, a style
     // block opens), where an offset applies once. A rule's None is `written`.
-    float value(const FontRule& by, float parent, float delta, float written, bool enters, float place = 0) {
+    float value(const FontRule& by, float parent, float delta, float written, bool enters, float place = 0,
+                const Answers* above = nullptr, Answers* steps = nullptr) {
         float styled = parent + delta;
         if (by.rule) {
             context->ask_kind = 0.0f;
             context->ask_depth = place;
-            rule_ask(*context, by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled, &written);
+            if (steps) {
+                steps->clear();
+                context->resolve(by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled, &written, *above, *steps);
+            } else {
+                rule_ask(*context, by.rule, by.shape, style_mask(by.shape), 1, true, &parent, &delta, &styled, &written);
+            }
             context->ask_depth = 0.0f;
             return style_or(styled, written);
         }
@@ -1015,13 +1100,13 @@ struct FontRun {
             if (!written && sizes.given) level.size_shift += sizes.fixed;
             const float base = level.size + (sizes.stops ? level.size_shift : 0.0f);
             level.sized = sizes.stops && !sizes.rule ? base + font_stop(*sizes.stops, level.place, true)
-                : value(sizes, top.sized, level.size - top.size, base, !written, level.place);
+                : value(sizes, top.sized, level.size - top.size, base, !written, level.place, &top.sizes, &level.sizes);
         }
         if ((which & FONT_WEIGHT) || (weights.stops && moved)) {
             if (!written && weights.given) level.weight_shift += weights.fixed;
             const float base = level.weight + (weights.stops ? level.weight_shift : 0.0f);
             level.weighted = weights.stops && !weights.rule ? base + font_stop(*weights.stops, level.place, true)
-                : value(weights, top.weighted, level.weight - top.weight, base, !written, level.place);
+                : value(weights, top.weighted, level.weight - top.weight, base, !written, level.place, &top.weights, &level.weights);
         }
         if (faces.stops) {
             if (which & FONT_FACE || moved) level.faced = family(font_stop(*faces.stops, level.place, false), top.faced, level.family);
@@ -1147,15 +1232,15 @@ inline bool push_grid_font(int family, float size, float weight) {
 // between runs, and a size stays what it was.
 struct LevelHash {
     size_t operator()(const FontLevel& k) const {
-        ImU32 words[sizeof(FontLevel) / sizeof(ImU32)];
-        memcpy(words, &k, sizeof words);
-        size_t h = 1469598103934665603ull;
-        for (ImU32 word : words) h = (h ^ word) * 1099511628211ull;
+        size_t h = k.hash(1469598103934665603ull);
         return h ^ h >> 29;
     }
 };
 struct LevelSame {
-    bool operator()(const FontLevel& a, const FontLevel& b) const { return memcmp(&a, &b, sizeof a) == 0; }
+    bool operator()(const FontLevel& a, const FontLevel& b) const {
+        return memcmp(&a, &b, offsetof(FontLevel, weight_shift) + sizeof(float)) == 0 &&
+               a.sizes == b.sizes && a.weights == b.weights;
+    }
 };
 const unsigned FONT_UNTOLD = 0x80000000u;    // the numbers from here on are fonts the host did not tell
 struct FontTokens {

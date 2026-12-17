@@ -540,6 +540,7 @@ struct RetainedCapture {
         child.ground_font = font;
         if (!changed
             && l.palette == child.ground.palette && l.depth == child.ground.depth
+            && l.same_steps(child.ground)
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
@@ -1040,7 +1041,15 @@ struct RetainedCapture {
             ImRect room(inset.l, inset.t, given.x - inset.r, given.y - inset.b);
             window->WorkRect = window->ParentWorkRect = window->ContentRegionRect = room;
         }
-        lay(margin);
+        // A zero next stop explicitly keeps the group's contents at their written spacing.
+        Sides inside = margin;
+        if (edge_stops && !margin.none()) {
+            MarginDepth depth = deep;
+            Sides next{};
+            if (style.room(edge, edge_shape, edges, chain, STYLE_BOX, depth, true, next) && next.none())
+                inside = {};
+        }
+        lay(inside);
         window->DC.CursorStartPos = window->DC.CursorPosPrevLine = window->DC.CursorPos;
     }
     // How far this view's rectangle is past the content of the view around it, at `at` and as

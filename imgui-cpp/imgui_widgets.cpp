@@ -164,8 +164,11 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     // Resolve from this run's fill before ItemSize advances the cursor. AddText
     // uses the same font at text_pos, including a pushed font's written offset.
     meltygui::Style* flow = meltygui::style_top();
-    if (flow && (flow->busy || (!flow->letters && !flow->gap_on))) flow = NULL;
-    const int level = flow ? flow->under(text_pos) : 0;
+    if (flow && (flow->busy || (!flow->letters && !flow->gap_on && !(flow->rule && wrap_enabled)))) flow = NULL;
+    int level = flow ? flow->under(text_pos) : 0;
+    // A touching widget is a sibling. Neither wrapping nor overflow belongs to its face.
+    while (level && flow->gap_on && flow->levels[level].kind == 2)
+        level = flow->levels[level].on;
     const ImFont* font = g.Font;
     float line_height = g.FontSize;
     if (flow && flow->letters) flow->text(level, font, line_height);
@@ -244,23 +247,25 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
         text_size.y = (pos - text_pos).y;
 
         ImRect bb(text_pos, text_pos + text_size);
-        if (flow) flow->fit(level, bb.Max.y);
+        if (flow && (flow->gap_on || flow->letters)) flow->fit(level, bb.Max.y);
         ItemSize(text_size, 0.0f);
         ItemAdd(bb, 0);
     }
     else
     {
         float wrap_width = wrap_enabled ? CalcWrapWidthForPos(window->DC.CursorPos, wrap_pos_x) : 0.0f;
-        if (flow && wrap_enabled) wrap_width = flow->wrap(level, text_pos.x, wrap_width);
+        if (flow && flow->gap_on && wrap_enabled) wrap_width = flow->wrap(level, text_pos.x, wrap_width);
         const ImVec2 text_size = measure(text_begin, text_end, wrap_width);
 
         ImRect bb(text_pos, text_pos + text_size);
-        if (flow) flow->fit(level, bb.Max.y);
+        if (flow && (flow->gap_on || flow->letters)) flow->fit(level, bb.Max.y);
         ItemSize(text_size, 0.0f);
         if (!ItemAdd(bb, 0))
             return;
 
         // Render (we don't hide text after ## in this end-user function)
+        if (flow && flow->rule && wrap_enabled && text_size.y > line_height)
+            flow->paragraph(window->DrawList, bb.Min, bb.Max);
         RenderTextWrapped(bb.Min, text_begin, text_end, wrap_width);
     }
 }

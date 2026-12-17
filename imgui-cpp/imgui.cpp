@@ -7328,6 +7328,8 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     // MeltyGUI: under a margin (relative_style.h) the next line is this item's bottom margin and the next one's top margin further.
     meltygui::ItemMargin& margin = meltygui::style_margin();
     float spacing_y = g.Style.ItemSpacing.y;
+    if (auto* style = meltygui::style_top())
+        spacing_y += style->between(g.Style.ItemSpacing.x, spacing_y, true);
     const float bottom = window->DC.CursorPos.y + line_height;
     if (margin.window == window)
     {
@@ -7462,6 +7464,8 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
             if (margin.window == window)
                 spacing_w = ImMax(spacing_w + margin.sides->l + margin.right, -window->DC.CursorPosPrevLine.x);
         }
+        if (auto* style = meltygui::style_top())
+            spacing_w += style->between(spacing_w, g.Style.ItemSpacing.y, false);
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;
     }
