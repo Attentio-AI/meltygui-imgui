@@ -504,6 +504,30 @@ def test_a_view_that_never_ran_in_the_view_around_it_takes_that_views_font(atlas
     assert view(child)[0] == 22
 
 
+def test_ordered_blocks_rebase_the_authored_difference(atlas):
+    capture = atlas.capture("layers")
+
+    def draw():
+        pair = lambda: (imgui.get_font_size(), pushed(atlas[12]))
+        samples = [pair()]
+        capture.fonts(6)
+        capture.font_open(True, False)
+        samples.append(pair())
+        capture.font_close()
+        capture.fonts(lambda parent, delta: parent + (delta - 2 if delta else 6))
+        capture.font_open(True, False)
+        samples.append(pair())
+        capture.fonts(2)
+        capture.font_open(True, False)
+        samples.append(pair())
+        capture.font_close()
+        capture.font_close()
+        capture.fonts(on=False)
+        samples.append(pair())
+        return samples
+
+    assert view(capture, draw)[1] == [(18, 12), (24, 18), (24, 16), (26, 18), (18, 12)]
+
 def test_a_style_block_is_a_font_of_its_own(atlas):
     capture = atlas.capture('block')
     capture.refont(-2)

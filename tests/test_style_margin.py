@@ -45,6 +45,24 @@ def box():
     return at, imgui.get_cursor_screen_pos()
 
 
+@pytest.mark.parametrize("gap", [-6, 0, 1, 2])
+def test_touching_text_does_not_wrap_inside_button(frame, gap):
+    def invoice():
+        imgui.push_style_var(imgui.STYLE_ITEM_SPACING, (0, gap))
+        imgui.push_style_color(imgui.COLOR_BUTTON, 0.4, 0.5, 0.6, 1.0)
+        imgui.button("Pay")
+        imgui.pop_style_color()
+        button = imgui.get_item_rect_size()
+        imgui.text_wrapped("Payment is due within thirty days. Include your number.")
+        imgui.pop_style_var()
+        return button, imgui.get_item_rect_size()
+
+    plain = view(frame("plain"), invoice)
+    for i, margin in enumerate(((0,) * 4, lambda: None)):
+        capture = frame(f"styled{i}")
+        capture.remargin(margin)
+        assert view(capture, invoice) == plain
+
 def test_a_view_without_a_margin_is_laid_out_as_before(frame):
     (first, second), measured = view(frame('plain'), box)
     assert first == (0, 0) and second == (0, 20 + SPACING[0]) and measured == (50, 20)

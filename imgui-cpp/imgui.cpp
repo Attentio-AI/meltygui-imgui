@@ -7331,8 +7331,10 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     const float bottom = window->DC.CursorPos.y + line_height;
     if (margin.window == window)
     {
-        margin.right = margin.sides->r;
-        spacing_y += margin.sides->t + margin.sides->b;
+        const auto* style = meltygui::style_top();
+        const auto gap = style ? style->spacing(*margin.sides, g.Style.ItemSpacing) : *margin.sides;
+        margin.right = gap.r;
+        spacing_y += gap.t + gap.b;
         if (spacing_y < 0.0f) spacing_y = ImMax(spacing_y, -line_height);
     }
     window->DC.CursorPos.y = bottom + spacing_y;
@@ -7460,7 +7462,11 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
         {
             spacing_w = g.Style.ItemSpacing.x;
             if (margin.window == window)
-                spacing_w = ImMax(spacing_w + margin.sides->l + margin.right, -window->DC.CursorPosPrevLine.x);
+            {
+                const auto* style = meltygui::style_top();
+                const auto gap = style ? style->spacing(*margin.sides, g.Style.ItemSpacing) : *margin.sides;
+                spacing_w = ImMax(spacing_w + gap.l + margin.right, -window->DC.CursorPosPrevLine.x);
+            }
         }
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;

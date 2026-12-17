@@ -478,7 +478,7 @@ struct RetainedCapture {
     // Pushed as the code's own are, so it ends with font_close, or with the run.
     void font_open(int which, float place) {
         if (!fonted || !active || capture_top() != this) return;
-        fonts.blocks.push_back({(int)style.levels.size(), which, place, fonts.by});
+        fonts.blocks.push_back({(int)style.levels.size(), which, place, fonts.by, fonts.levels.size()});
         ImFont* opened = fonts.enter(which, context->Font, place);
         font_top() = nullptr;
         ImGui::PushFont(opened);
@@ -1040,6 +1040,8 @@ struct RetainedCapture {
             ImRect room(inset.l, inset.t, given.x - inset.r, given.y - inset.b);
             window->WorkRect = window->ParentWorkRect = window->ContentRegionRect = room;
         }
+        style.gap_parent = around;
+        style.view_stop = edge_stops;
         lay(margin);
         window->DC.CursorStartPos = window->DC.CursorPosPrevLine = window->DC.CursorPos;
     }
@@ -1090,6 +1092,8 @@ struct RetainedCapture {
         if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, inside, stops, pushed);
         if (on && !styling) start_block();
         if (styling) style.space(rule_, shape_, fixed, on, stops);
+        style.gap_parent = own ? around : chain;
+        style.view_stop = own && edge_stops;
         lay(own ? margin : pushed);
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a
@@ -1830,7 +1834,7 @@ inline void font_loose_open(const FontRules& by, int which, float place) {
     else loose.run.by = by;
     ++loose.depth;
     loose.apply();
-    loose.run.blocks.push_back({(int)loose.style.levels.size(), which, place, by});
+    loose.run.blocks.push_back({(int)loose.style.levels.size(), which, place, by, loose.run.levels.size()});
     ImFont* opened = loose.run.enter(which, context->Font, place);
     font_top() = nullptr;
     ImGui::PushFont(opened);

@@ -477,6 +477,20 @@ struct Style {
     void space(void* rule_, int shape_, const Sides& fixed, bool on, bool stops) {
         gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; gap_stops = stops;
     }
+    // Resolve a shared gap when the item is laid out. Its body may have changed ItemSpacing.
+    Sides gap_parent = {};
+    bool view_stop = false;
+    Sides spacing(const Sides& fixed, ImVec2 distance) const {
+        // The view already owns its stop. Its inline contents are not sibling views.
+        if (gap_on && view_stop && !style_margin().child) return {};
+        if (!gap_on || !gap || !(style_mask(gap_shape) & (1 << STYLE__written))) return fixed;
+        const Sides half = {distance.x / 2, distance.y / 2, distance.x / 2, distance.y / 2};
+        const Sides zero = {};
+        Sides result;
+        rule_ask(*this, gap, gap_shape, style_mask(gap_shape), 4, false,
+                 &gap_parent.l, &zero.l, &result.l, &half.l);
+        return result.l == result.l ? result : fixed;
+    }
     // The margin each fill of the view's was written under, by level: asked as the run ends
     // (RetainedCapture::cascade), when it is known which of them hold an item.
     struct Gap { int level; void* rule; int shape; Sides fixed; bool stops; };
@@ -543,6 +557,8 @@ struct Style {
     // A flow item makes its enclosing fills boxes. Other fills can wait for cascade().
     std::vector<int> ancestors;
     float wrap(int at, float x, float width) {
+        // Widget paint may overlap the next line. Only authored boxes bound its text.
+        while (at && levels[at].kind == 2) at = levels[at].on;
         if (separate || !at || !levels[at].kind) return width;
         if (gaps.empty()) return fmaxf(1.0f, fminf(width, levels[at].max.x - x));
         ancestors.clear();
@@ -562,6 +578,7 @@ struct Style {
     struct Extent { int level; float bottom; };
     std::vector<Extent> overflow;
     void fit(int at, float bottom) {
+        while (at && levels[at].kind == 2) at = levels[at].on;
         if (!separate && at && bottom > levels[at].max.y) {
             overflow.push_back({at, bottom});
             cascades = true;
@@ -617,7 +634,7 @@ struct Style {
         for (int i = (int)levels.size() - 1; i > 0; --i) {
             const Level& l = levels[i];
             if (!separate && l.kind == separate_list) continue;
-            if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x <= l.max.x + STYLE_EDGE && p.y <= l.max.y + STYLE_EDGE)
+            if (p.x >= l.min.x - STYLE_EDGE && p.y >= l.min.y - STYLE_EDGE && p.x < l.max.x && p.y < l.max.y)
                 return i;
         }
         return 0;
@@ -959,7 +976,7 @@ struct FontRun {
     Style* context = nullptr;       // whose `kind` and `depth` a rule that names them reads
     int floor = 1;                  // the levels that are not the body's to pop
     // A block overrides earlier fills only for properties it sets.
-    struct Block { int first, which; float place; FontRules rules; };
+    struct Block { int first, which; float place; FontRules rules; size_t level; };
     std::vector<Block> blocks;
 
     void begin(const FontRules& by_, const FontLevel& around, Style* context_) {
@@ -1049,6 +1066,25 @@ struct FontRun {
         ImFont* styled = font_for(level.faced, level.sized, level.weighted);
         return styled ? styled : current;
     }
+    // A second layer inherits the difference left by the first. The last
+    // rule still runs in push(), against the parent in force there.
+    float difference(int field, float delta, float written) {
+        const Block* previous = nullptr;
+        for (const auto& block : blocks) {
+            if (!(block.which & field) || block.level >= levels.size()) continue;
+            if (previous) {
+                const auto& rules = previous->rules;
+                const auto& rule = field == FONT_SIZE ? rules.sizes : rules.weights;
+                if (rule.rule && !rule.stops) {
+                    const auto& level = levels[previous->level];
+                    const float parent = field == FONT_SIZE ? level.sized : level.weighted;
+                    delta = value(rule, parent, delta, written, false) - parent;
+                }
+            }
+            previous = &block;
+        }
+        return delta;
+    }
     // The code pushes `font` (ImGui::PushFont): the font to push in its place. It keeps its place,
     // its offset in size and weight from the font around it, and its family: the family around
     // it when the code wrote the same typeface as around it, else the one it wrote (a code font
@@ -1065,10 +1101,12 @@ struct FontRun {
         const Face& face = known->second;
         const bool around = top.size > 0.0f;
         FontLevel level = {face.family, face.size, face.weight, 0.0f, 0.0f, face.family, top.place, top.size_shift, top.weight_shift};
-        level.sized = by.sizes.stops ? top.sized + face.size - top.size :
-            value(by.sizes, around ? top.sized : face.size, around ? face.size - top.size : 0.0f, face.size, false);
-        level.weighted = by.weights.stops ? top.weighted + face.weight - top.weight :
-            value(by.weights, around ? top.weighted : face.weight, around ? face.weight - top.weight : 0.0f, face.weight, false);
+        const float size = difference(FONT_SIZE, face.size - top.size, face.size);
+        const float weight = difference(FONT_WEIGHT, face.weight - top.weight, face.weight);
+        level.sized = by.sizes.stops ? top.sized + size :
+            value(by.sizes, around ? top.sized : face.size, around ? size : 0.0f, face.size, false);
+        level.weighted = by.weights.stops ? top.weighted + weight :
+            value(by.weights, around ? top.weighted : face.weight, around ? weight : 0.0f, face.weight, false);
         const int kept = around && top.family >= 0 && top.faced >= 0 && font_kin(top.family) == font_kin(face.family) ? top.faced : face.family;
         level.faced = family(by.faces.rule && around && top.faced >= 0
                              ? value(by.faces, (float)top.faced, (float)face.family, (float)face.family, false) : -1.0f,
