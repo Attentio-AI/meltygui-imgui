@@ -86,7 +86,6 @@ struct RetainedCapture {
     std::unique_ptr<visual::Paint> painted_groups;
     ImGuiWindow* measuring = nullptr;
     Sides row_margin = {};
-    std::unique_ptr<layout::Tape> row_tape;
     std::unique_ptr<visual::Paint::Batch> measured_groups;  // original geometry for live rule changes
     bool inspect = false;
     void* round = nullptr;      // the rule of corner radii, told with reround
@@ -126,6 +125,7 @@ struct RetainedCapture {
     Tone tint = {0, 0, 0};
     Tone base = {0, 0, 0};      // what the view's ground is drawn as, and painted behind the view
     Level ground = {};          // the level the view sits on, as its parent's run last found it
+    int seat_at = -1;           // which of its parent's levels that is (seat, or its first run)
     FontLevel ground_font;      // the font of the fill under the child, also for solo runs
     ImVec2 sized;               // the size it was looked up with (a height that wraps: its first pixel row)
     bool grounded = false;
@@ -292,6 +292,20 @@ struct RetainedCapture {
                 const int at = portal ? 0 : held.under(place, ImVec2(place.x + sized.x, place.y + sized.y));
                 ground = held.levels[at];
                 ground_font = held.font_at(at);
+                seat_at = at;
+            } else if (above) {
+                // Its parent is running again and has drawn the fill it was seated on: taken as this
+                // run draws it, so a parent whose fills changed costs the view one run, not a second
+                // one after seat. A fill drawn after the view is still seat's to find.
+                const Style& held = above->style;
+                const int at = held.under(place, ImVec2(place.x + sized.x, place.y + sized.y));
+                // A block can first activate styling partway through its caller.
+                // The caller's own tint then appears on the next full capture.
+                if ((at == seat_at || (seat_at == 0 && at == 1 && above->tinted)) && at < (int)held.levels.size()) {
+                    seat_at = at;
+                    ground = held.levels[at];
+                    ground_font = held.font_at(at);
+                }
             } else if (!grounded) {
                 ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
                 Tone tone = tone_of_srgb(back.x, back.y, back.z);
@@ -302,6 +316,8 @@ struct RetainedCapture {
             Level floor = ground;
             if (based) floor.styled = base;
             style.begin(rule, rule_shape, round, round_shape, floor);
+            style.layered = layered;
+            if (layered) { style.tones = tones; style.rounds = rounds; style.strokes = strokes; }
             if (style.letters && ground_font.family >= 0) {
                 // Inherited rules have already stepped on the fill. Only local rules
                 // start anew here, with the fill as their parent.
@@ -310,17 +326,23 @@ struct RetainedCapture {
                 if (font_by.sizes.given || (font_placed && font_by.sizes.stops)) which |= FONT_SIZE;
                 if (font_by.weights.given || (font_placed && font_by.weights.stops)) which |= FONT_WEIGHT;
                 if (font_by.faces.given || (font_placed && font_by.faces.stops)) which |= FONT_FACE;
+                // Under layers the fill's font continues: only the layers it is not under yet are asked.
+                if (font_by.layered) which |= FONT_SIZE | FONT_WEIGHT;
                 style.type.push_back(which ? fonts.entered(font_by, ground_font, which, font_place) : ground_font);
             }
             style.outlines(outline, outline_shape, outline_width, outlining);
             style.whole = sized;
+            style.wraps = height >= 8192.0f;
             style.look = look_on ? &look_own : nullptr;
             // The raster paints a tint as a sharp rectangle: its corners are no rule's.
             if (tinted) {
                 void* turning = style.round;
+                Slots turns;
                 style.round = nullptr;
+                turns.swap(style.rounds);
                 style.add(ImVec2(-1e9f, -1e9f), ImVec2(1e9f, 1e9f), tint, Radii{0, 0, 0, 0});
                 style.round = turning;
+                turns.swap(style.rounds);
             }
         }
         if (!styling && !style.rows.empty()) { style.look = nullptr; style.rows.clear(); style.row_of.clear(); }
@@ -520,6 +542,21 @@ struct RetainedCapture {
         style.told(rule_, shape_, round_, round_shape_);
         style.outlines(outline_, outline_shape_, outline_width_, outlining_);
     }
+    // The layers of the next runs (relative_style.h: Slots, rules borrowed), each property its own
+    // list, or the single rules of restyle again (`on` false). `layers_now`: of what is drawn from
+    // here on in the run that is drawing, a block that opens or closes in the view's body.
+    Slots tones, rounds, strokes;
+    bool layered = false;
+    void relayer(const Slots& tones_, const Slots& rounds_, const Slots& strokes_, bool on) {
+        tones = tones_; rounds = rounds_; strokes = strokes_; layered = on;
+    }
+    void layers_now(const Slots& tones_, const Slots& rounds_, const Slots& strokes_) {
+        if (!active || capture_top() != this) return;
+        // A block in a run that began unstyled: styled from here on, as a pushed margin starts one.
+        if (!styling) start_block();
+        style.layered = true;
+        style.tones = tones_; style.rounds = rounds_; style.strokes = strokes_;
+    }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
         based = based_;
@@ -543,9 +580,16 @@ struct RetainedCapture {
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
+            // (Under layers a child reads its ground's trail of a property only where it has layers of it:
+            // an outline its parent drew after it, a widget's frame, is nothing to a child that styles none.)
+            && (!child.layered || ((child.tones.empty() || l.tones == child.ground.tones)
+                                   && (child.rounds.empty() || l.rounds == child.ground.rounds)
+                                   && (child.strokes.empty() || (l.strokes == child.ground.strokes && l.stroke == child.ground.stroke
+                                                                && l.stroked == child.ground.stroked))))
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
                 && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth))) return 0;
         child.ground = l;
+        child.seat_at = at;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
     // The view's own background as styled, in extended sRGB. False without one.
@@ -634,12 +678,24 @@ struct RetainedCapture {
         }
         std::vector<Level>& levels = style.levels;
         const int count = (int)levels.size();
+        // The content's height is known now: a fill over the first row that stops short of the
+        // last one is no background of the view but a box in it, with a margin of its own.
+        float last = 0.0f;
+        for (int i = 1; i < count; ++i) last = ImMax(last, levels[i].max.y);
+        for (const auto& item : style.laid) last = ImMax(last, item.max.y);
+        for (int i = 1; i < count; ++i)
+            if (levels[i].maybe && levels[i].max.y < last - STYLE_EDGE) levels[i].kind = 1;
         // The last fill over each item holds it, and so does every fill that one sits on. What
         // begins where a fill ends (the row under a box) is not on it.
         for (const auto& item : style.laid)
             for (int i = count - 1; i > 0; --i) {
                 Level& l = levels[i];
-                if (l.kind != Style::separate_list && holds_item(l.min, l.max, item.min, item.max)) { l.holds = 1; break; }
+                if (l.kind != Style::separate_list && holds_item(l.min, l.max, item.min, item.max)) {
+                    // A face sharing the item's origin has already advanced by
+                    // its fixed margin in ItemSize. A larger panel has not.
+                    l.holds = l.min.x == item.min.x && l.min.y == item.min.y && l.max.x == item.max.x ? 2 : 1;
+                    break;
+                }
             }
         for (int i = count - 1; i > 0; --i)
             if (levels[i].holds) levels[levels[i].on].holds = 1;
@@ -655,6 +711,7 @@ struct RetainedCapture {
             while (on && placed[on].kind == 0) on = levels[on].on;
             p.on = on;
             p.deep = i ? placed[on].deep : deep;
+            if (i && !l.kind && gap < style.gaps.size() && style.gaps[gap].level == i) ++gap;   // (a background after all)
             if (!i || !l.kind || l.kind == Style::separate_list) continue;
             p.left = placed[on].left;
             p.cx = placed[on].cx;
@@ -662,7 +719,13 @@ struct RetainedCapture {
             Sides chain = levels[on].edge;
             const Style::Gap* asked = gap < style.gaps.size() && style.gaps[gap].level == i ? &style.gaps[gap++] : nullptr;
             const int kind = l.kind == 3 ? STYLE_LINE : l.holds ? STYLE_BOX : STYLE_RECT;
-            const Sides edge = style.inset(i, asked, kind, p.deep, chain, p);
+            Sides edge = style.inset(i, asked, kind, p.deep, chain, p);
+            if (asked && ((levels[i].holds == 2 && !asked->rule) ||
+                (asked->stops && style.wraps && !on && p.min.y == 0 && p.max.y == last)))
+                edge.t = edge.b = 0;
+            // A box that begins where the box it is in begins has no neighbour before it: that
+            // side is the outer box's own, so its leading margin opens nothing there.
+            if (on && levels[on].kind && levels[i].min.y <= levels[on].min.y + STYLE_EDGE) edge.t = 0.0f;
             levels[i].edge = chain;     // a rule can draw and reallocate levels
             p.kind = edge.none() ? 1 : 2;
             if (p.kind == 2) {
@@ -1534,79 +1597,70 @@ inline Sides layout_row(RetainedCapture* c, bool enter) {
     return edge;
 }
 
-// Project the signed advance before ImGui tests the button. Only the input
-// clip ends at the following row. Keep the authored size for layout and paint.
+// A cursor read previews the same leading edge the next allocation will use.
+// Reads never spend the gap. A spacer between groups reports the raw boundary.
+inline ImVec2 visual_cursor(ImVec2 at) {
+    auto* c = capture_top();
+    if (!c || !c->styling || !c->style.gap_on) return at;
+    auto* w = ImGui::GetCurrentWindowRead();
+    if (w == c->window || c->measuring == w || std::abs(w->DC.CursorPos.x - w->WorkRect.Min.x) > STYLE_EDGE) return at;
+    if (!w->DC.LastItemId && w->DC.LastItemRect.GetWidth() == 0 && w->DC.LastItemRect.GetHeight() > 0) {
+        if (!c->painted_groups || !c->painted_groups->used) return at;
+        const auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
+        if (batch.child != w || batch.wraps.empty()) return at;
+        const auto& wrap = batch.wraps.back();
+        if (w->DC.CursorPos.y >= batch.leaves[wrap.leaf].box.b + wrap.growth) return at;
+    }
+    at.y += layout_row(c, false).t;
+    return at;
+}
+
+// Spend the signed gap before ImGui tests input. Only the hit stops at the
+// next origin. Paint and visibility still use the complete authored face.
 inline bool layout_button(RetainedCapture* c, ImGuiWindow* w, const char* name,
                           ImVec2 size, ImGuiButtonFlags flags) {
     c->measuring = nullptr;
     const Sides edge = c->row_margin;
     const float height = size.y < 0 ? ImGui::CalcItemSize(size, 0, 0).y : size.y;
     const float y = w->DC.CursorPos.y;
-    const float next = y + height + c->context->Style.ItemSpacing.y;
-    const float bottom = y + height - edge.t;
+    const float pitch = height + c->context->Style.ItemSpacing.y;
+    const float extra = ImMax(edge.t + edge.b, -pitch);
     const float previous = w->DC.CursorMaxPos.y;
-    if (!c->row_tape) c->row_tape.reset(new layout::Tape);
-    auto& tape = *c->row_tape;
-    tape.nodes.resize(2);
-    int shift = tape.seed();
-    int advance = tape.maximum(y-edge.t, next-edge.t, 0, shift);
-    int extent = tape.maximum(previous, bottom, 0, shift);
-    tape.reset();
-    tape.input(shift, edge.t + edge.b, false);
-    tape.forward();
-    const float extra = (float)tape.shift[advance];
-
-    bool pressed;
-    {
-        struct Clip {
-            float& limit;
-            float saved;
-            ~Clip() { limit = saved; }
-        } clip{w->ClipRect.Max.y, w->ClipRect.Max.y};
-        clip.limit = ImMin(clip.saved, next + extra);
-        pressed = ImGui::InvisibleButton(name, size, flags);
-    }
     if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
     auto& batch = c->painted_groups->open(w->DrawList, w, c->style, c->inspect);
-    batch.rows.push_back({y, w->DC.LastItemRect.Max.y, extra, batch.leaves.size(), w->DC.LastItemId, edge.t, true});
+    bool pressed;
+    {
+        auto& outside = style_margin().outside;
+        struct Restore {
+            const void*& value;
+            const void* saved;
+            ~Restore() { value = saved; }
+        } restore{outside, outside};
+        if (c->context->IO.MousePos.y >= y + pitch + extra &&
+            (!batch.exposed || batch.exposed != w->GetID(name))) outside = w;
+        pressed = ImGui::InvisibleButton(name, size, flags);
+    }
+    const ImRect& hit = w->DC.LastItemRect;
+    batch.rows.push_back({y, hit.Max.y, extra, hit.Min.x, hit.Max.x, batch.leaves.size(), w->DC.LastItemId, edge.t});
     for (auto& wrap : batch.wraps) {
         const auto& box = batch.leaves[wrap.leaf].box;
         if (y-edge.t >= box.y-STYLE_EDGE && y-edge.t < box.b+wrap.growth)
             wrap.growth += extra;
     }
-    w->DC.CursorPos.y += extra-edge.t;
-    w->DC.CursorMaxPos.y = ImMax(previous, bottom) + (float)tape.shift[extent];
+    w->DC.CursorPos.y = y + pitch + extra - edge.t;
+    w->DC.CursorMaxPos.y = ImMax(previous, y + height + extra - edge.t);
     return pressed;
 }
 
-// A child list may cull the entire paint of an offscreen row. Reserve the
-// inter-row gap at submission, so later hit targets, cursor and scrolling agree.
 inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags) {
-    ImGuiWindow* w = ImGui::GetCurrentWindowRead();
+    auto* w = ImGui::GetCurrentWindowRead();
     auto* c = capture_top();
-    if (c && c->measuring == w) return layout_button(c, w, name, size, flags);
-    bool pressed = ImGui::InvisibleButton(name, size, flags);
-    if (!c || w == c->window || w->SkipItems || !c->styling || !c->style.gap_on ||
-        !visual_capture(w->DrawList)) return pressed;
-    const ImRect& row = w->DC.LastItemRect;
-    // Only rows occupying a line of their own. Leave handles and inline buttons alone.
-    if (w->DC.LayoutType != ImGuiLayoutType_Vertical ||
-        std::abs(row.Min.x - w->DC.CursorPos.x) > STYLE_EDGE ||
-        row.GetWidth() < w->WorkRect.GetWidth()*0.75f) return pressed;
-    auto& style = c->style;
-    MarginDepth depth = c->deep;
-    Sides edge;
-    if (!style.room(style.gap, style.gap_shape, style.gap_fixed, c->chain, STYLE_BOX,
-                    depth, style.gap_stops, edge)) return pressed;
-    if (!c->painted_groups) c->painted_groups.reset(new visual::Paint);
-    auto& batch = c->painted_groups->open(w->DrawList, w, style, c->inspect);
-    float extra = ImMax(edge.t + edge.b, row.Min.y - w->DC.CursorPos.y);
-    batch.rows.push_back({row.Min.y, row.Max.y, extra, batch.leaves.size(), w->DC.LastItemId});
-    w->DC.CursorPos.y += extra;
-    if (extra != 0)
-        if (auto* tape = layout::recording()) tape->gap();
-    w->DC.CursorMaxPos.y = ImMax(w->DC.CursorMaxPos.y, row.Max.y + edge.b);
-    return pressed;
+    if (c && w != c->window && c->styling && c->style.gap_on && !w->SkipItems) {
+        if (c->measuring != w && std::abs(w->DC.CursorPos.x - w->WorkRect.Min.x) <= STYLE_EDGE)
+            layout_row(c, true);
+        if (c->measuring == w) return layout_button(c, w, name, size, flags);
+    }
+    return ImGui::InvisibleButton(name, size, flags);
 }
 // Both declaration paths submit the child's texture immediately before child_dummy.
 // Its window and clip already follow the child's layout. Keep it out of painted groups.
@@ -1705,8 +1759,15 @@ inline void visual_fill(ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 color, float
     draw->AddRectFilled(a, b, color, rounding, flags);
     if (b.x-a.x < STYLE_LEAST || b.y-a.y < STYLE_LEAST) return;
     if ((color & 0x7F000000) != 0x7F000000) return visual_decoration(draw, first, a, b);
-    if (auto* c = visual_capture(draw))
+    if (auto* c = visual_capture(draw)) {
         visual_record(c, draw, first, visual::Fill, {a.x,a.y,b.x,b.y}, (int)c->style.levels.size()-1);
+        auto* w = ImGui::GetCurrentWindowRead();
+        // A fill starting just before a fresh line and enclosing the cursor
+        // owns that line. Let it grow with allocations inside it.
+        if (w != c->window && !w->DC.LastItemId && a.y < w->DC.CursorPos.y &&
+            b.y > w->DC.CursorPos.y && a.x <= w->DC.CursorPos.x && b.x > w->DC.CursorPos.x)
+            layout_panel(c, b.y);
+    }
 }
 
 inline void visual_text(ImDrawList* draw, ImVec2 at, ImU32 color, const char* text, const char* end) {

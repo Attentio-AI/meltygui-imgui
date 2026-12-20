@@ -169,6 +169,12 @@ that far out, written before the fill. A value can be a rule of that value on th
 and `retone()` asks those rules again between runs and returns the rows when one moved.
 `STYLE_EFFECT` says a binding has it.
 
+In 2.0.22, `STYLE_LAYERS` indicates ordered composition. `DrawCapture.layers`
+accepts sequences of layer IDs and rules for fills, corners and outlines.
+Size and weight use the same order in `refont`, `fonts` and `open_style_font`.
+Each property stores as many steps as the active styles supply. A child
+that redraws independently reads its parent's intermediate results.
+
 Relative sizes, weights and stops also follow the opaque fills of a capture. The
 font for a fill is resolved from the one below, using the same containment as colour.
 Text keeps its written offset on that fill. A block still styles bare text directly.

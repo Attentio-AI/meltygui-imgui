@@ -1,0 +1,124 @@
+"""Ordered style layers (DrawCapture.layers): a fill is folded through them, outer first.
+
+Each layer makes a value `rule(parent, delta)`: `parent` is the fill it is drawn on after this
+layer, `delta` its own value before this layer less that fill's before it. Greys are bytes: 0.2 is 51.
+"""
+import pytest
+
+import meltygui_imgui as imgui
+from test_relative_style import colours, frame, grey     # noqa: F401 (`frame` is the fixture)
+
+
+def keep(parent, delta):
+    return parent + delta
+
+
+def stops(*answers):
+    """A rule that gives one answer per level, the last one from there on."""
+    def rule(parent, delta, depth):
+        answer = answers[min(int(depth), len(answers) - 1)]
+        return answer(parent, delta) if callable(answer) else answer
+    return rule
+
+
+def greys(capture, *fills):
+    """Nested fills of these greys, outermost first, as the capture drew them."""
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    for at, value in enumerate(fills):
+        draw.add_rect_filled(at * 10, at * 10, 200 - at * 10, 100 - at * 10, (value, value, value))
+    capture.end()
+    drawn = colours(capture)
+    return [grey(drawn[at * 4]) for at in range(len(fills))]
+
+
+def layered(frame, name, *background):
+    capture = frame(name)
+    capture.restyle(keep)
+    capture.layers(background=[(at + 1, entry) for at, entry in enumerate(background)])
+    return capture
+
+
+def test_a_layer_keeps_the_difference_from_the_parent(frame):
+    # Written 18 and 12. The parent becomes 24, the child keeps its difference: 18.
+    capture = layered(frame, 'one', stops(0.24, keep))
+    assert greys(capture, 0.18, 0.12) == pytest.approx([61, 46], abs=1)
+
+
+def test_the_next_layer_works_on_what_the_one_before_made(frame):
+    # The first layer ends at 24 and 16. The next raises the parent to 26: the child is 18.
+    capture = layered(frame, 'two', stops(0.24, 0.16), stops(0.26, keep))
+    assert greys(capture, 0.18, 0.12) == pytest.approx([66, 46], abs=1)
+
+
+def test_long_paint_trails_keep_the_intermediate_parent(frame):
+    offsets = [(0.01, 0.01, 0.01, 0.0)] * 32
+    capture = layered(frame, 'deep', stops(0.24, 0.16), *offsets, stops(0.26, keep))
+    assert greys(capture, 0.18, 0.12) == pytest.approx([66, 46], abs=1)
+
+
+def test_three_levels_carry_each_layer(frame):
+    # 30, 20, 10 -> layer 1 keeps differences from 40: 40, 30, 20 -> layer 2 halves each difference from 50.
+    capture = layered(frame, 'three', stops(0.40, keep), stops(0.50, lambda parent, delta: parent + delta * 0.5))
+    assert greys(capture, 0.30, 0.20, 0.10) == pytest.approx([128, 115, 102], abs=1)
+
+
+def test_offsets_add_and_a_negative_value_survives_between_layers(frame):
+    down, up = (-0.3, -0.3, -0.3, 0.0), (0.3, 0.3, 0.3, 0.0)
+    capture = layered(frame, 'offsets', down, up)
+    assert greys(capture, 0.18, 0.12) == pytest.approx([46, 31], abs=1)
+    capture = layered(frame, 'sum', (0.1, 0.1, 0.1, 0.0), (-0.15, -0.15, -0.15, 0.0))
+    assert greys(capture, 0.18, 0.12) == pytest.approx([33, 18], abs=1)
+
+
+def test_no_layers_draw_as_written(frame):
+    capture = layered(frame, 'none')
+    assert greys(capture, 0.18, 0.12) == [46, 31]
+
+
+def test_a_layer_the_parent_is_outside_of_takes_the_parent_as_drawn(frame):
+    first, second = stops(0.24, keep), lambda parent, delta: parent + delta + 0.1
+    capture = frame('block')
+    capture.restyle(keep)
+    capture.layers(background=[(1, first)])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (0.18, 0.18, 0.18))           # 0.24
+    capture.layers(background=[(1, first), (2, second)], running=True)  # a block opens in the body
+    draw.add_rect_filled(10, 10, 190, 90, (0.12, 0.12, 0.12))           # 0.18 after the first, then 0.24 - 0.06 + 0.1
+    capture.layers(background=[(1, first)], running=True)               # and closes
+    draw.add_rect_filled(20, 20, 180, 80, (0.12, 0.12, 0.12))           # outside the second: 0.18 + 0 after the first, no more
+    capture.end()
+    drawn = colours(capture)
+    assert [grey(drawn[at]) for at in (0, 4, 8)] == pytest.approx([61, 71, 46], abs=1)
+
+
+def test_an_answer_of_none_takes_no_stop(frame):
+    # The first fill is skipped (its difference from the window is large): the second still gets the first stop.
+    rule = lambda parent, delta, depth: None if delta[0] > 0.1 else (0.5, 0.7)[min(int(depth), 1)]
+    capture = layered(frame, 'skip', rule)
+    assert greys(capture, 0.18, 0.12, 0.12) == pytest.approx([46, 128, 179], abs=1)
+
+
+def test_a_child_view_continues_the_trail_of_the_fill_it_sits_on(frame):
+    first, second = stops(0.24, 0.16), stops(0.26, keep)
+    parent, child = frame('parent'), frame('child')
+    for capture in (parent, child):
+        capture.restyle(keep)
+        capture.layers(background=[(1, first), (2, second)])
+    parent.begin(200, 100, 0, 0)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 200, 100, (0.18, 0.18, 0.18))
+    child.begin(50, 20, 10, 10)
+    imgui.get_window_draw_list().add_rect_filled(0, 0, 50, 20, (0.12, 0.12, 0.12))
+    child.end()
+    parent.end()
+    assert grey(colours(parent)[0]) == pytest.approx(66, abs=1)
+    assert grey(colours(child)[0]) == pytest.approx(46, abs=1)
+    assert parent.seat(child, 10, 10) == 0          # seated on the level it was drawn on, trail and all
+
+
+def test_single_rules_are_back_when_layers_are_off(frame):
+    capture = layered(frame, 'off', stops(0.24, keep))
+    capture.layers(on=False)
+    capture.restyle(lambda parent, delta: parent + delta + 0.1)
+    assert greys(capture, 0.2) == pytest.approx([77], abs=1)

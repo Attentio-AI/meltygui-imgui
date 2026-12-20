@@ -1392,7 +1392,7 @@ void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, fl
             // grows inward and its round corners with it; under a pixel it is a pixel, fainter. Its
             // colour is asked in AddPolyline.
             const float width = style->outlined(p_min, p_max, thickness);
-            if (width != thickness || style->round)
+            if (width != thickness || style->turning())
             {
                 if (width <= 0.0f)
                     return;
@@ -1406,7 +1406,7 @@ void ImDrawList::AddRect(const ImVec2& p_min, const ImVec2& p_max, ImU32 col, fl
                     drawn = ImMax(ImMin(drawn, fills), written);
                 const float in = (drawn - written) * 0.5f;
                 meltygui::Radii corners = WrittenCorners(rounding, flags);
-                if (style->round)
+                if (style->turning())
                     corners = style->turned(p_min, p_max, corners);
                 auto inset = [in](float r) { return r > 0.0f ? ImMax(r - in, 0.0f) : 0.0f; };
                 corners = {inset(corners.tl), inset(corners.tr), inset(corners.br), inset(corners.bl)};
@@ -1467,7 +1467,7 @@ void ImDrawList::AddRectFilled(const ImVec2& p_min, const ImVec2& p_max, ImU32 c
             if (style->canvas == this) style->line(p_min, p_max);
         }
         style->busy = true;
-        if (style->round)
+        if (style->turning())
         {
             // The corners are the style's: drawn here, each with its own radius.
             if (corners.sharp())

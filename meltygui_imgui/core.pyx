@@ -43,6 +43,18 @@ cimport ansifeed
 cimport internal
 
 cdef extern from "relative_style.h" namespace "meltygui":
+    # Ordered layers of a property, from outermost to innermost.
+    cdef cppclass Slot:
+        void* rule
+        int shape
+        int mask
+        float add[4]
+        unsigned int id
+        int stops
+    cdef cppclass Slots:
+        void clear()
+        void push_back(const Slot&) except +
+    int style_mask(int shape)
     cdef cppclass FontRule:
         void* rule
         int shape
@@ -50,6 +62,9 @@ cdef extern from "relative_style.h" namespace "meltygui":
         bool given
         const vector[float]* stops
     cdef cppclass FontRules:
+        bool layered
+        Slots size_layers
+        Slots weight_layers
         FontRule sizes
         FontRule weights
         FontRule faces
@@ -105,6 +120,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
                    float outline_width, bool outlining)
+        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, bool on)
+        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops) except +
         void rescroll(float x, float y)
@@ -4349,6 +4366,37 @@ cdef int _shape(rule) except -1:
     return shape
 
 
+cdef int _slots(entries, int count, Slots* out, list keep) except -1:
+    """The layers of one property as a capture takes them: ``(id, entry)`` each, outer first."""
+    cdef int at
+    cdef Slot slot
+    out.clear()
+    if entries is None:
+        return 0
+    for serial, entry in entries:
+        slot.id = serial
+        slot.add[0] = slot.add[1] = slot.add[2] = slot.add[3] = 0.0
+        slot.stops = 0
+        if callable(entry):
+            slot.stops = getattr(entry, '_font_stops', 0)
+            slot.rule = <void*>entry
+            slot.shape = _shape(entry)
+            slot.mask = style_mask(slot.shape)
+            keep.append(entry)
+        else:
+            slot.rule = NULL
+            slot.shape = slot.mask = 0
+            if count == 1:
+                slot.add[0] = entry
+            else:
+                if len(entry) != count:
+                    raise TypeError(f'a fixed offset is {count} numbers')
+                for at in range(count):
+                    slot.add[at] = entry[at]
+        out.push_back(slot)
+    return 0
+
+
 cdef int _STYLE_PARENT = _style_names.index('parent')
 cdef int _STYLE_DELTA = _style_names.index('delta')
 cdef int _STYLE_WRITTEN = _style_names.index('_written')
@@ -4606,6 +4654,8 @@ STYLE_FACE = True
 STYLE_STROKE = True
 # A level is drawn by effects of the host's (DrawCapture.relook, looks, retone, rows).
 STYLE_EFFECT = True
+# Fills and outlines are folded through ordered layers (DrawCapture.layers).
+STYLE_LAYERS = True
 
 
 cdef int _look_told(look, Look* told) except -1:
@@ -4763,10 +4813,16 @@ cdef FontRule _font_told(value) except *:
     return told
 
 
-cdef FontRules _fonts_told(font, weight, face, level) except *:
+cdef FontRules _fonts_told(font, weight, face, level, layers=None) except *:
     """The four of a font (``DrawCapture.refont``). ``level`` is a rule or None: a place that
-    is a number is told where it holds."""
+    is a number is told where it holds. ``layers``: the ordered layers of sizes and of weights
+    (``DrawCapture.layers`` takes fills the same way), in place of ``font`` and ``weight``."""
     cdef FontRules told
+    told.layered = layers is not None
+    if layers is not None:
+        font = weight = None
+        _slots(layers[0], 1, &told.size_layers, [])
+        _slots(layers[1], 1, &told.weight_layers, [])
     told.sizes = _font_told(font)
     told.weights = _font_told(weight)
     told.faces = _font_told(face)
@@ -4802,7 +4858,7 @@ cdef list _fonts_open = []
 
 
 def open_style_font(font=None, weight=None, bint sizes=True, bint weights=True, face=None, level=None,
-                    bint faces=False, bint levels=False, place=None):
+                    bint faces=False, bint levels=False, place=None, layers=None):
     """A style with a font comes into force outside any view, in a body that draws on every
     frame: the text drawn from here on has it, until ``close_style_font``. ``font``, ``weight``,
     ``face`` and ``level`` are the rules in force from here on (as ``DrawCapture.refont`` takes
@@ -4810,8 +4866,8 @@ def open_style_font(font=None, weight=None, bint sizes=True, bint weights=True, 
     font here is asked of those, and a number is the value; ``place`` is its place on the stops
     when that is a number. A font pushed under it keeps its offset, and a view called under it
     begins with it (``style_font``). Does nothing while a view is drawing."""
-    cdef FontRules by = _fonts_told(font, weight, face, level)
-    _fonts_open.append((font, weight, face, level))
+    cdef FontRules by = _fonts_told(font, weight, face, level, layers)
+    _fonts_open.append((font, weight, face, level, layers))
     font_loose_open(by, _font_asked(sizes, weights, faces, levels, place), 0.0 if place is None else place)
 
 
@@ -4821,8 +4877,8 @@ def close_style_font():
     if not _fonts_open:
         return
     _fonts_open.pop()
-    font, weight, face, level = _fonts_open[-1] if _fonts_open else (None, None, None, None)
-    cdef FontRules by = _fonts_told(font, weight, face, level)
+    font, weight, face, level, layers = _fonts_open[-1] if _fonts_open else (None, None, None, None, None)
+    cdef FontRules by = _fonts_told(font, weight, face, level, layers)
     font_loose_close(by)
 
 
@@ -4884,6 +4940,8 @@ cdef class DrawCapture:
     cdef object _font_now
     cdef object _look       # the effects of relook, and those told since the run began (looks): their rules are borrowed
     cdef object _looks_now
+    cdef object _layers     # the rules of layers, and those told since the run began: borrowed by the capture
+    cdef object _layers_now
     cdef DrawCapture _above
 
     def relook(self, look=None):
@@ -4954,7 +5012,8 @@ cdef class DrawCapture:
             raise error
         return self.rows()
 
-    def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None, face=None, level=None, place=None):
+    def refont(self, font=None, weight=None, bint on=True, DrawCapture above=None, face=None, level=None, place=None,
+               layers=None):
         """The font of the runs from now on (begin_view). ``font`` is its size in authored points,
         ``weight`` its weight (100 to 900): each a rule, a number, or None. A run begins with the
         font these make of the font around the view, and asks them again for every font its body
@@ -4982,23 +5041,26 @@ cdef class DrawCapture:
         its last call, initially the calling capture's (``above``) own font."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef FontRules by = _fonts_told(font, weight, face, level)
-        self._font = font, weight, face, level
+        # ``layers``: ``(sizes, weights)``, each the ``(id, entry)`` of every layer that gives it, outer
+        # first, in place of ``font`` and ``weight``: a size is folded through them as a fill is
+        # (``layers``), each font keeping its value after every layer for the fonts on it.
+        cdef FontRules by = _fonts_told(font, weight, face, level, layers)
+        self._font = font, weight, face, level, layers
         self._capture.refont(by, on, above._capture if above is not None else NULL, place is not None,
                              0.0 if place is None else place)
 
-    def fonts(self, font=None, weight=None, bint on=True, face=None, level=None):
+    def fonts(self, font=None, weight=None, bint on=True, face=None, level=None, layers=None):
         """The rules of the fonts that come into force from here on in the run that is drawing
         (as ``refont`` takes them): a style pushed or popped inside the view's body. The next run
         begins with the rules of ``refont`` again."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef FontRules by = _fonts_told(font, weight, face, level)
+        cdef FontRules by = _fonts_told(font, weight, face, level, layers)
         # A later block can still ask an outer rule for the font of a fill beneath it.
-        if callable(font) or callable(weight) or callable(face) or callable(level):
+        if callable(font) or callable(weight) or callable(face) or callable(level) or layers is not None:
             if self._font_now is None:
                 self._font_now = []
-            self._font_now.append((font, weight, face, level))
+            self._font_now.append((font, weight, face, level, layers))
         self._capture.font_rules(by, on)
 
     def font_open(self, bint sizes, bint weights, bint faces=False, bint levels=False, place=None):
@@ -5198,6 +5260,43 @@ cdef class DrawCapture:
                             ring, width, outline is not None)
         self._now = rule, radius, outline
 
+    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True):
+        """The layers of a style context for fills and outlines, outer first, in place of the
+        single rules of ``restyle``: for each property the ``(id, entry)`` of every layer that
+        gives it. ``id`` names the layer, the same number wherever it is in force. An entry is
+        a rule, given the arguments its signature names, or a fixed offset (four numbers; one
+        number for an outline).
+
+        A property of an element starts as written. Each layer in turn makes it
+        ``rule(parent, delta)``: ``parent`` is the element it is drawn on after this layer and
+        ``delta`` the element's own value before this layer less that one's before it. An offset
+        adds to the value before the layer. ``depth`` counts the elements above that took an
+        answer from this layer, and a rule that answers None takes none.
+
+        ``running``: for what is drawn from here on in the run that is drawing (a block in the
+        view's body); otherwise for the runs from now on. ``on`` False: the rules of ``restyle``
+        again. ``restyle`` still says whether a run is styled at all."""
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        cdef Slots tones, rounds, strokes
+        keep = []
+        _slots(background, 4, &tones, keep)
+        _slots(radius, 4, &rounds, keep)
+        _slots(outline, 1, &strokes, keep)
+        if running:
+            if self._layers_now is None:
+                self._layers_now = []
+            self._layers_now.append(keep)
+            self._capture.layers_now(tones, rounds, strokes)
+        else:
+            if self._capture.active and self._layers:
+                # The run that is drawing wrote its fills under the rules this replaces.
+                if self._layers_now is None:
+                    self._layers_now = []
+                self._layers_now.append(self._layers)
+            self._layers = keep
+            self._capture.relayer(tones, rounds, strokes, on)
+
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
         has for it. 0: the child was styled on that level already. Otherwise its next run is styled
@@ -5252,6 +5351,7 @@ cdef class DrawCapture:
         self._asked = None
         self._font_now = None
         self._looks_now = None
+        self._layers_now = None
 
     def end_view(self, bint end_if_idle):
         """Close the group and ID scope opened by begin_view.
@@ -13878,7 +13978,7 @@ def get_cursor_pos():
     .. wraps::
         ImVec2 GetCursorPos()
     """
-    return _layout_read(Position, cimgui.GetCursorPos())
+    return _layout_read(Position, visual_cursor(cimgui.GetCursorPos()))
 
 
 def get_cursor_pos_x():
@@ -13886,7 +13986,7 @@ def get_cursor_pos_x():
 
 
 def get_cursor_pos_y():
-    return get_cursor_pos().y if recording() != NULL else cimgui.GetCursorPosY()
+    return get_cursor_pos().y if recording() != NULL else visual_cursor(cimgui.GetCursorPos()).y
 
 
 def set_cursor_pos(local_pos):
@@ -13921,7 +14021,7 @@ def get_cursor_screen_pos():
     .. wraps::
         ImVec2 GetCursorScreenPos()
     """
-    return _layout_read(Cursor, cimgui.GetCursorScreenPos())
+    return _layout_read(Cursor, visual_cursor(cimgui.GetCursorScreenPos()))
 
 
 def set_cursor_screen_pos(screen_pos):
@@ -14295,6 +14395,7 @@ def _box_text(str text='', int fills=1):
     return _cast_ImVec2_tuple(box_text(_bytes(text), fills))
 
 cdef extern from "retained_capture.h" namespace "meltygui":
+    cimgui.ImVec2 visual_cursor(cimgui.ImVec2) except +
     bool visual_button(const char*, cimgui.ImVec2, int) except +
     void visual_child(float, float)
     void visual_line(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, cimgui.ImU32, float) except +

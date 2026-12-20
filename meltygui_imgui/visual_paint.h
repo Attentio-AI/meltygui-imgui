@@ -37,7 +37,31 @@ struct Paint {
         std::vector<Decoration> decorations;
         std::unordered_map<ImGuiID, unsigned> sequence;
         std::vector<Placement> layout;
-        struct Row { float y, b, extra; size_t first; ImGuiID id; float leading = 0; bool measured = false; };
+        struct Row {
+            float y, b, extra, left, right;
+            size_t first;
+            ImGuiID id;
+            float leading;
+        };
+        ImVec2 origin;
+        ImGuiID exposed = 0;
+        // The next item can be narrower than this one. Use the last submitted
+        // silhouette only to return an exposed tail to its actual owner.
+        void begin_rows(ImGuiWindow* w) {
+            exposed = 0;
+            if (window == w->ID && !rows.empty()) {
+                ImVec2 p = ImGui::GetIO().MousePos;
+                p.x += origin.x - w->DC.CursorStartPos.x;
+                p.y += origin.y - w->DC.CursorStartPos.y;
+                for (auto it = rows.rbegin(); it != rows.rend(); ++it)
+                    if (p.x >= it->left && p.x < it->right && p.y >= it->y && p.y < it->b) {
+                        if (it->extra < 0 && p.y >= it->b + it->extra) exposed = it->id;
+                        break;
+                    }
+            }
+            origin = w->DC.CursorStartPos;
+            rows.clear();
+        }
         std::vector<Row> rows;
         struct Wrap { size_t leaf; float growth; };
         std::vector<Wrap> wraps;
@@ -445,6 +469,14 @@ struct Paint {
                 return;
             }
             authored = leaves;
+            // A panel drawn from the first preview shares its row's lead.
+            for (size_t i = 0; i < rows.front().first; ++i) {
+                auto& box = authored[i].box;
+                if (box.y == rows.front().y) {
+                    box.y -= rows.front().leading;
+                    box.b -= rows.front().leading;
+                }
+            }
             float shift = 0;
             for (size_t j = 0; j < rows.size(); ++j) {
                 const auto& row = rows[j];
@@ -469,10 +501,6 @@ struct Paint {
             positioned.assign(tree.groups.size(), Rect{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX});
             for (size_t i = 0; i < leaves.size(); ++i) {
                 Rect& box = leaves[i].box;
-                if (leaves[i].kind == Fill)
-                    for (const auto& row : rows)
-                        if (!row.measured && i < row.first && row.y >= box.y-STYLE_EDGE && row.b < box.b-STYLE_EDGE)
-                            box.b += row.extra;
                 int p = tree.owner[i];
                 if (p >= 0) positioned[p].include(box);
             }
@@ -646,12 +674,13 @@ struct Paint {
         }
         if (used == batches.size()) batches.emplace_back();
         auto& batch = batches[used++];
+        batch.begin_rows(window);
         if (batch.window != window->ID) batch.tree = Tree();
         batch.list = list;
         batch.window = window->ID;
         batch.child = list != style.canvas ? window : nullptr;
         batch.growth = 0;
-        batch.rows.clear();
+
         batch.wraps.clear();
         batch.tracing = batch.inspect = inspect;
         batch.moving = moving;

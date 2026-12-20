@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import ast
 import os
 import sys
 import sysconfig
@@ -57,7 +58,7 @@ def get_version(version_tuple):
 init = os.path.join(os.path.dirname(__file__), 'meltygui_imgui', '__init__.py')
 version_line = list(filter(lambda l: l.startswith('VERSION'), open(init)))[0]
 
-VERSION = get_version(eval(version_line.split('=')[-1]))
+VERSION = get_version(ast.literal_eval(version_line.split('=')[-1].strip()))
 README = os.path.join(os.path.dirname(__file__), 'README.md')
 
 
@@ -180,7 +181,7 @@ EXTENSIONS = [
 
 setup(
     name="meltygui-imgui",
-    version="2.0.17",
+    version=VERSION,
     python_requires=">=3.11,<3.14",
     packages=find_packages('.'),
     package_data={"meltygui_imgui": ["*.pyi", "py.typed"]},

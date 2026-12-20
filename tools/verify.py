@@ -8,12 +8,11 @@ import tarfile
 import zipfile
 
 KIND = "imgui"
-# Read setup metadata without executing the native build configuration.
-_SETUP = ast.parse((Path(__file__).resolve().parents[1] / "setup.py").read_text())
-VERSION = next(ast.literal_eval(keyword.value) for node in ast.walk(_SETUP)
-               if isinstance(node, ast.Call) and (isinstance(node.func, ast.Name) and node.func.id == "setup"
-                   or isinstance(node.func, ast.Attribute) and node.func.attr == "setup")
-               for keyword in node.keywords if keyword.arg == "version")
+# Use the same version as setup.py without importing the compiled extension.
+_init = Path(__file__).resolve().parents[1] / "meltygui_imgui" / "__init__.py"
+_parts = ast.literal_eval(next(line for line in _init.read_text().splitlines()
+                               if line.startswith("VERSION = ")).split("=", 1)[1].strip())
+VERSION = ".".join(map(str, _parts)) if isinstance(_parts[-1], int) else ".".join(map(str, _parts[:-1])) + _parts[-1]
 PYTHONS = ["cp311", "cp312", "cp313"]
 NAMESPACE = "meltygui_" + KIND
 # platform -> (wheel platform tag prefix, extension module suffix)

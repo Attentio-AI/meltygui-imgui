@@ -7329,11 +7329,15 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     meltygui::ItemMargin& margin = meltygui::style_margin();
     float spacing_y = g.Style.ItemSpacing.y;
     const float bottom = window->DC.CursorPos.y + line_height;
-    if (margin.window == window)
+    auto* style = meltygui::style_top();
+    const bool local = margin.window == window;
+    if (local || (style && style->separate && (window->Flags & ImGuiWindowFlags_ChildWindow)))
     {
-        margin.right = margin.sides->r;
-        spacing_y += margin.sides->t + margin.sides->b;
-        if (spacing_y < 0.0f) spacing_y = ImMax(spacing_y, -line_height);
+        const auto sides = style ? style->line_gap(local ? margin.sides : nullptr) : *margin.sides;
+        if (local) margin.right = sides.r;
+        // A zero-width spacer is the written gap, not another sibling.
+        if (size.x > 0 || margin.child)
+            spacing_y = ImMax(spacing_y + sides.t + sides.b, -line_height);
     }
     window->DC.CursorPos.y = bottom + spacing_y;
     window->DC.CursorMaxPos.x = ImMax(window->DC.CursorMaxPos.x, window->DC.CursorPosPrevLine.x);
@@ -7456,11 +7460,30 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
     {
         // MeltyGUI: under a margin the next item is the last one's right margin and its own left margin further.
         const meltygui::ItemMargin& margin = meltygui::style_margin();
-        if (spacing_w < 0.0f)
+        auto* style = meltygui::style_top();
+        const bool local = margin.window == window;
+        const bool natural = spacing_w < 0.0f;
+        if (natural) spacing_w = g.Style.ItemSpacing.x;
+        if (local || (style && style->separate && (window->Flags & ImGuiWindowFlags_ChildWindow)))
         {
-            spacing_w = g.Style.ItemSpacing.x;
-            if (margin.window == window)
-                spacing_w = ImMax(spacing_w + margin.sides->l + margin.right, -window->DC.CursorPosPrevLine.x);
+            const auto sides = style ? style->line_gap(local ? margin.sides : nullptr) : *margin.sides;
+            float extra = natural ? sides.l + (local ? margin.right : sides.r) : 0.f;
+            // SameLine resolves the pending axis. A painted button spends
+            // its box advance here, including explicit inter-item spacing.
+            if (local && style && style->gap_on && style->gap_stops && window->DC.LastItemId && style->levels.size() > 1)
+            {
+                const auto& face = style->levels.back();
+                if (face.min.x == window->DC.LastItemRect.Min.x && face.min.y == window->DC.LastItemRect.Min.y &&
+                    face.max.x == window->DC.LastItemRect.Max.x && face.max.y == window->DC.LastItemRect.Max.y)
+                {
+                    auto depth = style->inner;
+                    meltygui::Sides box;
+                    if (style->room(style->gap, style->gap_shape, style->gap_fixed, style->levels[0].edge,
+                                    meltygui::STYLE_BOX, depth, true, box))
+                        extra = box.l + box.r;
+                }
+            }
+            spacing_w = ImMax(spacing_w + extra, -window->DC.CursorPosPrevLine.x);
         }
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;
