@@ -1689,7 +1689,7 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
         {
             int at = style->under(pos);
             // A horizontally scrolled field can start its string outside the view.
-            if (!at && pos.x < 0 && pos.x < _CmdHeader.ClipRect.x && (style->letters || style->colors_text()))
+            if (!at && pos.x < 0 && pos.x < _CmdHeader.ClipRect.x)
                 at = style->under(ImVec2(_CmdHeader.ClipRect.x, pos.y));
             col = style->colors_text() ? style->ink(at, col) : style->mark(at, col);
             if (style->letters)

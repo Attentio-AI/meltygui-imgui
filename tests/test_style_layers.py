@@ -75,6 +75,77 @@ def test_font_color_layers_keep_signed_deltas_and_pop(frame):
     assert [grey(c) for c in colours(capture)[::4]] == pytest.approx([153, 179, 204], abs=1)
 
 
+def test_hover_moves_the_label_with_its_background(frame):
+    capture = frame('hover')
+    capture.restyle(keep)
+    seen = []
+
+    def hover(parent, delta):
+        seen.append((parent[0], delta[0]))
+        return parent + delta
+
+    # The hover style was constructed first. Only application order matters.
+    capture.layers(background=[(7, lambda: .2), (2, (.4, .4, .4, 0))],
+                   font_color=[(7, lambda: .6), (2, hover)])
+    capture.begin(120, 48)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 120, 48, (.1, .1, .1))
+    draw.add_text(4, 4, (.8, .8, .8), 'Save')
+    capture.end()
+    assert seen[0] == pytest.approx((.6, .4))
+    assert grey(colours(capture)[0]) == pytest.approx(153, abs=1)
+    assert grey(colours(capture)[-1]) == 255
+
+
+def test_incoming_difference_on_nested_fills_and_an_independent_redraw(frame):
+    outer, label = frame('box'), frame('label')
+    seen = []
+
+    def half(parent, delta):
+        seen.append((parent[0], delta[0]))
+        return parent + delta * .5
+
+    for capture in (outer, label):
+        capture.restyle(keep)
+        capture.layers(background=[(5, stops(.1, .25)), (3, (.1, .1, .1, 0)), (3, (.1, .1, .1, 0))],
+                       font_color=[(5, lambda: .65), (3, half), (3, half)])
+
+    def text():
+        label.begin(48, 30, 16, 16)
+        imgui.get_window_draw_list().add_text(0, 0, (.15, .15, .15), 'A')
+        label.end()
+        return grey(colours(label)[-1])
+
+    outer.begin(170, 70)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 170, 70, (.3, .3, .3))
+    draw.add_rect_filled(10, 10, 150, 60, (.1, .1, .1))
+    first = text()
+    outer.end()
+    assert seen[0] == pytest.approx((.35, .4))
+    assert seen[1] == pytest.approx((.45, .2))
+    assert first == pytest.approx(140, abs=1)
+    assert outer.seat(label, 16, 16) == 0
+    assert text() == first
+
+
+@pytest.mark.parametrize('x, shift', [(8, -.1), (-18, .2)])
+def test_identity_matches_omitting_the_rule_even_when_scrolled(frame, x, shift):
+    def text(name, ink):
+        capture = frame(name)
+        capture.restyle(keep)
+        capture.layers(background=[(1, (shift, shift, shift, 0))], font_color=ink)
+        capture.begin(140, 40)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 140, 40, (.2, .2, .2))
+        for alpha in (.5, .45):
+            draw.add_text(x, 4, (.2, .2, .2, alpha), 'scroll')
+        capture.end()
+        return colours(capture)[4:]
+
+    assert text('plain', []) == text('same', [(1, keep)])
+
+
 def test_a_layer_keeps_the_difference_from_the_parent(frame):
     # Written 18 and 12. The parent becomes 24, the child keeps its difference: 18.
     capture = layered(frame, 'one', stops(0.24, keep))

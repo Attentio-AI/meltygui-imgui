@@ -909,33 +909,43 @@ struct Style {
         return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
                && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
     }
-    // Text is a leaf. Every layer sees the same resolved background, never the previous glyph.
+    // Keep the last text result and the fill it was relative to. Background-only
+    // layers carry that difference forward without rounding at every step.
     ImU32 ink(int at, ImU32 col) {
         const Level& l = levels[at];
-        const Tone& bg = l.styled;
-        float alpha = ((col >> 24) & 127) / 127.0f;
-        Tone value;
-        if (inks.front().rule) {
-            const Tone raw = unpack_tone(col);
-            value = {bg.r + (raw.r - l.written.r), bg.g + (raw.g - l.written.g), bg.b + (raw.b - l.written.b), alpha};
-        }
+        Tone value = inks.front().rule ? unpack_tone(col) : Tone{};
+        value.a = ((col >> 24) & 127) / 127.0f;
+        const float* before = &l.written.r;
+        size_t stage = 0;
         for (const Slot& slot : inks) {
+            // Match in application order, including repeated layers. A block
+            // opened after the fill was painted sees its finished colour.
+            while (stage < l.tones.size() && l.tones[stage].id != slot.id) ++stage;
+            const float* bg = stage < l.tones.size() ? l.tones[stage++].value : &l.styled.r;
             if (!slot.rule) {
-                value = {bg.r + slot.add[0], bg.g + slot.add[1], bg.b + slot.add[2], alpha + slot.add[3]};
+                value = {bg[0] + slot.add[0], bg[1] + slot.add[1], bg[2] + slot.add[2], value.a + slot.add[3]};
             } else {
-                const Tone delta = {value.r - bg.r, value.g - bg.g, value.b - bg.b, value.a - bg.a};
-                const Tone base = {bg.r, bg.g, bg.b, alpha};
+                const Tone delta = {value.r - before[0], value.g - before[1], value.b - before[2], value.a - bg[3]};
+                const Tone base = {bg[0], bg[1], bg[2], value.a};
                 Tone answer;
                 ask_depth = (float)std::max(0, l.fills - 1);
-                rule_ask(*this, slot.rule, slot.shape, slot.mask, 4, 2, &bg.r, &delta.r, &answer.r, &base.r);
+                rule_ask(*this, slot.rule, slot.shape, slot.mask, 4, 2, bg, &delta.r, &answer.r, &base.r);
                 ask_depth = 0;
-                if (answer.r == answer.r || answer.g == answer.g || answer.b == answer.b)
-                    value = {style_or(answer.r, value.r), style_or(answer.g, value.g),
-                             style_or(answer.b, value.b), style_or(answer.a, value.a)};
+                if (std::isnan(answer.r) && std::isnan(answer.g) && std::isnan(answer.b)) continue;
+                const Tone keep = {bg[0] + delta.r, bg[1] + delta.g, bg[2] + delta.b, bg[3] + delta.a};
+                answer = {style_or(answer.r, keep.r), style_or(answer.g, keep.g),
+                          style_or(answer.b, keep.b), style_or(answer.a, keep.a)};
+                if (answer == keep) continue;
+                value = answer;
             }
-            alpha = value.a;
+            before = bg;
         }
-        return pack_tone(value, (ImU32)(ImClamp(alpha, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
+        // Use the identical packing path when every rule kept the original offset.
+        if (before == &l.written.r) return mark(at, col);
+        value.r += l.styled.r - before[0];
+        value.g += l.styled.g - before[1];
+        value.b += l.styled.b - before[2];
+        return pack_tone(value, (ImU32)(ImClamp(value.a, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
     }
     // A colour drawn at `p`: moved by what the level under it moved.
     ImU32 mark(const ImVec2& p, ImU32 col) {
