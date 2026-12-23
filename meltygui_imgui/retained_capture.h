@@ -317,7 +317,7 @@ struct RetainedCapture {
             if (based) floor.styled = base;
             style.begin(rule, rule_shape, round, round_shape, floor);
             style.layered = layered;
-            if (layered) { style.tones = tones; style.rounds = rounds; style.strokes = strokes; }
+            if (layered) { style.tones = tones; style.rounds = rounds; style.strokes = strokes; style.inks = inks; }
             if (style.letters && ground_font.family >= 0) {
                 // Inherited rules have already stepped on the fill. Only local rules
                 // start anew here, with the fill as their parent.
@@ -545,17 +545,17 @@ struct RetainedCapture {
     // The layers of the next runs (relative_style.h: Slots, rules borrowed), each property its own
     // list, or the single rules of restyle again (`on` false). `layers_now`: of what is drawn from
     // here on in the run that is drawing, a block that opens or closes in the view's body.
-    Slots tones, rounds, strokes;
+    Slots tones, rounds, strokes, inks;
     bool layered = false;
-    void relayer(const Slots& tones_, const Slots& rounds_, const Slots& strokes_, bool on) {
-        tones = tones_; rounds = rounds_; strokes = strokes_; layered = on;
+    void relayer(const Slots& tones_, const Slots& rounds_, const Slots& strokes_, const Slots& inks_, bool on) {
+        tones = tones_; rounds = rounds_; strokes = strokes_; inks = inks_; layered = on;
     }
-    void layers_now(const Slots& tones_, const Slots& rounds_, const Slots& strokes_) {
+    void layers_now(const Slots& tones_, const Slots& rounds_, const Slots& strokes_, const Slots& inks_) {
         if (!active || capture_top() != this) return;
         // A block in a run that began unstyled: styled from here on, as a pushed margin starts one.
         if (!styling) start_block();
         style.layered = true;
-        style.tones = tones_; style.rounds = rounds_; style.strokes = strokes_;
+        style.tones = tones_; style.rounds = rounds_; style.strokes = strokes_; style.inks = inks_;
     }
     // The colour the view's ground is drawn as from the next run on (extended sRGB), or none.
     void rebase(bool based_, float r, float g, float b) {
@@ -580,6 +580,7 @@ struct RetainedCapture {
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
             && l.corners == child.ground.corners && l.rounded == child.ground.rounded
             && l.written == child.ground.written && l.styled == child.ground.styled
+            && (child.inks.empty() || l.fills == child.ground.fills)
             // (Under layers a child reads its ground's trail of a property only where it has layers of it:
             // an outline its parent drew after it, a widget's frame, is nothing to a child that styles none.)
             && (!child.layered || ((child.tones.empty() || l.tones == child.ground.tones)
@@ -1861,13 +1862,18 @@ struct FontLoose {
     int depth = 0;
     bool drawing = false;
     void apply() {
-        if (depth && run.by.steps()) {
+        if (depth && (run.by.steps() || !run.by.inks.empty())) {
             if (!drawing) {
-                style.begin(nullptr, 0, nullptr, 0, Level{});
+                ImVec4 back = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg);
+                Tone tone = tone_of_srgb(back.x, back.y, back.z);
+                style.begin(nullptr, 0, nullptr, 0, Level{ImVec2(), ImVec2(), tone, tone});
                 style.whole = ImGui::GetIO().DisplaySize;
                 drawing = true;
             }
-            style.letters = &run;
+            style.layered = true;
+            style.inks = run.by.inks;
+            style.tones = run.by.tones;
+            style.letters = run.by.steps() ? &run : nullptr;
             style_top() = &style;
         } else if (drawing) {
             style_top() = nullptr;

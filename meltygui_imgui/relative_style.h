@@ -5,7 +5,8 @@
 // asks it for every colour it is about to write (the hooks in imgui_draw.cpp):
 //   - fill(): an opaque filled rectangle is a level. Its colour is what the rule makes of the level
 //     under it and of its own offset from that level as written. What is drawn inside it later sits on it.
-//   - mark(): everything else (text, lines, outlines, other shapes, see-through fills) keeps its
+//   - ink(): text can specify its own offset from the resolved fill or transform the incoming one.
+//   - mark(): other shapes and text without a font colour rule keep their
 //     written offset from the level it is drawn on.
 // A colour is worked on as extended Rec. 2020: Rec. 2020 primaries, the sRGB curve, no ceiling, so a result
 // above white is packed as an HDR colour and nothing is clamped but black.
@@ -173,6 +174,7 @@ struct Level { ImVec2 min, max; Tone written, styled; Radii corners, rounded; Si
     // Nearest enclosing outline. An unoutlined fill passes this through unchanged.
     void* stroke_rule;
     int stroke_depth;
+    int fills = 0;  // Nested opaque backgrounds, including those under a cached child.
     // Under layers (Style::layered): its colour, corners and outline after each layer.
     Trail tones, rounds, strokes;
     // A fill over the first row of a view as tall as its content: the view's background if it
@@ -410,9 +412,10 @@ struct Style {
     // The layers in force (Slots, above Level), each property its own list. When `layered`, fills
     // and outlines are folded through them and the single rules above are not asked.
     bool layered = false;
-    Slots tones, rounds, strokes;
+    Slots tones, rounds, strokes, inks;
     // Corners are the style's to draw (imgui_draw.cpp): a rule of radii, or a layer that gives them.
     bool turning() const { return layered ? !rounds.empty() : round != nullptr; }
+    bool colors_text() const { return layered && !inks.empty(); }
     // One property of an element through the layers `by`: `written` in, `styled` out, and `out`
     // for what is drawn on it. `below` is the element it is on, with that one's value as written
     // and as drawn. A layer the parent is not under leaves the parent what it is drawn as.
@@ -793,6 +796,7 @@ struct Style {
                        (rule_mask & (1 << STYLE_depth)) ? rule : nullptr, rounding, depth, radius_depth,
                        below.stroke_rule, below.stroke_depth};
         if (layered) {
+            level.fills = below.fills + 1;
             level.palette = nullptr;
             level.tones = std::move(tone_trail); level.rounds = std::move(round_trail); level.strokes = below.strokes;
         }
@@ -905,6 +909,34 @@ struct Style {
         return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
                && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
     }
+    // Text is a leaf. Every layer sees the same resolved background, never the previous glyph.
+    ImU32 ink(int at, ImU32 col) {
+        const Level& l = levels[at];
+        const Tone& bg = l.styled;
+        float alpha = ((col >> 24) & 127) / 127.0f;
+        Tone value;
+        if (inks.front().rule) {
+            const Tone raw = unpack_tone(col);
+            value = {bg.r + (raw.r - l.written.r), bg.g + (raw.g - l.written.g), bg.b + (raw.b - l.written.b), alpha};
+        }
+        for (const Slot& slot : inks) {
+            if (!slot.rule) {
+                value = {bg.r + slot.add[0], bg.g + slot.add[1], bg.b + slot.add[2], alpha + slot.add[3]};
+            } else {
+                const Tone delta = {value.r - bg.r, value.g - bg.g, value.b - bg.b, value.a - bg.a};
+                const Tone base = {bg.r, bg.g, bg.b, alpha};
+                Tone answer;
+                ask_depth = (float)std::max(0, l.fills - 1);
+                rule_ask(*this, slot.rule, slot.shape, slot.mask, 4, 2, &bg.r, &delta.r, &answer.r, &base.r);
+                ask_depth = 0;
+                if (answer.r == answer.r || answer.g == answer.g || answer.b == answer.b)
+                    value = {style_or(answer.r, value.r), style_or(answer.g, value.g),
+                             style_or(answer.b, value.b), style_or(answer.a, value.a)};
+            }
+            alpha = value.a;
+        }
+        return pack_tone(value, (ImU32)(ImClamp(alpha, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
+    }
     // A colour drawn at `p`: moved by what the level under it moved.
     ImU32 mark(const ImVec2& p, ImU32 col) {
         return mark(under(p), col);
@@ -923,7 +955,7 @@ struct Style {
     size_t shape() const {
         size_t h = 1469598103934665603ull;
         // Exclude alignment padding after the final counter.
-        constexpr size_t bytes = offsetof(Level, stroke_depth) + sizeof(int);
+        constexpr size_t bytes = offsetof(Level, fills) + sizeof(int);
         for (const Level& l : levels) {
             ImU32 words[bytes / sizeof(ImU32)];
             memcpy(words, &l, sizeof words);
@@ -1063,6 +1095,7 @@ struct FontRules {
     // and `weights` above are not asked. A family and a place stay the nearest style's.
     bool layered = false;
     Slots size_layers, weight_layers;
+    Slots inks, tones;  // Immediate roots have no DrawCapture to carry their colours.
     bool steps() const {
         if (layered)
             for (const Slots* by : {&size_layers, &weight_layers})

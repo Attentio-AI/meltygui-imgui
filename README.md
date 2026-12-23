@@ -169,6 +169,10 @@ that far out, written before the fill. A value can be a rule of that value on th
 and `retone()` asks those rules again between runs and returns the rows when one moved.
 `STYLE_EFFECT` says a binding has it.
 
+In 2.0.23, `DrawCapture.layers(font_color=...)` sets the text colour relative to the
+resolved opaque fill under the text. Fixed RGB values pin an offset and keep
+the text's alpha. Rules receive that fill as `parent` and the incoming difference
+from it as `delta`. With no font colour the text keeps its written offset as before.
 In 2.0.22, `STYLE_LAYERS` indicates ordered composition. `DrawCapture.layers`
 accepts sequences of layer IDs and rules for fills, corners and outlines.
 Size and weight use the same order in `refont`, `fonts` and `open_style_font`.

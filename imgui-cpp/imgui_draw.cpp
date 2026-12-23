@@ -1687,13 +1687,14 @@ void ImDrawList::AddText(const ImFont* font, float font_size, const ImVec2& pos,
     if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
         {
-            const int at = style->under(pos);
-            col = style->mark(at, col);
+            int at = style->under(pos);
+            // A horizontally scrolled field can start its string outside the view.
+            if (!at && pos.x < 0 && pos.x < _CmdHeader.ClipRect.x && (style->letters || style->colors_text()))
+                at = style->under(ImVec2(_CmdHeader.ClipRect.x, pos.y));
+            col = style->colors_text() ? style->ink(at, col) : style->mark(at, col);
             if (style->letters)
             {
-                // A horizontally scrolled field can start its string outside the view.
-                const bool scrolled = !at && pos.x < 0 && pos.x < _CmdHeader.ClipRect.x;
-                style->text(scrolled ? style->under(ImVec2(_CmdHeader.ClipRect.x, pos.y)) : at, font, font_size);
+                style->text(at, font, font_size);
             }
         }
 
@@ -3741,6 +3742,9 @@ void ImFont::RenderChar(ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col
     const ImFontGlyph* glyph = FindGlyph(c);
     if (!glyph || !glyph->Visible)
         return;
+    if (meltygui::Style* style = meltygui::style_top())
+        if (!style->busy && style->colors_text())
+            col = style->ink(style->under(pos), col);
     if (glyph->Colored)
         col |= ~IM_COL32_A_MASK;
     float scale = (size >= 0.0f) ? (size / FontSize) : 1.0f;

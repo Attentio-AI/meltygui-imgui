@@ -65,6 +65,8 @@ cdef extern from "relative_style.h" namespace "meltygui":
         bool layered
         Slots size_layers
         Slots weight_layers
+        Slots inks
+        Slots tones
         FontRule sizes
         FontRule weights
         FontRule faces
@@ -120,8 +122,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
                    float outline_width, bool outlining)
-        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, bool on)
-        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes)
+        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks, bool on)
+        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops) except +
         void rescroll(float x, float y)
@@ -4823,6 +4825,9 @@ cdef FontRules _fonts_told(font, weight, face, level, layers=None) except *:
         font = weight = None
         _slots(layers[0], 1, &told.size_layers, [])
         _slots(layers[1], 1, &told.weight_layers, [])
+        if len(layers) > 2:
+            _slots(layers[2], 4, &told.inks, [])
+            _slots(layers[3], 4, &told.tones, [])
     told.sizes = _font_told(font)
     told.weights = _font_told(weight)
     told.faces = _font_told(face)
@@ -5260,7 +5265,7 @@ cdef class DrawCapture:
                             ring, width, outline is not None)
         self._now = rule, radius, outline
 
-    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True):
+    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True, font_color=None):
         """The layers of a style context for fills and outlines, outer first, in place of the
         single rules of ``restyle``: for each property the ``(id, entry)`` of every layer that
         gives it. ``id`` names the layer, the same number wherever it is in force. An entry is
@@ -5273,21 +5278,24 @@ cdef class DrawCapture:
         adds to the value before the layer. ``depth`` counts the elements above that took an
         answer from this layer, and a rule that answers None takes none.
 
+        For ``font_color`` the parent is the styled fill under this run of text. A literal
+        pins RGB to an offset from that fill. A rule sees the incoming text minus the fill as delta.
         ``running``: for what is drawn from here on in the run that is drawing (a block in the
         view's body); otherwise for the runs from now on. ``on`` False: the rules of ``restyle``
         again. ``restyle`` still says whether a run is styled at all."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef Slots tones, rounds, strokes
+        cdef Slots tones, rounds, strokes, inks
         keep = []
         _slots(background, 4, &tones, keep)
         _slots(radius, 4, &rounds, keep)
         _slots(outline, 1, &strokes, keep)
+        _slots(font_color, 4, &inks, keep)
         if running:
             if self._layers_now is None:
                 self._layers_now = []
             self._layers_now.append(keep)
-            self._capture.layers_now(tones, rounds, strokes)
+            self._capture.layers_now(tones, rounds, strokes, inks)
         else:
             if self._capture.active and self._layers:
                 # The run that is drawing wrote its fills under the rules this replaces.
@@ -5295,7 +5303,7 @@ cdef class DrawCapture:
                     self._layers_now = []
                 self._layers_now.append(self._layers)
             self._layers = keep
-            self._capture.relayer(tones, rounds, strokes, on)
+            self._capture.relayer(tones, rounds, strokes, inks, on)
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run

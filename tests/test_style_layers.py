@@ -39,6 +39,42 @@ def layered(frame, name, *background):
     return capture
 
 
+def test_font_color_is_pinned_to_each_styled_fill_and_leaves_marks_alone(frame):
+    capture = frame('ink')
+    capture.restyle(keep)
+    capture.layers(background=[(1, (.1, .1, .1, 0))], font_color=[(1, (.5, .5, .5, 0))])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (.2, .2, .2))
+    draw.add_text(4, 4, (.1, .1, .1, .5), 'a')
+    draw.add_rect_filled(10, 30, 160, 80, (.6, .6, .6))
+    draw.add_text(14, 34, (.8, .8, .8), 'b')
+    draw.add_rect_filled(14, 52, 15, 74, (.3, .3, .3))
+    capture.end()
+    packed = colours(capture)
+    assert grey(packed[4]) == pytest.approx(204, abs=1)
+    assert packed[4] >> 24 == 0x80 | 64
+    assert not packed[12] & 0x80000000
+    assert grey(packed[-1]) == pytest.approx(102, abs=1)
+
+
+def test_font_color_layers_keep_signed_deltas_and_pop(frame):
+    capture = frame('layers')
+    capture.restyle(keep, tint=(.2, .2, .2))
+    offset = [(1, (-.4, -.4, -.4, 0))]
+    capture.layers(font_color=offset)
+    capture.begin(160, 60)
+    draw = imgui.get_window_draw_list()
+    capture.layers(font_color=offset + [(2, lambda parent, delta: parent - delta)], running=True)
+    draw.add_text(4, 4, (.8, .8, .8), 'a')
+    capture.layers(font_color=[(3, lambda: .7)], running=True)
+    draw.add_text(24, 4, (.8, .8, .8), 'b')
+    capture.layers(running=True)
+    draw.add_text(44, 4, (.8, .8, .8), 'c')
+    capture.end()
+    assert [grey(c) for c in colours(capture)[::4]] == pytest.approx([153, 179, 204], abs=1)
+
+
 def test_a_layer_keeps_the_difference_from_the_parent(frame):
     # Written 18 and 12. The parent becomes 24, the child keeps its difference: 18.
     capture = layered(frame, 'one', stops(0.24, keep))
