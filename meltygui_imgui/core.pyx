@@ -930,7 +930,7 @@ cdef class _DrawList(object):
     
     def _push_image_clip(self, left, top, right, bottom):
         """Crop a retained image whose view has already resolved its clip."""
-        self._ptr.PushClipRect(_layout_pair(Clip, left, top), _layout_pair(Clip, right, bottom), True)
+        image_clip(self._ptr, _layout_pair(Clip, left, top), _layout_pair(Clip, right, bottom))
 
     def push_clip_rect_full_screen(self):
         """
@@ -5179,6 +5179,11 @@ cdef class DrawCapture:
         if pull.x or pull.y or pull.z or pull.w:
             return _cast_ImVec4_tuple(pull)
 
+    @property
+    def _clip_bounds(self):
+        cdef const cimgui.ImVec4* rect = clip_bounds(self._capture)
+        if rect != NULL:
+            return rect.x, rect.y, rect.z, rect.w
     def remap(self, float x, float y, float width, float height):
         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
         if self._capture != NULL:
@@ -14835,10 +14840,12 @@ cdef extern from "retained_capture.h" namespace "meltygui":
     void clip_push(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, bool) except +
     void clip_pop(cimgui.ImDrawList*) except +
     int clip_current() except +
-    void clip_stack(RetainedCapture*, void*, bool, const LayoutSides*) except +
+    void clip_stack(RetainedCapture*, void*, bool, const LayoutSides*, bool) except +
+    const cimgui.ImVec4* clip_bounds(const RetainedCapture*)
+    void image_clip(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2) except +
 
 
-def _clip_stack(DrawCapture capture not None, project, bint inspect=False, work=None):
+def _clip_stack(DrawCapture capture not None, project, bint inspect=False, work=None, bint grow=False):
     """Resolve explicit clips on this capture. A pane also supplies its work area."""
     cdef void* callback = NULL
     cdef LayoutSides inset
@@ -14851,7 +14858,7 @@ def _clip_stack(DrawCapture capture not None, project, bint inspect=False, work=
             capture._asked = []
         capture._asked.append(project)
         callback = <void*>project
-    clip_stack(capture._capture, callback, inspect, area)
+    clip_stack(capture._capture, callback, inspect, area, grow)
 
 
 def _clip_current():

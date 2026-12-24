@@ -16,7 +16,7 @@ struct ClipLayout {
     };
     struct Mark { int vertex, command, effect; size_t hit; };
     struct Run { int region; Mark begin, end; };
-    struct Target { ImVec2 pos, offset; float right, bottom; };
+    struct Target { ImVec2 pos, offset; int region; };
     std::vector<Region> regions;
     std::vector<Run> runs;
     std::vector<Target> targets;
@@ -24,6 +24,17 @@ struct ClipLayout {
     int current = -1;
     bool inspect = false;
     Sides work = {};
+    bool grow = false;
+    ImVec4 bounds = {};
+    ImVec4 viewport = {};
+
+    static void include(ImVec4& box, const ImVec4& child) {
+        if (child.z <= child.x || child.w <= child.y) return;
+        box.x = ImMin(box.x, child.x);
+        box.y = ImMin(box.y, child.y);
+        box.z = ImMax(box.z, child.z);
+        box.w = ImMax(box.w, child.w);
+    }
     PyObject* project = nullptr;  // held by DrawCapture._asked
 
     void reset() {
@@ -33,6 +44,8 @@ struct ClipLayout {
         current = -1;
         project = nullptr;
         work = {};
+        bounds = {};
+        grow = false;
     }
 
     // Split on push and pop. Each vertex and hit belongs to one innermost
@@ -57,11 +70,10 @@ struct ClipLayout {
         Py_DECREF(result);
         if (!ok) throw std::runtime_error("Expected four clip coordinates");
         split(draw, style, hits);
-        // Cropping limits visibility. Children inherit the full translation.
-        const ImVec4 outer = current < 0 ? b : regions[current].placed;
-        const float x = ImMax(outer.x, rect.x), y = ImMax(outer.y, rect.y);
-        const ImVec4 placed(x, y, ImMax(x, ImMin(outer.z, rect.z)), ImMax(y, ImMin(outer.w, rect.w)));
-        regions.push_back({a, current, stack.Size, ImVec2(rect.x - a.x, rect.y - a.y), placed, inspect});
+        if (regions.empty()) viewport = b;
+        rect.z = ImMax(rect.z, rect.x);
+        rect.w = ImMax(rect.w, rect.y);
+        regions.push_back({a, current, stack.Size, ImVec2(rect.x - a.x, rect.y - a.y), rect, inspect});
         current = (int)regions.size() - 1;
     }
 
@@ -74,8 +86,8 @@ struct ClipLayout {
         if (current >= 0 && draw.CmdBuffer.back().ElemCount) ++begin.command;
     }
 
-    void target(ImVec2 pos, const Region& r) {
-        targets.push_back({pos, r.offset, r.placed.z, r.placed.w});
+    void target(ImVec2 pos, int region) {
+        targets.push_back({pos, regions[region].offset, region});
     }
 
     bool remap(float& x, float& y, float& width, float& height) const {
@@ -83,14 +95,27 @@ struct ClipLayout {
             if (t.pos.x != x || t.pos.y != y) continue;
             x += t.offset.x;
             y += t.offset.y;
-            width = ImClamp(width, 0.f, ImMax(0.f, t.right - x));
-            height = ImClamp(height, 0.f, ImMax(0.f, t.bottom - y));
+            const auto& clip = regions[t.region].placed;
+            width = ImClamp(width, 0.f, ImMax(0.f, clip.z - x));
+            height = ImClamp(height, 0.f, ImMax(0.f, clip.w - y));
             return true;
         }
         return false;
     }
 
     void apply(ImDrawList& draw, Style& style, const std::vector<ItemHit>& hits) {
+        // Reverse push order visits every child before its parent. Never
+        // feed the union back into the translation or the layout cursor.
+        for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
+            auto& r = *it;
+            if (!grow) {
+                r.placed.x = ImMax(viewport.x, r.placed.x);
+                r.placed.y = ImMax(viewport.y, r.placed.y);
+                r.placed.z = ImMax(r.placed.x, ImMin(viewport.z, r.placed.z));
+                r.placed.w = ImMax(r.placed.y, ImMin(viewport.w, r.placed.w));
+            }
+            include(r.parent >= 0 ? regions[r.parent].placed : bounds, r.placed);
+        }
         for (const auto& run : runs) {
             const auto& r = regions[run.region];
             const auto d = r.offset;
@@ -99,7 +124,7 @@ struct ClipLayout {
             const auto& a = run.begin;
             const auto& b = run.end;
             for (size_t i = a.hit; i < b.hit; ++i)
-                target(hits[i].start, r);
+                target(hits[i].start, run.region);
             for (int i = a.vertex; i < b.vertex; ++i) {
                 auto& p = draw.VtxBuffer[i].pos;
                 p.x += d.x;
@@ -115,8 +140,8 @@ struct ClipLayout {
                 const int first = cmd.VtxOffset + draw.IdxBuffer[cmd.IdxOffset];
                 if (first < a.vertex || first >= b.vertex) continue;
                 auto& clip = cmd.ClipRect;
-                clip.x = ImMax(clip.x + d.x, r.placed.x);
-                clip.y = ImMax(clip.y + d.y, r.placed.y);
+                clip.x = clip.x == r.rect.x ? r.placed.x : ImMax(clip.x + d.x, r.placed.x);
+                clip.y = clip.y == r.rect.y ? r.placed.y : ImMax(clip.y + d.y, r.placed.y);
                 const float right = clip.z == r.rect.z ? r.placed.z : clip.z + d.x;
                 const float bottom = clip.w == r.rect.w ? r.placed.w : clip.w + d.y;
                 clip.z = ImMax(clip.x, ImMin(right, r.placed.z));

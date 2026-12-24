@@ -976,14 +976,23 @@ struct RetainedCapture {
     // or another box. Origins already include scrolling. For a solo run,
     // rebuild the same chain from the captures supplied by surround().
     Placement placement(const RetainedCapture* outer) const {
-        if (!outer || portal) return {origin, ImRect(origin, shifted(origin, given))};
+        const auto visible = [&](ImVec2 at, float width, float height) {
+            ImRect box(at, ImVec2(at.x + width, at.y + height));
+            if (clips && clips->grow) {
+                const auto& span = clips->bounds;
+                box.Add(ImVec2(at.x + span.x, at.y + span.y));
+                box.Add(ImVec2(at.x + span.z, at.y + span.w));
+            }
+            return box;
+        };
+        if (!outer || portal) return {origin, visible(origin, given.x, given.y)};
         const Placement parent_place = outer->active ? outer->painted : outer->placement(outer->above);
         ImVec2 at(origin.x - outer->origin.x, origin.y - outer->origin.y);
         float width = given.x, height = given.y;
         if (!in_child) outer->remap(&at.x, &at.y, &width, height);
         at = shifted(at, parent_place.at);
-        ImRect bounds(at, ImVec2(at.x + width, at.y + height));
-        bounds.ClipWith(parent_place.clip);
+        ImRect bounds = visible(at, width, height);
+        if (!outer->clips || !outer->clips->grow) bounds.ClipWith(parent_place.clip);
         return {at, bounds};
     }
 
@@ -1428,11 +1437,12 @@ struct RetainedCapture {
 
 // The public draw-list methods, independent of the ImGui primitives used to
 // implement widgets. Only the view's own canvas and its retained children move.
-inline void clip_stack(RetainedCapture* c, void* project, bool inspect, const Sides* work) {
+inline void clip_stack(RetainedCapture* c, void* project, bool inspect, const Sides* work, bool grow) {
     if (!c || !c->active || c != capture_top()) return;
     if (!c->clips) c->clips = std::make_unique<ClipLayout>();
     c->clips->project = static_cast<PyObject*>(project);
     c->clips->inspect = inspect;
+    if (project && grow) c->clips->grow = true;
     if (work && c->window == c->context->CurrentWindow) {
         // A pane changes the work area without becoming an item margin.
         auto& previous = c->clips->work;
@@ -1446,6 +1456,22 @@ inline void clip_stack(RetainedCapture* c, void* project, bool inspect, const Si
     }
 }
 
+inline const ImVec4* clip_bounds(const RetainedCapture* c) {
+    return c && c->clips && c->clips->grow ? &c->clips->bounds : nullptr;
+}
+
+// A retained image is already a resolved clip. Include its bounds in the
+// active push without creating a second level for its texture.
+inline void image_clip(ImDrawList* draw, ImVec2 a, ImVec2 b) {
+    auto* c = capture_top();
+    bool styled = c && c->clips && c->clips->project && draw == &c->draw;
+    if (styled && c->clips->current >= 0) {
+        auto& r = c->clips->regions[c->clips->current];
+        ClipLayout::include(r.placed, ImVec4(a.x + r.offset.x, a.y + r.offset.y,
+                                             b.x + r.offset.x, b.y + r.offset.y));
+    }
+    draw->PushClipRect(a, b, !styled);
+}
 inline int clip_current() {
     auto* c = capture_top();
     return c && c->clips && ImGui::GetWindowDrawList() == &c->draw ? c->clips->current : -1;
@@ -1453,12 +1479,13 @@ inline int clip_current() {
 
 // A null list denotes an ImGui clip that also applies to widget input.
 inline void clip_push(ImDrawList* list, ImVec2 a, ImVec2 b, bool intersect) {
-    if (list) list->PushClipRect(a, b, intersect);
-    else ImGui::PushClipRect(a, b, intersect);
     auto* c = capture_top();
-    if (!c || !c->clips || !c->clips->project) return;
     auto* draw = list ? list : ImGui::GetWindowDrawList();
-    if (draw != &c->draw) return;
+    const bool styled = c && c->clips && c->clips->project && draw == &c->draw;
+    // Keep the child's original edges until apply() can enclose it.
+    if (list) list->PushClipRect(a, b, intersect && !styled);
+    else ImGui::PushClipRect(a, b, intersect && !styled);
+    if (!styled) return;
     try {
         c->clips->push(*draw, c->style, c->hits.size());
     } catch (...) {
@@ -1737,7 +1764,7 @@ inline void visual_child(float right, float bottom) {
     style_child_set(true, right, bottom);
     auto* c = capture_top();
     if (c && c->clips && c->clips->current >= 0)
-        c->clips->target(ImGui::GetCursorScreenPos(), c->clips->regions[c->clips->current]);
+        c->clips->target(ImGui::GetCursorScreenPos(), c->clips->current);
     if (!c || !c->painted_groups || !c->painted_groups->used) return;
     auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
     ImGuiWindow* w = ImGui::GetCurrentWindowRead();

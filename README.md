@@ -284,6 +284,10 @@ The active push owns the drawing and hits inside it. The compositor crops
 each retained image to its already resolved view. Equal rectangles can
 occupy separate levels. Cropping keeps the requested local origin.
 
+In 2.0.26, a styled clip retains its own origin while its visible bounds
+grow to include child clips. The capture resolves the outer bounds after
+the last push. A scrolling viewport and the native surface still crop.
+
 [Visual grouping](meltygui_imgui/visual_hierarchy.h) answers which marks
 belong together. [Placement](meltygui_imgui/visual_paint.h) shares coincident
 edges per side. Draw-list text can carry a visual leaf ID. Ordinary text

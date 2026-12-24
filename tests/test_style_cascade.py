@@ -110,6 +110,27 @@ def test_literal_clip_keeps_origin_when_cropped_and_insets_coincident_sides(fram
     assert tuple(capture.draw_list.commands[0].clip_rect) == (0, 10, 195, 94)
 
 
+def test_literal_clip_encloses_nested_pushes_without_moving_their_origins(frame):
+    capture = frame('contain')
+
+    def paint():
+        imgui.core._clip_stack(capture, lambda i, parent, rect, outer: rect)
+        draw = imgui.get_window_draw_list()
+        imgui.push_clip_rect(40, 30, 120, 70, True)
+        draw.add_rect_filled(0, 0, WIDE, TALL, GREY)
+        draw.push_clip_rect(50, 15, 105, 85, True)
+        draw.add_rect_filled(50, 15, 105, 85, DARK)
+        draw.push_clip_rect(8, 22, 162, 60, True)
+        draw.add_rect_filled(8, 22, 162, 60, GREY)
+        draw.pop_clip_rect()
+        draw.pop_clip_rect()
+        imgui.pop_clip_rect()
+
+    run(capture, paint)
+    commands = [tuple(row.clip_rect) for row in capture.draw_list.commands if row.elem_count]
+    assert commands[:3] == [(8, 15, 162, 85), (8, 15, 162, 85), (8, 22, 162, 60)]
+
+
 def test_literal_clip_error_restores_the_clip_stack(frame):
     capture = frame('recovery')
 
