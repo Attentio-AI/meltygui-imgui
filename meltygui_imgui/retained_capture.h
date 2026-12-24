@@ -3,7 +3,6 @@
 #include "imgui_internal.h"
 #include "relative_style.h"
 #include "visual_paint.h"
-#include "clip_layout.h"
 #include "layout.h"
 #include <stdexcept>
 #include <vector>
@@ -85,7 +84,6 @@ struct RetainedCapture {
     Style style;
     void* rule = nullptr;
     std::unique_ptr<visual::Paint> painted_groups;
-    std::unique_ptr<ClipLayout> clips;
     ImGuiWindow* measuring = nullptr;
     Sides row_margin = {};
     std::unique_ptr<visual::Paint::Batch> measured_groups;  // original geometry for live rule changes
@@ -229,7 +227,6 @@ struct RetainedCapture {
         mouse = io.MousePos; mouse_previous = io.MousePosPrev;
         for (int i = 0; i < 5; ++i) clicks[i] = io.MouseClickedPos[i];
         map_input(io);
-        if (clips) clips->reset();
         // The surface, seen from the view like the pointer: ImGui fits a window it owns (a combo's
         // list, a popup, a tooltip) inside it, and opens one the other way that would leave it.
         // ImGui's own two draw lists take the surface's rectangle when a frame first asks for them:
@@ -671,16 +668,6 @@ struct RetainedCapture {
         laid = true;
         cascade_flow();
         if (painted_groups) grown += painted_groups->finish(style, chain, deep, placed);
-        if (clips && !clips->regions.empty()) {
-            clips->apply(draw, style, hits);
-            for (const auto& target : clips->targets) {
-                cascaded = true;
-                displacement.x = ImMin(displacement.x, target.offset.x);
-                displacement.y = ImMin(displacement.y, target.offset.y);
-                displacement.z = ImMax(displacement.z, target.offset.x);
-                displacement.w = ImMax(displacement.w, target.offset.y);
-            }
-        }
     }
     void cascade_flow() {
         cascaded = tightened = false; grown = 0.0f;
@@ -927,8 +914,8 @@ struct RetainedCapture {
     }
     // Where the rectangle of the view's layout is drawn (a view called there by position): moved
     // with the fill it begins on, and no wider than that container.
-    void remap(float* x, float* y, float* wide, float& height) const {
-        if (!cascaded || (clips && clips->remap(*x, *y, *wide, height)) || placed.empty()) return;
+    void remap(float* x, float* y, float* wide, float height) const {
+        if (!cascaded) return;
         const int at = level_at(ImVec2(*x, *y), ImVec2(*x + *wide, *y + height));
         const Placed& p = placed[at];
         *y += below(at, *y);
@@ -938,7 +925,7 @@ struct RetainedCapture {
     }
     // The point of the view's layout that is drawn at `p`. False over a container's margin: nothing is there.
     bool unmap(ImVec2& p) const {
-        if (!cascaded || placed.empty()) return true;
+        if (!cascaded) return true;
         const int count = (int)placed.size();
         int at = 0;
         for (int i = count - 1; i > 0 && !at; --i) {
@@ -976,23 +963,14 @@ struct RetainedCapture {
     // or another box. Origins already include scrolling. For a solo run,
     // rebuild the same chain from the captures supplied by surround().
     Placement placement(const RetainedCapture* outer) const {
-        const auto visible = [&](ImVec2 at, float width, float height) {
-            ImRect box(at, ImVec2(at.x + width, at.y + height));
-            if (clips && clips->grow) {
-                const auto& span = clips->bounds;
-                box.Add(ImVec2(at.x + span.x, at.y + span.y));
-                box.Add(ImVec2(at.x + span.z, at.y + span.w));
-            }
-            return box;
-        };
-        if (!outer || portal) return {origin, visible(origin, given.x, given.y)};
+        if (!outer || portal) return {origin, ImRect(origin, shifted(origin, given))};
         const Placement parent_place = outer->active ? outer->painted : outer->placement(outer->above);
         ImVec2 at(origin.x - outer->origin.x, origin.y - outer->origin.y);
-        float width = given.x, height = given.y;
-        if (!in_child) outer->remap(&at.x, &at.y, &width, height);
+        float width = given.x;
+        if (!in_child) outer->remap(&at.x, &at.y, &width, given.y);
         at = shifted(at, parent_place.at);
-        ImRect bounds = visible(at, width, height);
-        if (!outer->clips || !outer->clips->grow) bounds.ClipWith(parent_place.clip);
+        ImRect bounds(at, ImVec2(at.x + width, at.y + given.y));
+        bounds.ClipWith(parent_place.clip);
         return {at, bounds};
     }
 
@@ -1016,12 +994,11 @@ struct RetainedCapture {
                 point.x >= it->max.x + displacement.z || point.y < it->min.y + displacement.y ||
                 point.y >= it->max.y + displacement.w)) continue;
             ImVec2 at = it->start;
-            float width = it->end.x - at.x, height = it->end.y - at.y;
-            remap(&at.x, &at.y, &width, height);
+            float width = it->end.x - at.x;
+            remap(&at.x, &at.y, &width, it->end.y - at.y);
             const ImVec2 move(at.x - it->start.x, at.y - it->start.y);
             ImRect visible(shifted(it->min, move), shifted(it->max, move));
             visible.Max.x = ImMin(visible.Max.x, at.x + width);
-            if (height < it->end.y - it->start.y) visible.Max.y = ImMin(visible.Max.y, at.y + height);
             if (!visible.Contains(point)) {
                 if (!held) continue;
                 spacing.outside = window;  // keep dragging, but don't click on release
@@ -1437,78 +1414,6 @@ struct RetainedCapture {
 
 // The public draw-list methods, independent of the ImGui primitives used to
 // implement widgets. Only the view's own canvas and its retained children move.
-inline void clip_stack(RetainedCapture* c, void* project, bool inspect, const Sides* work, bool grow) {
-    if (!c || !c->active || c != capture_top()) return;
-    if (!c->clips) c->clips = std::make_unique<ClipLayout>();
-    c->clips->project = static_cast<PyObject*>(project);
-    c->clips->inspect = inspect;
-    if (project && grow) c->clips->grow = true;
-    if (work && c->window == c->context->CurrentWindow) {
-        // A pane changes the work area without becoming an item margin.
-        auto& previous = c->clips->work;
-        auto& window = *c->window;
-        window.DC.Indent.x += work->l - previous.l;
-        const float dx = ImMax(work->r, 0.f) - ImMax(previous.r, 0.f);
-        const float dy = ImMax(work->b, 0.f) - ImMax(previous.b, 0.f);
-        window.WorkRect.Max.x -= dx; window.ContentRegionRect.Max.x -= dx;
-        window.WorkRect.Max.y -= dy; window.ContentRegionRect.Max.y -= dy;
-        previous = *work;
-    }
-}
-
-inline const ImVec4* clip_bounds(const RetainedCapture* c) {
-    return c && c->clips && c->clips->grow ? &c->clips->bounds : nullptr;
-}
-
-// A retained image is already a resolved clip. Include its bounds in the
-// active push without creating a second level for its texture.
-inline void image_clip(ImDrawList* draw, ImVec2 a, ImVec2 b) {
-    auto* c = capture_top();
-    bool styled = c && c->clips && c->clips->project && draw == &c->draw;
-    if (styled && c->clips->current >= 0) {
-        auto& r = c->clips->regions[c->clips->current];
-        ClipLayout::include(r.placed, ImVec4(a.x + r.offset.x, a.y + r.offset.y,
-                                             b.x + r.offset.x, b.y + r.offset.y));
-    }
-    draw->PushClipRect(a, b, !styled);
-}
-inline int clip_current() {
-    auto* c = capture_top();
-    return c && c->clips && ImGui::GetWindowDrawList() == &c->draw ? c->clips->current : -1;
-}
-
-// A null list denotes an ImGui clip that also applies to widget input.
-inline void clip_push(ImDrawList* list, ImVec2 a, ImVec2 b, bool intersect) {
-    auto* c = capture_top();
-    auto* draw = list ? list : ImGui::GetWindowDrawList();
-    const bool styled = c && c->clips && c->clips->project && draw == &c->draw;
-    // Keep the child's original edges until apply() can enclose it.
-    if (list) list->PushClipRect(a, b, intersect && !styled);
-    else ImGui::PushClipRect(a, b, intersect && !styled);
-    if (!styled) return;
-    try {
-        c->clips->push(*draw, c->style, c->hits.size());
-    } catch (...) {
-        if (list) list->PopClipRect();
-        else ImGui::PopClipRect();
-        throw;
-    }
-    auto& spacing = style_margin();
-    if (spacing.window != c->window) {
-        spacing.window = c->window;
-        spacing.sides = &c->items;
-    }
-    spacing.hits = &c->hits;
-}
-
-inline void clip_pop(ImDrawList* list) {
-    auto* c = capture_top();
-    if (c && c->clips && c->clips->current >= 0 && (list ? list : ImGui::GetWindowDrawList()) == &c->draw)
-        c->clips->pop(c->draw, c->style, c->hits);
-    if (list) list->PopClipRect();
-    else ImGui::PopClipRect();
-}
-
 inline void show_hierarchy(RetainedCapture* c, bool on) {
     if (!c || !c->active || c != capture_top()) return;
     if (on && !c->styling) {
@@ -1763,8 +1668,6 @@ inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags)
 inline void visual_child(float right, float bottom) {
     style_child_set(true, right, bottom);
     auto* c = capture_top();
-    if (c && c->clips && c->clips->current >= 0)
-        c->clips->target(ImGui::GetCursorScreenPos(), c->clips->current);
     if (!c || !c->painted_groups || !c->painted_groups->used) return;
     auto& batch = c->painted_groups->batches[c->painted_groups->used-1];
     ImGuiWindow* w = ImGui::GetCurrentWindowRead();

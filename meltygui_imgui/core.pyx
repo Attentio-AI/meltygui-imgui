@@ -146,7 +146,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         float grown
         cimgui.ImVec4 displacement, outset
         RetainedCapture* above
-        void remap(float* x, float* y, float* wide, float& height)
+        void remap(float* x, float* y, float* wide, float height)
         bool unmap(cimgui.ImVec2& p)
 
 cdef extern from "relative_style.h" namespace "meltygui":
@@ -922,16 +922,12 @@ cdef class _DrawList(object):
         .. wraps::
             void PushClipRect(ImVec2 clip_rect_min, ImVec2 clip_rect_max, bool intersect_with_current_clip_rect = false)
         """
-        clip_push(self._ptr,
+        self._ptr.PushClipRect(
             _layout_pair(Clip, clip_rect_min_x, clip_rect_min_y),
             _layout_pair(Clip, clip_rect_max_x, clip_rect_max_y),
             intersect_with_current_clip_rect
         )
     
-    def _push_image_clip(self, left, top, right, bottom):
-        """Crop a retained image whose view has already resolved its clip."""
-        image_clip(self._ptr, _layout_pair(Clip, left, top), _layout_pair(Clip, right, bottom))
-
     def push_clip_rect_full_screen(self):
         """
         .. wraps::
@@ -945,7 +941,7 @@ cdef class _DrawList(object):
         .. wraps::
             void PopClipRect()
         """
-        clip_pop(self._ptr)
+        self._ptr.PopClipRect()
     
     def push_texture_id(self, texture_id):
         """
@@ -4945,7 +4941,6 @@ cdef class DrawCapture:
     cdef object _margin
     cdef object _margin_now
     cdef object _asked      # the margin rules told since the run began: its fills ask them as it ends (cascade)
-    cdef public object _clip_log
     cdef object _font       # the rules of its size and weight (refont), and those of the run that is drawing (fonts)
     cdef object _font_now
     cdef object _look       # the effects of relook, and those told since the run began (looks): their rules are borrowed
@@ -5179,11 +5174,6 @@ cdef class DrawCapture:
         if pull.x or pull.y or pull.z or pull.w:
             return _cast_ImVec4_tuple(pull)
 
-    @property
-    def _clip_bounds(self):
-        cdef const cimgui.ImVec4* rect = clip_bounds(self._capture)
-        if rect != NULL:
-            return rect.x, rect.y, rect.z, rect.w
     def remap(self, float x, float y, float width, float height):
         """Drawn (x, y, width, height) of a layout rectangle, clipped to its container."""
         if self._capture != NULL:
@@ -5366,7 +5356,6 @@ cdef class DrawCapture:
             link._capture.above = link._above._capture if link._above is not None else NULL
             link = link._above
         self._capture.begin_view(width, height, x, y, label)
-        self._clip_log = None
         self._asked = None
         self._font_now = None
         self._looks_now = None
@@ -13887,7 +13876,7 @@ def push_clip_rect(
             bool intersect_with_current_clip_rect
         )
     """
-    clip_push(NULL,
+    cimgui.PushClipRect(
         _layout_pair(Clip, clip_rect_min_x, clip_rect_min_y),
         _layout_pair(Clip, clip_rect_max_x, clip_rect_max_y),
         intersect_with_current_clip_rect
@@ -13899,7 +13888,7 @@ def pop_clip_rect():
     .. wraps::
         void PopClipRect()
     """
-    clip_pop(NULL)
+    cimgui.PopClipRect()
 
 
 cdef class _BeginEndGroup(object):
@@ -14834,33 +14823,3 @@ cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):
     p = t.read(op, v, wrap)
     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
                 owner.scalar(owner, v.y, p.y) if p.y else v.y)
-
-
-cdef extern from "retained_capture.h" namespace "meltygui":
-    void clip_push(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2, bool) except +
-    void clip_pop(cimgui.ImDrawList*) except +
-    int clip_current() except +
-    void clip_stack(RetainedCapture*, void*, bool, const LayoutSides*, bool) except +
-    const cimgui.ImVec4* clip_bounds(const RetainedCapture*)
-    void image_clip(cimgui.ImDrawList*, cimgui.ImVec2, cimgui.ImVec2) except +
-
-
-def _clip_stack(DrawCapture capture not None, project, bint inspect=False, work=None, bint grow=False):
-    """Resolve explicit clips on this capture. A pane also supplies its work area."""
-    cdef void* callback = NULL
-    cdef LayoutSides inset
-    cdef LayoutSides* area = NULL
-    if work is not None:
-        inset.l, inset.t, inset.r, inset.b = work
-        area = &inset
-    if project is not None:
-        if capture._asked is None:
-            capture._asked = []
-        capture._asked.append(project)
-        callback = <void*>project
-    clip_stack(capture._capture, callback, inspect, area, grow)
-
-
-def _clip_current():
-    """Index of the active clip in this capture, or -1 outside a recorded push."""
-    return clip_current()
