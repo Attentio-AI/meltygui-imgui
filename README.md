@@ -278,6 +278,12 @@ stationary for this query. A component of `None` means unknown. Inspect
 `tape.losses` for detected losses and record again after a branch changes
 which items are submitted. See [layout tests](tests/test_layout.py).
 
+In 2.0.25, [clip capture](meltygui_imgui/clip_layout.h) records explicit
+ImGui and draw-list clip pushes when MeltyGUI supplies a clip style.
+The active push owns the drawing and hits inside it. The compositor crops
+each retained image to its already resolved view. Equal rectangles can
+occupy separate levels. Cropping keeps the requested local origin.
+
 [Visual grouping](meltygui_imgui/visual_hierarchy.h) answers which marks
 belong together. [Placement](meltygui_imgui/visual_paint.h) shares coincident
 edges per side. Draw-list text can carry a visual leaf ID. Ordinary text

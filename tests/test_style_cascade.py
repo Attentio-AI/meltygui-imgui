@@ -67,6 +67,81 @@ def boxes():
     return marks
 
 
+def test_literal_clip_identifies_the_live_push_after_an_equal_clip_pops(frame):
+    capture = frame('coincident')
+
+    def paint():
+        imgui.core._clip_stack(capture, lambda index, parent, rect, outer: rect)
+        current = imgui.core._clip_current
+        path = [current()]
+        for _ in range(2):
+            imgui.push_clip_rect(12, 10, 135, 80, True)
+            path.append(current())
+        for _ in range(2):
+            imgui.pop_clip_rect()
+            path.append(current())
+        return path
+
+    assert run(capture, paint) == [-1, 0, 1, 0, -1]
+
+
+def test_literal_clip_keeps_origin_when_cropped_and_insets_coincident_sides(frame):
+    capture = frame('stack')
+
+    def project(index, parent, rect, outer):
+        return (-10, 10, 195, 94) if parent < 0 else (20, 16, 80, 70)
+
+    def paint():
+        imgui.core._clip_stack(capture, project)
+        draw = imgui.get_window_draw_list()
+        draw.push_clip_rect(10, 10, WIDE, TALL, False)
+        first = draw.vtx_buffer_size
+        draw.add_rect_filled(25, 20, 35, 30, GREY)
+        draw.push_clip_rect(40, 16, 100, 70, True)
+        draw.add_rect_filled(42, 20, 52, 30, DARK)
+        draw.pop_clip_rect()
+        draw.pop_clip_rect()
+        imgui.core._clip_stack(capture, None)
+        return first
+
+    first = run(capture, paint)
+    assert box(capture, first, first+4) == (5, 20, 15, 30)
+    assert box(capture, first+4, first+8) == (22, 20, 32, 30)
+    assert tuple(capture.draw_list.commands[0].clip_rect) == (0, 10, 195, 94)
+
+
+def test_literal_clip_error_restores_the_clip_stack(frame):
+    capture = frame('recovery')
+
+    def bad(*args):
+        raise ValueError('bad clip')
+
+    def paint():
+        imgui.core._clip_stack(capture, bad)
+        with pytest.raises(ValueError, match='bad clip'):
+            imgui.push_clip_rect(10, 10, 160, 90, True)
+        imgui.core._clip_stack(capture, None)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(1, 1, 4, 4, GREY)
+
+    run(capture, paint)
+    assert tuple(capture.draw_list.commands[0].clip_rect) == (0, 0, WIDE, TALL)
+
+
+def test_literal_clip_crops_both_hit_dimensions(frame):
+    capture = frame('limits')
+
+    def paint():
+        imgui.core._clip_stack(capture, lambda *args: (13, 14, 188, 86))
+        imgui.push_clip_rect(10, 10, WIDE, TALL, True)
+        imgui.set_cursor_screen_pos((140, 60))
+        imgui.invisible_button('target', 60, 40)
+        imgui.pop_clip_rect()
+
+    run(capture, paint)
+    assert capture.remap(140, 60, 60, 40) == (143, 64, 45, 22)
+
+
 def test_a_view_without_a_margin_is_drawn_as_written(frame):
     capture = frame('plain')
     marks = run(capture, boxes)
