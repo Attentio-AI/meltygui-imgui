@@ -105,6 +105,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
     void margin_scope(int step, bool id) except +
     int margin_depth()
+    cimgui.ImVec2 margin_offset()
     void visual_dummy(cimgui.ImVec2 size) except +
     unsigned int font_here()
     float font_inside(int depth)
@@ -135,6 +136,7 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
         bool scoped
+        int placed_axes
         bool has_spacing
         cimgui.ImVec2 caller_spacing
         void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops, bool body, bool paint) except +
@@ -5118,6 +5120,9 @@ cdef class DrawCapture:
         if self._capture != NULL and self._capture.has_spacing:
             return self._capture.caller_spacing.x, self._capture.caller_spacing.y
 
+    def _placed_axes(self, int axes):
+        if self._capture != NULL:
+            self._capture.placed_axes = axes
     def _body_margins(self, margin):
         self._sides(margin, True, False, True)
 
@@ -14235,6 +14240,10 @@ def pop_id():
     cimgui.PopID()
     margin_scope(-1, True)
 
+
+def _margin_offset():
+    cdef cimgui.ImVec2 offset = margin_offset()
+    return offset.x, offset.y
 
 def _margin_depth():
     return margin_depth()

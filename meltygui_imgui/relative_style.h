@@ -579,6 +579,7 @@ struct Style {
     ImVec2 whole;
     bool wraps = false;     // the view is as tall as its content: `whole.y` is its first pixel row
     bool gap_stops = false;
+    bool has_gap() const { return gap || !gap_fixed.none(); }
     void space(void* rule_, int shape_, const Sides& fixed, bool on, bool stops) {
         gap = rule_; gap_shape = shape_; gap_fixed = fixed; gap_on = on; gap_stops = stops;
     }
@@ -601,7 +602,7 @@ struct Style {
         return taken;
     }
     bool margin_room(void* rule_, int shape_, const Sides& fixed, const Sides& around, int kind,
-                     MarginDepth& depth, bool stops, Sides& out) {
+                     MarginDepth& depth, bool stops, Sides& out, bool perimeter = false) {
         out = Sides{0, 0, 0, 0};
         const int mask = rule_ ? style_mask(shape_) : 0;
         if (!(mask & 1 << STYLE_kind) && kind != STYLE_VIEW && kind != STYLE_BOX) return false;
@@ -612,9 +613,9 @@ struct Style {
         float got[4];
         const ImVec2 spacing = ImGui::GetStyle().ItemSpacing;
         const float half[] = {spacing.x * .5f, spacing.y * .5f, spacing.x * .5f, spacing.y * .5f};
-        // Plain canvas coordinates contain no implicit ImGui spacing.
+        // Only siblings share ItemSpacing. Flush edges and canvas coordinates start at zero.
         rule_ask(*this, rule_, shape_, mask, 4, false, &around.l, none, got,
-                 kind == STYLE_VIEW || separate ? half : none);
+                 !perimeter && (kind == STYLE_VIEW || separate) ? half : none);
         ask_kind = ask_depth = 0.0f;
         if (got[0] != got[0] || got[1] != got[1] || got[2] != got[2] || got[3] != got[3]) return false;
         depth.take(list);
@@ -624,7 +625,7 @@ struct Style {
     // Only Layer Flow asks for the live spacing. Legacy item margins have
     // already been resolved by their capture.
     Sides line_gap(const Sides* placed) {
-        if (!gap_stops || !(style_mask(gap_shape) & (1 << STYLE__written)))
+        if (measured_axis >= 0 || !gap_stops || !(style_mask(gap_shape) & (1 << STYLE__written)))
             return placed ? *placed : gap_fixed;
         MarginDepth depth = inner;
         if (placed) {
