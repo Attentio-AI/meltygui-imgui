@@ -71,6 +71,53 @@ def test_decoration_rgb_rule_preserves_idle_and_hover_opacity(frame):
     assert [c >> 24 & 127 for c in colours(capture)[::4]] == [20, 70]
 
 
+def test_scalar_rule_caps_decoration_rgb_and_keeps_each_marks_opacity(frame):
+    capture = layered(frame, 'band')
+    limit = lambda parent, delta: min(0.2, parent + delta)
+    capture.layers(decoration=[(1, limit)])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    for x, alpha in ((0, .08), (20, .65)):
+        draw.add_rect_filled(x, 0, x + 20, 20, (.5, .5, .5, alpha))
+    capture.end()
+    capture.buffers()
+    marks = colours(capture)[::4]
+    assert [grey(c) for c in marks] == [51, 51]
+    assert [c >> 24 & 127 for c in marks] == [10, 83]
+
+
+def test_scalar_rule_branches_per_channel_and_rechecks_live_inputs(frame):
+    capture = layered(frame, 'ink')
+    floor = [.3]
+    seen = []
+
+    def adjust(delta, parent):
+        value = max(parent + delta, floor[0])
+        seen.append((parent, delta))
+        return value if value < .6 else .5
+
+    def paint():
+        capture.begin(200, 100)
+        draw = imgui.get_window_draw_list()
+        draw.add_text(2, 2, (.5, .5, .5, .5), 'A')
+        capture.end()
+        capture.buffers()
+        return colours(capture)[0]
+
+    base = lambda: (.1, .4, .7, .5)
+    capture.layers(font_color=[(1, base), (2, adjust)])
+    result = paint()
+    assert len(seen) == 3 and all(type(p) is type(d) is float for p, d in seen)
+    assert paint() == result and len(seen) == 3
+    floor[0] = .4
+    assert imgui.style_changed(adjust)
+    changed = paint()
+    capture.layers(font_color=[(3, lambda: (.3, .4, .5, .5))])
+    assert paint() == result
+    capture.layers(font_color=[(4, lambda: (.4, .4, .5, .5))])
+    assert paint() == changed
+
+
 def test_a_failed_foreground_rule_does_not_escape_into_the_next_capture(frame):
     def fail():
         raise ValueError('accent')

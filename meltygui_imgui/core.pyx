@@ -4420,6 +4420,11 @@ cdef int _STYLE_PARENT = _style_names.index('parent')
 cdef int _STYLE_DELTA = _style_names.index('delta')
 cdef int _STYLE_WRITTEN = _style_names.index('_written')
 
+
+class _ScalarComparison(TypeError):
+    """An ordering operation on a style argument needs individual numbers."""
+
+
 @cython.freelist(16)
 cdef class StyleValue:
     """The `parent` and `delta` of a background (RGBA), radius (clockwise from top left)
@@ -4470,7 +4475,11 @@ cdef class StyleValue:
         return self.values[place]
 
     def __richcmp__(self, other, int op):
-        if op != 2 and op != 3 or not isinstance(other, (StyleValue, tuple, list)):
+        if op != 2 and op != 3:
+            if isinstance(other, (StyleValue, int, float)):
+                raise _ScalarComparison('Ordering style values requires a scalar style rule')
+            return NotImplemented
+        if not isinstance(other, (StyleValue, tuple, list)):
             return NotImplemented
         return (_style_tuple(self) == tuple(other)) == (op == 2)
 
@@ -4585,6 +4594,30 @@ cdef object _style_each(a, b, int op):
     return out
 
 
+cpdef _style_call(rule, arguments):
+    """Try the whole value first. Only a style comparison requests a scalar pass."""
+    cdef int at, count
+    cdef StyleValue value
+    try:
+        return rule(*arguments)
+    except _ScalarComparison:
+        for arg in arguments:
+            if isinstance(arg, StyleValue):
+                value = arg
+                break
+        else:
+            raise
+
+    count = 3 if value.colour else value.count
+    answer = []
+    for at in range(count):
+        parts = [arg[at] if isinstance(arg, StyleValue) else arg for arg in arguments]
+        answer.append(rule(*parts))
+    if value.colour:
+        answer.append(None)     # keep incoming opacity, even when alpha was set by a preceding layer
+    return answer
+
+
 cdef float _style_number(answer) except? -1.0:
     """A rule's answer for one value. None, and no number a float holds (inf, 1e39), is NaN: as
     written, for a margin, a colour and a corner."""
@@ -4622,7 +4655,7 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                 else:
                     arguments.append(_style_value(given + place * 4, count, colour))
                 places >>= 4
-            answer = (<object>rule)(*arguments)
+            answer = (<object>rule)(*arguments) if each else _style_call(<object>rule, arguments)
             if each:
                 styled[at] = _style_number(answer)
             elif isinstance(answer, StyleValue):

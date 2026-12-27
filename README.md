@@ -117,8 +117,13 @@ child windows:
 
 Channels are extended Rec. 2020 (the sRGB curve, no ceiling). A colour
 that ends outside sRGB is packed on the host's HDR curve, given once with
-`set_style_curve(range, octaves)`. A rule is asked once per pair of parent and offset;
-`forget_styles()` drops the answers when a rule is replaced. What a rule raises is
+`set_style_curve(range, octaves)`. The binding caches one answer per pair of parent
+and offset. An ordering comparison on a `StyleValue`, including Python's `min` and
+`max`, restarts the rule with floats for each RGB channel, corner or side.
+For example, `lambda parent, delta: min(0.2, parent + delta)` caps RGB and keeps
+opacity. Keep rules free of side effects. Comparing an individual channel
+like `parent.r` keeps the whole value available.
+`forget_styles()` drops answers when a rule is replaced. What a rule raises is
 raised by `buffers()`.
 
 From 2.0.8 corner radii are relative the same way: `restyle(..., radius=rule)` asks
