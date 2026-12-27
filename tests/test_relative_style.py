@@ -789,6 +789,25 @@ def test_parent_plus_delta_draws_outlines_as_written(frame):
     assert drawn[0] == drawn[1]
 
 
+def test_decoration_leaves_outlines_relative_to_their_fill(frame):
+    capture = frame('outlines')
+    capture.restyle(step)
+    capture.layers(background=[(1, (.1, .1, .1, 0))], outline=[(1, 1.)], decoration=[(1, lambda: .8)])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (.2, .2, .2))
+    colour = (.4, .4, .4)
+    draw.add_rect(5, 5, 60, 60, colour, 6)
+    draw.add_circle(90, 30, 15, colour)
+    draw.add_triangle(120, 10, 140, 30, 120, 50, colour)
+    end = draw.vtx_buffer_size
+    draw.add_line(5, 70, 150, 70, colour)
+    capture.end()
+    packed = colours(capture)
+    assert {grey(c) for c in packed[4:end]} <= {127, 128}
+    assert grey(packed[end]) == 204
+
+
 def test_an_outline_keeps_its_outer_edge_and_other_strokes_their_width(frame):
     drawn = {}
     # Whole pixels: ImGui draws those from a texture, whose fringe is placed apart from the one it builds for a fraction.

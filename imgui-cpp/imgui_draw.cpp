@@ -700,11 +700,12 @@ void ImDrawList::AddPolyline(const ImVec2* points, const int points_count, ImU32
 {
     if (points_count < 2)
         return;
+    const bool closed = (flags & ImDrawFlags_Closed) != 0;
     if (meltygui::Style* style = meltygui::style_top())
         if (!style->busy)
-            col = style->mark(points[0], col);
+            // Closed outlines follow their fill. Only open strokes take the decoration rule.
+            col = closed ? style->mark(style->under(points[0]), col) : style->mark(points[0], col);
 
-    const bool closed = (flags & ImDrawFlags_Closed) != 0;
     const ImVec2 opaque_uv = _Data->TexUvWhitePixel;
     const int count = closed ? points_count : points_count - 1; // The number of line segments we need to draw
     const bool thick_line = (thickness > _FringeScale);
