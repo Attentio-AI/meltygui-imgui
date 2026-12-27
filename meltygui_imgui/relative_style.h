@@ -6,8 +6,7 @@
 //   - fill(): an opaque filled rectangle is a level. Its colour is what the rule makes of the level
 //     under it and of its own offset from that level as written. What is drawn inside it later sits on it.
 //   - ink(): text can specify its own offset from the resolved fill or transform the incoming one.
-//   - mark(): other shapes and text without a font colour rule keep their
-//     written offset from the level it is drawn on.
+//   - mark(): shapes follow the fill under them unless decoration changes their colour.
 // A colour is worked on as extended Rec. 2020: Rec. 2020 primaries, the sRGB curve, no ceiling, so a result
 // above white is packed as an HDR colour and nothing is clamped but black.
 // Corner radii go the same way, with a rule of their own (Style::round): the four radii of a level
@@ -415,7 +414,7 @@ struct Style {
     // The layers in force (Slots, above Level), each property its own list. When `layered`, fills
     // and outlines are folded through them and the single rules above are not asked.
     bool layered = false;
-    Slots tones, rounds, strokes, inks;
+    Slots tones, rounds, strokes, inks, marks;
     // Corners are the style's to draw (imgui_draw.cpp): a rule of radii, or a layer that gives them.
     bool turning() const { return layered ? !rounds.empty() : round != nullptr; }
     bool colors_text() const { return layered && !inks.empty(); }
@@ -922,27 +921,29 @@ struct Style {
         return fabsf(a.x - lo.x) <= STYLE_HUG && fabsf(a.y - lo.y) <= STYLE_HUG && fabsf(c.x - hi.x) <= STYLE_HUG
                && (fabsf(c.y - hi.y) <= STYLE_HUG || (view && whole.y <= 1.0f));
     }
-    // Keep the last text result and the fill it was relative to. Background-only
-    // layers carry that difference forward without rounding at every step.
-    ImU32 ink(int at, ImU32 col) {
+    // Background-only layers carry the difference forward without rounding at each step.
+    // Text offsets start at the background. Decoration offsets start at the incoming mark.
+    ImU32 foreground(int at, ImU32 col, const Slots& layers, bool text) {
         const Level& l = levels[at];
-        Tone value = inks.front().rule ? unpack_tone(col) : Tone{};
+        Tone value = !text || layers.front().rule ? unpack_tone(col) : Tone{};
         value.a = ((col >> 24) & 127) / 127.0f;
         const float* before = &l.written.r;
         size_t stage = 0;
-        for (const Slot& slot : inks) {
+        for (const Slot& slot : layers) {
             // Match in application order, including repeated layers. A block
             // opened after the fill was painted sees its finished colour.
             while (stage < l.tones.size() && l.tones[stage].id != slot.id) ++stage;
+            const float* prior = stage ? l.tones[stage-1].value : &l.written.r;
             const float* bg = stage < l.tones.size() ? l.tones[stage++].value : &l.styled.r;
+            const Tone delta = {value.r - before[0], value.g - before[1], value.b - before[2], value.a - bg[3]};
+            const Tone base = text ? Tone{bg[0], bg[1], bg[2], value.a}
+                                   : Tone{prior[0] + delta.r, prior[1] + delta.g, prior[2] + delta.b, value.a};
             if (!slot.rule) {
-                value = {bg[0] + slot.add[0], bg[1] + slot.add[1], bg[2] + slot.add[2], value.a + slot.add[3]};
+                value = {base.r + slot.add[0], base.g + slot.add[1], base.b + slot.add[2], base.a + slot.add[3]};
             } else {
-                const Tone delta = {value.r - before[0], value.g - before[1], value.b - before[2], value.a - bg[3]};
-                const Tone base = {bg[0], bg[1], bg[2], value.a};
                 Tone answer;
                 ask_depth = (float)std::max(0, l.fills - 1);
-                rule_ask(*this, slot.rule, slot.shape, slot.mask, 4, 2, bg, &delta.r, &answer.r, &base.r);
+                rule_ask(*this, slot.rule, slot.shape, slot.mask, 4, text ? 2 : 3, bg, &delta.r, &answer.r, &base.r);
                 ask_depth = 0;
                 if (std::isnan(answer.r) && std::isnan(answer.g) && std::isnan(answer.b)) continue;
                 const Tone keep = {bg[0] + delta.r, bg[1] + delta.g, bg[2] + delta.b, bg[3] + delta.a};
@@ -960,9 +961,10 @@ struct Style {
         value.b += l.styled.b - before[2];
         return pack_tone(value, (ImU32)(ImClamp(value.a, 0.0f, 1.0f) * 127.0f + 0.5f) << 24);
     }
-    // A colour drawn at `p`: moved by what the level under it moved.
+    ImU32 ink(int at, ImU32 col) { return foreground(at, col, inks, true); }
     ImU32 mark(const ImVec2& p, ImU32 col) {
-        return mark(under(p), col);
+        const int at = under(p);
+        return layered && !marks.empty() ? foreground(at, col, marks, false) : mark(at, col);
     }
     ImU32 mark(int at, ImU32 col) {
         const Level& l = levels[at];
@@ -1119,7 +1121,7 @@ struct FontRules {
     // and `weights` above are not asked. A family and a place stay the nearest style's.
     bool layered = false;
     Slots size_layers, weight_layers;
-    Slots inks, tones;  // Immediate roots have no DrawCapture to carry their colours.
+    Slots inks, tones, marks;  // Immediate roots have no DrawCapture to carry their colours.
     bool steps() const {
         if (layered)
             for (const Slots* by : {&size_layers, &weight_layers})

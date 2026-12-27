@@ -43,10 +43,6 @@ cimport ansifeed
 cimport internal
 
 cdef extern from "relative_style.h" namespace "meltygui":
-    cdef cppclass Style:
-        cimgui.ImVec2 origin
-    Style* style_top()
-    void style_use(Style* next)
     # Ordered layers of a property, from outermost to innermost.
     cdef cppclass Slot:
         void* rule
@@ -58,6 +54,12 @@ cdef extern from "relative_style.h" namespace "meltygui":
     cdef cppclass Slots:
         void clear()
         void push_back(const Slot&) except +
+        void swap(Slots&)
+    cdef cppclass Style:
+        cimgui.ImVec2 origin
+        Slots marks
+    Style* style_top()
+    void style_use(Style* next)
     int style_mask(int shape)
     cdef cppclass FontRule:
         void* rule
@@ -71,6 +73,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
         Slots weight_layers
         Slots inks
         Slots tones
+        Slots marks
         FontRule sizes
         FontRule weights
         FontRule faces
@@ -132,8 +135,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void reoutline(void* rule, int shape, float width, bool on)
         void rules(void* rule, int shape, void* round, int round_shape, void* outline, int outline_shape,
                    float outline_width, bool outlining)
-        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks, bool on)
-        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks)
+        void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks, const Slots& marks, bool on)
+        void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks, const Slots& marks)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
         bool scoped
         int placed_axes
@@ -4601,7 +4604,9 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
     cdef int at, value, places, place
     cdef float got[4]
     cdef StyleValue whole
-    cdef bint colour = each == 2
+    cdef bint colour = each >= 2
+    # A mark with no explicit alpha keeps its opacity, even when a rule's answer is cached.
+    cdef float alpha = _STYLE_NONE if each == 3 else 1.0
     if colour:
         each = 0
     try:
@@ -4623,7 +4628,7 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
             elif isinstance(answer, StyleValue):
                 whole = answer
                 if colour and whole.count == 3:
-                    styled[3] = 1.0
+                    styled[3] = alpha
                     count = 3
                 if whole.count != count:
                     raise TypeError(f'a style rule answers a number or {count} of them: got {whole.count}')
@@ -4631,10 +4636,10 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                     styled[value] = <float>whole.values[value] if -FLT_MAX <= whole.values[value] <= FLT_MAX else _STYLE_NONE
             elif isinstance(answer, (tuple, list)):
                 if colour and len(answer) == 3:
-                    styled[3] = 1.0
+                    styled[3] = alpha
                     count = 3
                 elif colour and len(answer) != 4:
-                    raise TypeError('background needs RGB or RGBA (3 or 4 channels)')
+                    raise TypeError('colour needs RGB or RGBA (3 or 4 channels)')
                 if len(answer) != count:
                     raise TypeError(f'a style rule answers a number or {count} of them: got {len(answer)}')
                 for value in range(count):
@@ -4644,7 +4649,7 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
             else:
                 got[0] = _style_number(answer)
                 if colour:
-                    styled[3] = 1.0
+                    styled[3] = alpha
                     count = 3
                 for value in range(count):
                     styled[value] = got[0]
@@ -4842,6 +4847,8 @@ cdef FontRules _fonts_told(font, weight, face, level, layers=None) except *:
         if len(layers) > 2:
             _slots(layers[2], 4, &told.inks, [])
             _slots(layers[3], 4, &told.tones, [])
+        if len(layers) > 4:
+            _slots(layers[4], 4, &told.marks, [])
     told.sizes = _font_told(font)
     told.weights = _font_told(weight)
     told.faces = _font_told(face)
@@ -5298,7 +5305,7 @@ cdef class DrawCapture:
                             ring, width, outline is not None)
         self._now = rule, radius, outline
 
-    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True, font_color=None):
+    def layers(self, background=None, radius=None, outline=None, bint running=False, bint on=True, font_color=None, decoration=None):
         """The layers of a style context for fills and outlines, outer first, in place of the
         single rules of ``restyle``: for each property the ``(id, entry)`` of every layer that
         gives it. ``id`` names the layer, the same number wherever it is in force. An entry is
@@ -5313,22 +5320,24 @@ cdef class DrawCapture:
 
         For ``font_color`` the parent is the styled fill under this run of text. A literal
         pins RGB to an offset from that fill. A rule sees the incoming text minus the fill as delta.
+        For ``decoration`` the same rules apply to marks, with offsets added to the mark itself.
         ``running``: for what is drawn from here on in the run that is drawing (a block in the
         view's body); otherwise for the runs from now on. ``on`` False: the rules of ``restyle``
         again. ``restyle`` still says whether a run is styled at all."""
         if self._capture == NULL:
             raise RuntimeError('Closed DrawCapture')
-        cdef Slots tones, rounds, strokes, inks
+        cdef Slots tones, rounds, strokes, inks, marks
         keep = []
         _slots(background, 4, &tones, keep)
         _slots(radius, 4, &rounds, keep)
         _slots(outline, 1, &strokes, keep)
         _slots(font_color, 4, &inks, keep)
+        _slots(decoration, 4, &marks, keep)
         if running:
             if self._layers_now is None:
                 self._layers_now = []
             self._layers_now.append(keep)
-            self._capture.layers_now(tones, rounds, strokes, inks)
+            self._capture.layers_now(tones, rounds, strokes, inks, marks)
         else:
             if self._capture.active and self._layers:
                 # The run that is drawing wrote its fills under the rules this replaces.
@@ -5336,7 +5345,7 @@ cdef class DrawCapture:
                     self._layers_now = []
                 self._layers_now.append(self._layers)
             self._layers = keep
-            self._capture.relayer(tones, rounds, strokes, inks, on)
+            self._capture.relayer(tones, rounds, strokes, inks, marks, on)
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run
@@ -5479,13 +5488,18 @@ cdef class DrawCapture:
 
 
 @contextmanager
-def _foreground(DrawCapture owner, float x, float y):
+def _foreground(DrawCapture owner, float x, float y, decoration=None):
     """Draw marks over a finished view using the fills under them in its last capture."""
+    global _style_error
     cdef Style* previous = style_top()
+    cdef Slots saved
     cdef Style* scope = NULL
     cdef cimgui.ImVec2 origin
     if owner is not None and owner._capture != NULL and owner._capture.styling:
         scope = &owner._capture.style
+        if decoration is not None:
+            _slots(decoration, 4, &saved, [])
+            scope.marks.swap(saved)
         origin = scope.origin
         scope.origin.x, scope.origin.y = x, y
     style_use(scope)
@@ -5495,6 +5509,12 @@ def _foreground(DrawCapture owner, float x, float y):
         style_use(previous)
         if scope != NULL:
             scope.origin = origin
+            if decoration is not None:
+                scope.marks.swap(saved)
+    if _style_error is not None:
+        error, _style_error = _style_error, None
+        raise error
+
 
 def begin_retained_frame(float width, float height):
     """Start a retained local drawing frame in the current context.

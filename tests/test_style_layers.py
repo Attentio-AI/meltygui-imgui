@@ -39,6 +39,51 @@ def layered(frame, name, *background):
     return capture
 
 
+def test_decoration_offsets_marks_independently_of_text_and_fills(frame):
+    capture = frame('marks')
+    capture.restyle(keep)
+    capture.layers(decoration=[(1, (.2, .2, .2, 0))])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    draw.add_rect_filled(0, 0, 200, 100, (.2, .2, .2))
+    draw.add_text(10, 10, (.3, .3, .3), 'A')
+    draw.add_rect_filled(30, 5, 32, 60, (.4, .4, .4, .5))
+    draw.add_triangle_filled(40, 10, 50, 20, 40, 30, (.5, .5, .5))
+    capture.layers(decoration=[(2, lambda: (.1, .1, .1, .25))], running=True)
+    draw.add_line(70, 10, 70, 50, (.5, .5, .5))
+    capture.layers(running=True)
+    draw.add_rect_filled(80, 5, 82, 60, (.4, .4, .4))
+    capture.end()
+    packed = colours(capture)
+    assert [grey(packed[i]) for i in (0, 4, 8, 12, -5, -1)] == pytest.approx([51, 77, 153, 179, 26, 102], abs=1)
+    assert packed[8] >> 24 == 0x80 | 64
+    assert any(c >> 24 == 0x80 | 32 for c in packed[15:-4])
+
+
+def test_decoration_rgb_rule_preserves_idle_and_hover_opacity(frame):
+    capture = layered(frame, 'grips')
+    capture.layers(decoration=[(1, lambda: (.8, .8, .8))])
+    capture.begin(200, 100)
+    draw = imgui.get_window_draw_list()
+    for alpha in (.16, .55):
+        draw.add_rect_filled(2, 4, 4, 20, (.5, .5, .5, alpha))
+    capture.end()
+    assert [c >> 24 & 127 for c in colours(capture)[::4]] == [20, 70]
+
+
+def test_a_failed_foreground_rule_does_not_escape_into_the_next_capture(frame):
+    def fail():
+        raise ValueError('accent')
+
+    owner = layered(frame, 'owner')
+    owner.begin(160, 60)
+    owner.end()
+    with pytest.raises(ValueError, match='accent'):
+        with imgui.core._foreground(owner, 0, 0, decoration=[(1, fail)]):
+            imgui.get_window_draw_list().add_rect_filled(0, 0, 2, 60, (.4, .4, .4))
+    owner.buffers()
+
+
 def test_font_color_is_pinned_to_each_styled_fill_and_leaves_marks_alone(frame):
     capture = frame('ink')
     capture.restyle(keep)
