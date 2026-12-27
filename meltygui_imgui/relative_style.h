@@ -87,6 +87,9 @@ struct ItemMargin {
     const Sides* sides = nullptr;
     const void* window = nullptr;
     float right = 0;     // the previous item, even across a style pop
+    ImVec2 pad, extent;  // trailing room for a wrapped style block
+    int depth = 0, last = -1;
+    bool canvas = false;  // custom draw-list allocation with its own placement
     bool child = false;
     ImVec2 pull;         // trailing sides of a child view
     std::vector<ItemHit>* hits = nullptr;
@@ -621,9 +624,13 @@ struct Style {
     // Only Layer Flow asks for the live spacing. Legacy item margins have
     // already been resolved by their capture.
     Sides line_gap(const Sides* placed) {
-        if (!gap_on || !gap_stops || !(style_mask(gap_shape) & (1 << STYLE__written)))
-            return placed ? *placed : Sides{};
+        if (!gap_stops || !(style_mask(gap_shape) & (1 << STYLE__written)))
+            return placed ? *placed : gap_fixed;
         MarginDepth depth = inner;
+        if (placed) {
+            depth.list = gap;
+            depth.count = style_margin().depth;
+        }
         Sides result;
         room(gap, gap_shape, gap_fixed, levels.front().edge, STYLE_VIEW, depth, true, result);
         return result;
@@ -722,7 +729,8 @@ struct Style {
         look = nullptr;
         rows.clear();
         row_of.clear();
-        gap_on = cascades = false;
+        gap_on = gap_stops = cascades = false;
+        gap_fixed = {}; gap = nullptr;
         measured_axis = -1;
         laid.clear();
         controls.clear();
@@ -733,7 +741,9 @@ struct Style {
         for (auto& s : seen) s.under = -1;
     }
     // The last fill drawn that holds the point, or the rectangle. 0: none, the view's own ground.
-    int under(const ImVec2& p) const {
+    ImVec2 origin;     // The canvas origin when drawing on another list.
+    int under(ImVec2 p) const {
+        p.x -= origin.x; p.y -= origin.y;
         for (int i = (int)levels.size() - 1; i > 0; --i) {
             const Level& l = levels[i];
             if (!separate && l.kind == separate_list) continue;
@@ -742,7 +752,9 @@ struct Style {
         }
         return 0;
     }
-    int under(const ImVec2& a, const ImVec2& c, bool widget = false) const {
+    int under(ImVec2 a, ImVec2 c, bool widget = false) const {
+        a.x -= origin.x; a.y -= origin.y;
+        c.x -= origin.x; c.y -= origin.y;
         for (int i = (int)levels.size() - 1; i > 0; --i) {
             const Level& l = levels[i];
             if (!separate && l.kind == separate_list) continue;
@@ -1026,6 +1038,7 @@ inline Style*& style_top() {
     return value;
 }
 
+inline void style_use(Style* next) { style_top() = next; }
 // --- Fonts ---------------------------------------------------------------------------------------
 // Sizes are authored points (a font baked for 18 is 18 at any UI scale), weights 100 to 900.
 // Lever: the range a rule's answer is kept in. The host bakes no font outside it (MeltyGUI:

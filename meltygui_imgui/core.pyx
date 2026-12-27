@@ -43,6 +43,10 @@ cimport ansifeed
 cimport internal
 
 cdef extern from "relative_style.h" namespace "meltygui":
+    cdef cppclass Style:
+        cimgui.ImVec2 origin
+    Style* style_top()
+    void style_use(Style* next)
     # Ordered layers of a property, from outermost to innermost.
     cdef cppclass Slot:
         void* rule
@@ -99,6 +103,9 @@ cdef extern from "relative_style.h" namespace "meltygui":
 
 cdef extern from "retained_capture.h" namespace "meltygui":
     bool frame_active()
+    void margin_scope(int step, bool id) except +
+    int margin_depth()
+    void visual_dummy(cimgui.ImVec2 size) except +
     unsigned int font_here()
     float font_inside(int depth)
     void font_loose_open(const FontRules& by, int which, float place) except +
@@ -114,6 +121,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         cimgui.ImDrawList* draw_at(int index) except +
         cimgui.ImDrawList draw
         bool active
+        bool styling
+        Style style
         int floating
         bool floats_at(float x, float y)
         void restyle(void* rule, int shape, bool tinted, float r, float g, float b, bool portal)
@@ -125,7 +134,10 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         void relayer(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks, bool on)
         void layers_now(const Slots& tones, const Slots& rounds, const Slots& strokes, const Slots& inks)
         void remargin(void* rule, int shape, float l, float t, float r, float b, bool on, bool scrolls, bool stops) except +
-        void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops) except +
+        bool scoped
+        bool has_spacing
+        cimgui.ImVec2 caller_spacing
+        void margins(void* rule, int shape, float l, float t, float r, float b, bool on, bool stops, bool body, bool paint) except +
         void rescroll(float x, float y)
         void refont(const FontRules& by, bool on, const RetainedCapture* above, bool placed, float place)
         void font_rules(const FontRules& by, bool on) except +
@@ -5094,7 +5106,22 @@ cdef class DrawCapture:
             raise RuntimeError('Closed DrawCapture')
         self._capture.font_around(token)
 
-    cdef _sides(self, margin, bint running, bint scrolls=False):
+    def _scope_margins(self, spacing=None):
+        if self._capture == NULL:
+            raise RuntimeError('Closed DrawCapture')
+        self._capture.scoped = True
+        if spacing is not None:
+            self._capture.caller_spacing.x, self._capture.caller_spacing.y = spacing
+            self._capture.has_spacing = True
+
+    def _caller_spacing(self):
+        if self._capture != NULL and self._capture.has_spacing:
+            return self._capture.caller_spacing.x, self._capture.caller_spacing.y
+
+    def _body_margins(self, margin):
+        self._sides(margin, True, False, True)
+
+    cdef _sides(self, margin, bint running, bint scrolls=False, bint body=False):
         """Tell the capture a margin: None, four sides, or a rule for all sides."""
         cdef void* rule = NULL
         cdef int shape = 0
@@ -5115,7 +5142,8 @@ cdef class DrawCapture:
             left, top, right, bottom = margin
         if running:
             self._margin_now = margin
-            self._capture.margins(rule, shape, left, top, right, bottom, margin is not None, stops)
+            self._capture.margins(rule, shape, left, top, right, bottom, margin is not None, stops,
+                                  body, not self._capture.scoped or getattr(margin, '_painted', False))
         else:
             if self._capture.active and callable(self._margin):
                 # The run that is drawing wrote its fills under the rule this replaces: kept as a pushed one is.
@@ -5444,6 +5472,24 @@ cdef class DrawCapture:
         if self._capture != NULL:
             del self._capture
 
+
+@contextmanager
+def _foreground(DrawCapture owner, float x, float y):
+    """Draw marks over a finished view using the fills under them in its last capture."""
+    cdef Style* previous = style_top()
+    cdef Style* scope = NULL
+    cdef cimgui.ImVec2 origin
+    if owner is not None and owner._capture != NULL and owner._capture.styling:
+        scope = &owner._capture.style
+        origin = scope.origin
+        scope.origin.x, scope.origin.y = x, y
+    style_use(scope)
+    try:
+        yield
+    finally:
+        style_use(previous)
+        if scope != NULL:
+            scope.origin = origin
 
 def begin_retained_frame(float width, float height):
     """Start a retained local drawing frame in the current context.
@@ -13046,7 +13092,7 @@ def dummy(width, height):
     .. wraps::
         void Dummy(const ImVec2& size)
     """
-    cimgui.Dummy(_layout_pair(Dummy, width, height))
+    visual_dummy(_layout_pair(Dummy, width, height))
 
 
 def child_dummy(width, height, float right=0, float bottom=0):
@@ -13908,7 +13954,7 @@ cdef class _BeginEndGroup(object):
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        cimgui.EndGroup()
+        end_group()
 
     def __repr__(self):
         return "{}()".format(
@@ -13968,6 +14014,7 @@ def begin_group():
         void BeginGroup()
     """
     cimgui.BeginGroup()
+    margin_scope(1, False)
     return _BeginEndGroup.__new__(_BeginEndGroup)
 
 
@@ -13977,6 +14024,7 @@ def end_group():
     .. wraps::
         void EndGroup()
     """
+    margin_scope(-1, False)
     cimgui.EndGroup()
 
 
@@ -14175,6 +14223,7 @@ def push_id(str str_id):
         PushID(const char* str_id)
     """
     cimgui.PushID(_bytes(str_id))
+    margin_scope(1, True)
 
 
 def pop_id():
@@ -14184,6 +14233,12 @@ def pop_id():
         PopID()
     """
     cimgui.PopID()
+    margin_scope(-1, True)
+
+
+def _margin_depth():
+    return margin_depth()
+
 
 def _ansifeed_text_ansi(str text):
     """Add ANSI-escape-formatted text to current widget stack.

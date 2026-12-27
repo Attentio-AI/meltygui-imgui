@@ -103,6 +103,10 @@ struct RetainedCapture {
     bool edge_stops = false;
     Sides edges = {0, 0, 0, 0};
     bool margined = false;
+    bool scoped = false;  // Melty lays the perimeter out once, in the caller.
+    ImVec2 caller_spacing, saved_spacing;
+    bool has_spacing = false;
+    Sides inherited = {};  // baseline spacing inside a view
     Sides margin = {0, 0, 0, 0};    // this run's own margin: what `edge` made of the margin around
     Sides chain = {0, 0, 0, 0};     // the margin what is in it sees around itself: its own, or the one around when it took none
     MarginDepth deep, above_deep;   // margins inside this view and inside its parent
@@ -192,6 +196,14 @@ struct RetainedCapture {
         window_depth = context->CurrentWindowStack.Size;
         font_begin();       // before the stacks are counted: the view's font is not its body's to pop
         stack_sizes.SetToCurrentState();
+        // A cached body may run without its caller's pushed ItemSpacing.
+        saved_spacing = context->Style.ItemSpacing;
+        if (parent && scoped) {
+            caller_spacing = saved_spacing;
+            has_spacing = true;
+        } else if (has_spacing) {
+            context->Style.ItemSpacing = caller_spacing;
+        }
         table_at_begin = context->CurrentTable;
         tab_at_begin = context->CurrentTabBar;
         child_draw_count = 0;
@@ -202,6 +214,7 @@ struct RetainedCapture {
         margin_above = style_margin();
         style_margin() = ItemMargin();
         margin = items = band = chain = Sides{0, 0, 0, 0};
+        inherited = {};
         outset = ImVec4();
         deferred = false;
         given = ImVec2(width, height);
@@ -1028,15 +1041,21 @@ struct RetainedCapture {
     void lay(const Sides& now) {
         ImGuiWindowTempData& dc = window->DC;
         auto& spacing = style_margin();
-        // A line start has no left neighbour. SameLine can consume the gap.
-        const float indent = ImMax(now.l, 0.f) - ImMax(items.l, 0.f);
+        // A block can change the space around its contents. Inherited spacing
+        // separates siblings only, even when their parent has just one child.
+        auto excess = [](float side, float base) { return ImMax(side - base, 0.f); };
+        const float indent = excess(now.l, inherited.l) - excess(items.l, inherited.l);
         const float x = dc.CursorPos.x == dc.Indent.x ? indent : now.l - items.l;
         dc.CursorPos.x = ImMax(0.f, dc.CursorPos.x + x);
         dc.Indent.x += indent;
-        const float shift = dc.CursorMaxPos.y > 0 ? now.t - items.t : ImMax(now.t, 0.f) - ImMax(items.t, 0.f);
-        dc.CursorPos.y = ImMax(0.f, dc.CursorPos.y + shift);
-        const float dx = ImMax(now.r, 0.f) - ImMax(items.r, 0.f);
-        const float dy = ImMax(now.b, 0.f) - ImMax(items.b, 0.f);
+        if (!scoped || dc.CurrLineSize.y == 0) {
+            const float shift = dc.CursorMaxPos.y > 0 ? now.t - items.t :
+                excess(now.t, inherited.t) - excess(items.t, inherited.t);
+            dc.CursorPos.y = ImMax(0.f, dc.CursorPos.y + shift);
+        }
+        const float dx = excess(now.r, inherited.r) - excess(items.r, inherited.r);
+        const float dy = excess(now.b, inherited.b) - excess(items.b, inherited.b);
+        if (scoped) spacing.pad = ImVec2(excess(now.r, inherited.r), excess(now.b, inherited.b));
         window->WorkRect.Max.x -= dx; window->ContentRegionRect.Max.x -= dx;
         window->WorkRect.Max.y -= dy; window->ContentRegionRect.Max.y -= dy;
         items = now;
@@ -1045,7 +1064,7 @@ struct RetainedCapture {
         if (items.negative() || (styling && (style.gap || !style.gap_fixed.none()))) spacing.hits = &hits;
         // Delay the view boundary until after placement. Otherwise ImGui
         // discards text and clips just below the viewport before it can move.
-        if (!deferred && styling && (style.gap || style.gap_fixed.negative()) && draw._ClipRectStack.Size == 1) {
+        if (!deferred && styling && style.gap_on && (style.gap || style.gap_fixed.negative()) && draw._ClipRectStack.Size == 1) {
             deferred = true;
             window->ClipRect.Max = ImVec2(ImMax(given.x, 8192.f), ImMax(given.y, 8192.f));
             draw.PopClipRect();
@@ -1061,7 +1080,12 @@ struct RetainedCapture {
             around = parent->chain; flow = parent->items;
             deep = parent->deep;
             surrounded = false;
-            reaching(parent->origin, parent->given, ImVec2(parent->band.r + parent->reach.r + flow.r, parent->band.b + parent->reach.b + flow.b));
+            // Filling descendants all reach the same far edges. Remember
+            // only the block's extra space for redraws outside the caller.
+            const ImVec2 pad = scoped ? margin_above.pad : ImVec2(flow.r, flow.b);
+            above_clear = ImVec2(parent->band.r + parent->reach.r + pad.x,
+                                 parent->band.b + parent->reach.b + pad.y);
+            reaching(parent->origin, parent->given, above_clear);
         } else if (surrounded) {
             deep = above_deep;
             reaching(above_origin, above_given, above_clear);
@@ -1083,7 +1107,7 @@ struct RetainedCapture {
         if (styling) {
             for (Level& level : style.levels) level.edge = chain;       // its ground and its tint
             style.inner = deep;
-            style.space(edge, edge_shape, edges, margined, edge_stops);
+            style.space(edge, edge_shape, edges, margined && !scoped, edge_stops);
         }
         if (!portal)
             band = {fmaxf(margin.l - flow.l, 0.0f), fmaxf(margin.t - flow.t, 0.0f), fmaxf(margin.r - flow.r, 0.0f), fmaxf(margin.b - flow.b, 0.0f)};
@@ -1104,6 +1128,7 @@ struct RetainedCapture {
             ImRect room(inset.l, inset.t, given.x - inset.r, given.y - inset.b);
             window->WorkRect = window->ParentWorkRect = window->ContentRegionRect = room;
         }
+        if (scoped) inherited = items = margin;
         lay(margin);
         window->DC.CursorStartPos = window->DC.CursorPosPrevLine = window->DC.CursorPos;
     }
@@ -1117,12 +1142,13 @@ struct RetainedCapture {
     // margin_enter finds it): its margin now is the one around this view, and the one of the flow
     // this view was placed by, unless that was a pushed one.
     void surround(const RetainedCapture& above) {
-        if (flow == around) flow = above.margin;
+        if (!scoped && flow == around) flow = above.margin;
         around = above.chain;
         above_deep = above.deep;
         surrounded = true;
         above_origin = above.origin; above_given = above.given;
-        above_clear = ImVec2(above.band.r + above.reach.r + flow.r, above.band.b + above.reach.b + flow.b);
+        if (!scoped)
+            above_clear = ImVec2(above.band.r + above.reach.r + flow.r, above.band.b + above.reach.b + flow.b);
     }
     // The margin of the runs from now on: a rule (borrowed) for all sides, the fixed sides
     // when it is null, or none (`on` false).
@@ -1137,7 +1163,8 @@ struct RetainedCapture {
     void rescroll(float x, float y) { style.scrolled = ImVec2(x, y); }
     // The margin around the items laid out from here on in the run that is drawing: a style pushed
     // or popped inside the view's body. The run's own margin is the one it began with.
-    void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool stops) {
+    void margins(void* rule_, int shape_, float l, float t, float r, float b, bool on, bool stops,
+                 bool body, bool paint) {
         if (!active || capture_top() != this) return;
         Sides fixed = {l, t, r, b};
         if (context->CurrentWindow->DrawList != &draw) {
@@ -1145,7 +1172,7 @@ struct RetainedCapture {
                 start_block();
                 style.select(context->CurrentWindow->DrawList, context->IO);
             }
-            if (styling) style.space(rule_, shape_, fixed, on, stops);
+            if (styling) style.space(rule_, shape_, fixed, on && paint, stops);
             return;
         }
         bool own = on && margined && rule_ == edge && shape_ == edge_shape && fixed == edges;
@@ -1153,7 +1180,8 @@ struct RetainedCapture {
         MarginDepth inside = deep;
         if (on && !own) style.room(rule_, shape_, fixed, chain, STYLE_VIEW, inside, stops, pushed);
         if (on && !styling) start_block();
-        if (styling) style.space(rule_, shape_, fixed, on, stops);
+        if (styling) style.space(rule_, shape_, fixed, on && paint, stops);
+        if (body) inherited = items = pushed;
         lay(own ? margin : pushed);
     }
     // The view's own background (extended sRGB and alpha), inside its margin: the raster paints a
@@ -1205,8 +1233,9 @@ struct RetainedCapture {
                 measured.y = ImMax(measured.y, item.max.y + below(on, item.min.y));
             }
         }
-        if (measured.x > 0.0f) measured.x += ImMax(items.r, 0.f) + band.r;
-        if (measured.y > 0.0f) measured.y += ImMax(items.b, 0.f) + band.b;
+        if (scoped) measured = ImMax(measured, style_margin().extent);
+        if (measured.x > 0.0f) measured.x += (scoped ? 0.f : ImMax(items.r, 0.f)) + band.r;
+        if (measured.y > 0.0f) measured.y += (scoped ? 0.f : ImMax(items.b, 0.f)) + band.b;
         *width = measured.x; *height = measured.y;
         floating = floats(false);
         *live = active_widget() || floating;
@@ -1360,6 +1389,7 @@ struct RetainedCapture {
         restore_stacks(stack_sizes);
         font_end();
         if (!laid) cascade();
+        if (has_spacing) context->Style.ItemSpacing = saved_spacing;
         style_margin() = margin_above;
         if (parent && context->ActiveId && context->ActiveIdIsAlive == context->ActiveId)
             parent->child_active = context->ActiveId;
@@ -1653,6 +1683,43 @@ inline bool layout_button(RetainedCapture* c, ImGuiWindow* w, const char* name,
     return pressed;
 }
 
+// Only public group and ID calls nest a style. ImGui's private widget IDs
+// and the capture's own measuring group are implementation details.
+inline int margin_depth() { return style_margin().depth; }
+inline void margin_scope(int step, bool id) {
+    auto* c = capture_top();
+    if (!c || !c->scoped) return;
+    auto& m = style_margin();
+    const int old = m.depth;
+    m.depth = ImMax(old + step, 0);
+    if (!c->styling || !c->style.gap_stops || !m.sides) return;
+    const auto before = c->items;
+    c->items = c->style.line_gap(m.sides);
+    // EndGroup emits its own item. PopID only restores the name stack,
+    // so finish the last row with the enclosing scope's trailing sides.
+    if (id && step < 0 && m.last == old && m.window == ImGui::GetCurrentWindowRead()) {
+        auto& dc = c->window->DC;
+        if (!dc.CurrLineSize.y)
+            dc.CursorPos.y += c->items.t + c->items.b - before.t - before.b;
+        m.right = c->items.r;
+        m.last = m.depth;
+    }
+}
+
+// Multi-stop rules can explicitly place custom canvas rows. Their dummy
+// or invisible hit target must not also advance as a second widget.
+struct CanvasItem {
+    ItemMargin& m = style_margin();
+    CanvasItem() {
+        auto* c = capture_top();
+        m.canvas = c && c->scoped && c->styling && c->style.gap_on && !m.depth;
+    }
+    ~CanvasItem() { m.canvas = false; }
+};
+inline void visual_dummy(ImVec2 size) {
+    CanvasItem item;
+    ImGui::Dummy(size);
+}
 inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags) {
     auto* w = ImGui::GetCurrentWindowRead();
     auto* c = capture_top();
@@ -1661,6 +1728,7 @@ inline bool visual_button(const char* name, ImVec2 size, ImGuiButtonFlags flags)
             layout_row(c, true);
         if (c->measuring == w) return layout_button(c, w, name, size, flags);
     }
+    CanvasItem item;
     return ImGui::InvisibleButton(name, size, flags);
 }
 // Both declaration paths submit the child's texture immediately before child_dummy.

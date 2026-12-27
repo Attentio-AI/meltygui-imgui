@@ -7334,9 +7334,16 @@ void ImGui::ItemSize(const ImVec2& size, float text_baseline_y)
     if (local || (style && style->separate && (window->Flags & ImGuiWindowFlags_ChildWindow)))
     {
         const auto sides = style ? style->line_gap(local ? margin.sides : nullptr) : *margin.sides;
-        if (local) margin.right = sides.r;
+        if (local) {
+            margin.right = sides.r;
+            margin.last = margin.depth;
+            if (size.x > 0 || margin.child) {
+                if (margin.pad.x > 0) margin.extent.x = ImMax(margin.extent.x, window->DC.CursorPosPrevLine.x + margin.pad.x);
+                if (margin.pad.y > 0) margin.extent.y = ImMax(margin.extent.y, bottom + margin.pad.y);
+            }
+        }
         // A zero-width spacer is the written gap, not another sibling.
-        if (size.x > 0 || margin.child)
+        if (!margin.canvas && (size.x > 0 || margin.child))
             spacing_y = ImMax(spacing_y + sides.t + sides.b, -line_height);
     }
     window->DC.CursorPos.y = bottom + spacing_y;
@@ -7467,23 +7474,8 @@ void ImGui::SameLine(float offset_from_start_x, float spacing_w)
         if (local || (style && style->separate && (window->Flags & ImGuiWindowFlags_ChildWindow)))
         {
             const auto sides = style ? style->line_gap(local ? margin.sides : nullptr) : *margin.sides;
-            float extra = natural ? sides.l + (local ? margin.right : sides.r) : 0.f;
-            // SameLine resolves the pending axis. A painted button spends
-            // its box advance here, including explicit inter-item spacing.
-            if (local && style && style->gap_on && style->gap_stops && window->DC.LastItemId && style->levels.size() > 1)
-            {
-                const auto& face = style->levels.back();
-                if (face.min.x == window->DC.LastItemRect.Min.x && face.min.y == window->DC.LastItemRect.Min.y &&
-                    face.max.x == window->DC.LastItemRect.Max.x && face.max.y == window->DC.LastItemRect.Max.y)
-                {
-                    auto depth = style->inner;
-                    meltygui::Sides box;
-                    if (style->room(style->gap, style->gap_shape, style->gap_fixed, style->levels[0].edge,
-                                    meltygui::STYLE_BOX, depth, true, box))
-                        extra = box.l + box.r;
-                }
-            }
-            spacing_w = ImMax(spacing_w + extra, -window->DC.CursorPosPrevLine.x);
+            const float extra = sides.l + (local ? margin.right : sides.r);
+            spacing_w = ImMax(spacing_w + extra, -window->DC.LastItemRect.GetWidth());
         }
         window->DC.CursorPos.x = window->DC.CursorPosPrevLine.x + spacing_w;
         window->DC.CursorPos.y = window->DC.CursorPosPrevLine.y;
