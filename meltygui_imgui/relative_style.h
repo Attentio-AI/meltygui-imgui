@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <cstring>
 #include <deque>
+#include <memory>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -326,7 +327,31 @@ struct RuleKey {
     void* rule; int count, each; float given[STYLE_ARGUMENT_COUNT][4];
     bool operator==(const RuleKey& o) const { return memcmp(this, &o, sizeof(RuleKey)) == 0; }
 };
-struct RuleAnswer { float styled[4]; };
+struct RuleAnswer { float styled[4]; uint64_t last_draw = 0; };
+using Answer = std::shared_ptr<RuleAnswer>;
+
+// The cache owns one reference. Each drawing keeps the answers it still displays,
+// including hits on answers shared with other views. A foreground pass replaces
+// only the marks after the body, even when the body itself hasn't run.
+struct RuleReads {
+    std::vector<Answer> held;
+    size_t body = 0;
+    uint64_t draw = 0;
+
+    void begin(size_t keep = 0) {
+        held.resize(keep);
+        body = keep;
+        draw = 0;
+    }
+    void use(const Answer& answer) {
+        static uint64_t serial = 0;
+        if (!draw) draw = ++serial;
+        if (answer->last_draw == draw) return;
+        answer->last_draw = draw;
+        held.push_back(answer);
+    }
+};
+inline void style_read(const Style& s, const Answer& answer);
 struct RuleHash {
     size_t operator()(const RuleKey& k) const {
         static_assert(sizeof(RuleKey) % sizeof(size_t) == 0, "a key is hashed a word at a time");
@@ -337,8 +362,8 @@ struct RuleHash {
         return h ^ h >> 29;
     }
 };
-inline std::unordered_map<RuleKey, RuleAnswer, RuleHash>& rule_answers() {
-    static std::unordered_map<RuleKey, RuleAnswer, RuleHash> value;
+inline std::unordered_map<RuleKey, Answer, RuleHash>& rule_answers() {
+    static std::unordered_map<RuleKey, Answer, RuleHash> value;
     return value;
 }
 // What each rule was asked, to ask it again (style_recheck), and the frame that was last done in.
@@ -364,25 +389,27 @@ inline void rule_ask(const Style& s, void* rule, int shape, int mask, int count,
     auto& answers = rule_answers();
     auto found = answers.find(key);
     if (found == answers.end()) {
-        RuleAnswer answer = {};
-        for (int i = 0; i < count; ++i) answer.styled[i] = parent[i] + offset[i];
-        if (style_rule()) style_rule()(rule, shape, count, each, &key.given[0][0], answer.styled);
+        auto answer = std::make_shared<RuleAnswer>();
+        for (int i = 0; i < count; ++i) answer->styled[i] = parent[i] + offset[i];
+        if (style_rule()) style_rule()(rule, shape, count, each, &key.given[0][0], answer->styled);
         if (answers.size() > 65536) {
             // Lever: how many answers are kept. Past it all go, and each rule's next recheck says it
             // answers anew: the views drawn with what it answered run again.
             answers.clear();
             for (auto& asked : rule_asked()) { asked.second.keys = std::vector<RuleKey>(); asked.second.dropped = true; }
         }
-        found = answers.emplace(key, answer).first;
+        found = answers.emplace(key, std::move(answer)).first;
         RuleAsked& asked = rule_asked()[rule];
         asked.shape = shape;
         asked.keys.push_back(key);
     }
-    for (int i = 0; i < count; ++i) styled[i] = found->second.styled[i];
+    style_read(s, found->second);
+    for (int i = 0; i < count; ++i) styled[i] = found->second->styled[i];
 }
 
 struct Style {
     static constexpr int separate_list = 4;
+    mutable RuleReads reads;
     ImDrawList* canvas = nullptr;   // the only list moved by cascade()
     bool separate = false;
     // ImGui child windows share IO with this capture, but their vertices
@@ -991,6 +1018,7 @@ struct Style {
     }
 };
 
+inline void style_read(const Style& s, const Answer& answer) { s.reads.use(answer); }
 inline void style_context(const Style& s, int mask, int count, float (*given)[4]) {
     int at = 0;
 #define X(name, value) \
@@ -1011,7 +1039,7 @@ inline void style_forget_rule(void* rule) {
     for (const RuleKey& key : asked->second.keys) rule_answers().erase(key);
     rule_asked().erase(asked);
 }
-// Ask `rule` again for all it has answered, once a frame: a rule may read what is outside it. True
+// Recheck only answers still used by a drawing. A rule may read what is outside it. True
 // when an answer is another one now, or the rule names other arguments than it was asked with
 // (`shape`: its code was replaced); its answers are dropped then, and it is asked as shapes are drawn.
 inline bool style_recheck(void* rule, int shape, int frame) {
@@ -1020,13 +1048,22 @@ inline bool style_recheck(void* rule, int shape, int frame) {
     asked->second.checked = frame;
     auto& answers = rule_answers();
     bool changed = asked->second.dropped || asked->second.shape != shape;
-    if (!changed) for (const RuleKey& key : asked->second.keys) {
+    auto& keys = asked->second.keys;
+    for (size_t i = 0; !changed && i < keys.size();) {
+        const RuleKey& key = keys[i];
         auto found = answers.find(key);
-        if (found == answers.end()) continue;
+        if (found == answers.end() || found->second.use_count() == 1) {
+            if (found != answers.end()) answers.erase(found);
+            keys[i] = keys.back();
+            keys.pop_back();
+            continue;
+        }
+        ++i;
         float now[4];
-        memcpy(now, found->second.styled, sizeof now);      // a rule that raises leaves its answer
+        const auto& answer = found->second;
+        memcpy(now, answer->styled, sizeof now);      // a rule that raises leaves its answer
         style_rule()(rule, shape, key.count, key.each, &key.given[0][0], now);
-        if (memcmp(now, found->second.styled, sizeof(float) * key.count) != 0) { changed = true; break; }
+        changed = memcmp(now, answer->styled, sizeof(float) * key.count) != 0;
     }
     if (changed) {
         for (const RuleKey& key : asked->second.keys) answers.erase(key);
@@ -1041,7 +1078,10 @@ inline Style*& style_top() {
     return value;
 }
 
-inline void style_use(Style* next) { style_top() = next; }
+inline void style_use(Style* next, bool entering) {
+    if (entering && next && next != style_top()) next->reads.begin(next->reads.body);
+    style_top() = next;
+}
 // --- Fonts ---------------------------------------------------------------------------------------
 // Sizes are authored points (a font baked for 18 is 18 at any UI scale), weights 100 to 900.
 // Lever: the range a rule's answer is kept in. The host bakes no font outside it (MeltyGUI:

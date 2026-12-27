@@ -195,6 +195,7 @@ struct RetainedCapture {
         if (parent) in_child = parent_draw != &parent->draw;
         else if (!above) in_child = false;
         window_depth = context->CurrentWindowStack.Size;
+        style.reads.begin();
         font_begin();       // before the stacks are counted: the view's font is not its body's to pop
         stack_sizes.SetToCurrentState();
         // A cached body may run without its caller's pushed ItemSpacing.
@@ -527,6 +528,7 @@ struct RetainedCapture {
         }
     }
     void style_end() {
+        style.reads.body = style.reads.held.size();
         style_top() = style_above;
         if (styling) {
             size_t now = style.shape();
@@ -1986,6 +1988,7 @@ inline void font_loose_open(const FontRules& by, int which, float place) {
     if (!context || !frame_active() || !context->CurrentWindow || !context->Font) return;
     if (capture_top() || (font_top() && font_top() != &loose.run)) return;
     if (!loose.depth) {
+        loose.style.reads.begin();
         loose.run.begin(by, font_level(context->Font), &loose.style);
         loose.style.levels.clear();
     }

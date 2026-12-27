@@ -6,7 +6,7 @@ layer, `delta` its own value before this layer less that fill's before it. Greys
 import pytest
 
 import meltygui_imgui as imgui
-from test_relative_style import colours, frame, grey     # noqa: F401 (`frame` is the fixture)
+from test_relative_style import colours, frame as frame, grey
 
 
 def keep(parent, delta):
@@ -37,6 +37,84 @@ def layered(frame, name, *background):
     capture.restyle(keep)
     capture.layers(background=[(at + 1, entry) for at, entry in enumerate(background)])
     return capture
+
+
+def test_recheck_visits_current_colours_after_repeated_edits(frame):
+    seen = []
+
+    def accent(parent, delta):
+        seen.append(parent[0])
+        return parent + delta
+
+    panel = layered(frame, 'edited')
+    panel.layers(decoration=[(1, accent)])
+    for i in range(320):
+        panel.begin(100, 40)
+        draw = imgui.get_window_draw_list()
+        draw.add_rect_filled(0, 0, 100, 40, 0xFF000000 | i)
+        draw.add_triangle_filled(5, 5, 15, 10, 5, 15, (.5, .5, .5))
+        panel.end()
+    last = seen[-1]
+    seen.clear()
+    assert not imgui.style_changed(accent)
+    assert seen == [last]
+
+
+def test_recheck_keeps_shared_and_cached_answers_until_their_last_reader_leaves(frame):
+    seen = []
+
+    def rule(delta):
+        seen.append(delta[0])
+        return delta
+
+    left, right, closed = [layered(frame, name, rule) for name in ('left', 'right', 'closed')]
+    greys(left, .2)
+    greys(right, .2)
+    greys(closed, .6)
+    closed.close()
+    greys(left, .4)
+    first, last = seen[0], seen[-1]
+    seen.clear()
+    assert not imgui.style_changed(rule)
+    assert sorted(seen) == [first, last]
+    imgui.end()
+    imgui.render()
+    imgui.new_frame()
+    imgui.begin('host')
+    greys(right, .4)
+    seen.clear()
+    assert not imgui.style_changed(rule)
+    assert seen == [last]
+
+
+@pytest.mark.parametrize('nested', [False, True])
+def test_recheck_keeps_body_and_only_the_latest_foreground_marks(frame, nested):
+    seen = []
+
+    def accent(delta):
+        seen.append(delta[0])
+        return .5
+
+    panel = layered(frame, 'split')
+    panel.layers(decoration=[(1, accent)])
+    panel.begin(100, 40)
+    imgui.get_window_draw_list().add_line(0, 5, 80, 5, (.1, .1, .1))
+    panel.end()
+    scene = layered(frame, 'scene')
+    for shade in (.3, .4, .5):
+        if nested:
+            scene.begin(200, 80)
+        with imgui.core._foreground(panel, 0, 0):
+            draw = imgui.get_window_draw_list()
+            draw.add_rect_filled(4, 0, 6, 40, (.2, .2, .2))
+            with imgui.core._foreground(panel, 0, 0, decoration=[(1, accent)]):
+                draw.add_rect_filled(8, 0, 10, 40, (shade, shade, shade))
+        if nested:
+            scene.end()
+    expected = [seen[0], seen[1], seen[-1]]
+    seen.clear()
+    assert not imgui.style_changed(accent)
+    assert sorted(seen) == sorted(expected)
 
 
 def test_decoration_offsets_marks_independently_of_text_and_fills(frame):

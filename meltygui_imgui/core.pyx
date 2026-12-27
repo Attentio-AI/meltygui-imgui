@@ -59,7 +59,7 @@ cdef extern from "relative_style.h" namespace "meltygui":
         cimgui.ImVec2 origin
         Slots marks
     Style* style_top()
-    void style_use(Style* next)
+    void style_use(Style* next, bool entering)
     int style_mask(int shape)
     cdef cppclass FontRule:
         void* rule
@@ -4974,9 +4974,8 @@ def forget_style(size_t address):
 
 
 def style_changed(rule):
-    """Ask ``rule`` again for all it has answered, at most once a frame: True when an answer is
-    another one now, for a rule that reads what is outside it. Its answers are dropped then, so the
-    shapes drawn from here on ask it again; the host runs the views that were drawn with the old ones."""
+    """Recheck the answers still used by drawings, at most once a frame.
+    A changed answer drops the rule's cache and tells the host to redraw its users."""
     return style_recheck(<void*>rule, _shape(rule), cimgui.GetFrameCount())
 
 
@@ -5535,11 +5534,11 @@ def _foreground(DrawCapture owner, float x, float y, decoration=None):
             scope.marks.swap(saved)
         origin = scope.origin
         scope.origin.x, scope.origin.y = x, y
-    style_use(scope)
+    style_use(scope, True)
     try:
         yield
     finally:
-        style_use(previous)
+        style_use(previous, False)
         if scope != NULL:
             scope.origin = origin
             if decoration is not None:

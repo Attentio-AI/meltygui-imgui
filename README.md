@@ -140,10 +140,11 @@ began with, and the levels drawn so far stay. A host uses it for a style that ho
 a part of a view's body. The next run begins with the rules of `restyle` again; a run
 that is not styled ignores it. `STYLE_RULES` says the binding has it.
 
-From 2.0.10 a rule may read what is outside it: `style_changed(rule)` asks the rule again
-for all it has answered, at most once a frame, and is True when an answer is another one
-now. The rule's answers are dropped then; the host runs again the views that were drawn
-with the old ones.
+A rule can read values outside it. At most once a frame, `style_changed(rule)`
+rechecks the answers still used by drawings and discards unused entries.
+A cached view keeps its answers until it redraws or closes. Repainting its
+foreground replaces only the foreground's answers. If a live answer changes,
+the binding drops the rule's cache and the host redraws the affected views.
 
 From 2.0.11 one rule's answers can be dropped: `forget_style(address)`, with the rule's
 `id`. Answers are kept by that address, so a host that frees a rule calls it before
