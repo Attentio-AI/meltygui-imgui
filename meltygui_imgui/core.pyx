@@ -55,21 +55,9 @@ cdef extern from "relative_style.h" namespace "meltygui":
         void clear()
         void push_back(const Slot&) except +
         void swap(Slots&)
-    cdef cppclass Tone:
-        float r, g, b, a
-        bool operator==(const Tone&)
-    cdef cppclass Stage:
-        unsigned int id
-        int taken
-        float value[4]
-    cdef cppclass Level:
-        Tone written, styled
-        int on, kind
-        vector[Stage] tones
     cdef cppclass Style:
         cimgui.ImVec2 origin
         Slots marks
-        vector[Level] levels
     Style* style_top()
     void style_use(Style* next, bool entering)
     int style_mask(int shape)
@@ -175,11 +163,8 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         float grown
         cimgui.ImVec4 displacement, outset
         RetainedCapture* above
-        RetainedCapture* parent
-        int seat_at
         void remap(float* x, float* y, float* wide, float height)
         bool unmap(cimgui.ImVec2& p)
-    RetainedCapture* capture_top()
 
 cdef extern from "relative_style.h" namespace "meltygui":
     ctypedef void (*StyleRule)(void* rule, int shape, int count, int each, const float* given, float* styled)
@@ -4954,49 +4939,6 @@ def close_style_font():
     font, weight, face, level, layers = _fonts_open[-1] if _fonts_open else (None, None, None, None, None)
     cdef FontRules by = _fonts_told(font, weight, face, level, layers)
     font_loose_close(by)
-
-
-def _fill_count():
-    cdef Style* style = style_top()
-    return <int>style.levels.size() if style != NULL else 0
-
-
-def _fill_path(int start):
-    """The one new opaque fill and its supporting levels. Copy only on an Inspect hit."""
-    cdef Style* style = style_top()
-    cdef RetainedCapture* view = capture_top()
-    cdef Level *level
-    cdef Level *base
-    cdef Stage *stage
-    cdef int at = start
-    cdef size_t i
-    if style == NULL or start <= 0 or <int>style.levels.size() != start + 1:
-        return
-    if style.levels[at].tones.empty() or style.levels[at].kind == 3:
-        return
-    path = []
-    while True:
-        level = &style.levels[at]
-        if at == 0 and view != NULL and &view.style == style and view.parent != NULL:
-            # A nested view copies its seat. Follow it only while the parent has that same fill.
-            at = view.seat_at
-            view = view.parent
-            if view.styling and 0 <= at < <int>view.style.levels.size():
-                base = &view.style.levels[at]
-                if (base.written == level.written and base.styled == level.styled and
-                        base.tones == level.tones):
-                    style = &view.style
-                    continue
-            at = 0
-        stages = []
-        for i in range(level.tones.size()):
-            stage = &level.tones[i]
-            stages.append((stage.id, stage.taken, (stage.value[0], stage.value[1], stage.value[2], stage.value[3])))
-        path.append(((level.written.r, level.written.g, level.written.b, level.written.a),
-                     (level.styled.r, level.styled.g, level.styled.b, level.styled.a), stages))
-        if not at:
-            return path[::-1]
-        at = level.on
 
 
 def style_arguments(rule=None):
