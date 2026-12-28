@@ -55,9 +55,25 @@ cdef extern from "relative_style.h" namespace "meltygui":
         void clear()
         void push_back(const Slot&) except +
         void swap(Slots&)
+    cdef cppclass Tone:
+        float r, g, b, a
+        bool operator==(const Tone&)
+    cdef cppclass Stage:
+        unsigned int id
+        int taken
+        float value[4]
+    cdef cppclass Level:
+        Tone written, styled
+        int on, kind
+        vector[Stage] tones
     cdef cppclass Style:
         cimgui.ImVec2 origin
         Slots marks
+        vector[Level] levels
+        bool trace_mark
+        int marked
+        cimgui.ImU32 mark_color
+    Tone unpack_tone(cimgui.ImU32 col)
     Style* style_top()
     void style_use(Style* next, bool entering)
     int style_mask(int shape)
@@ -163,8 +179,11 @@ cdef extern from "retained_capture.h" namespace "meltygui":
         float grown
         cimgui.ImVec4 displacement, outset
         RetainedCapture* above
+        RetainedCapture* parent
+        int seat_at
         void remap(float* x, float* y, float* wide, float height)
         bool unmap(cimgui.ImVec2& p)
+    RetainedCapture* capture_top()
 
 cdef extern from "relative_style.h" namespace "meltygui":
     ctypedef void (*StyleRule)(void* rule, int shape, int count, int each, const float* given, float* styled)
@@ -4449,6 +4468,8 @@ cdef class StyleValue:
     def b(self): return self[2]
     @property
     def a(self): return self[3]
+    def _channels_with(self, other):
+        return _channels(self, other)
     __array_ufunc__ = None      # numpy leaves the arithmetic to this class, on either side
 
     def __cinit__(self, values=()):
@@ -4594,12 +4615,24 @@ cdef object _style_each(a, b, int op):
     return out
 
 
+cdef object _observer = None
+
+
+def _observe_styles(observer):
+    """Temporarily wrap actual rule calls, including the frame's normal cache checks."""
+    global _observer
+    previous = _observer
+    _observer = observer
+    return previous
+
+
 cpdef _style_call(rule, arguments):
     """Try the whole value first. Only a style comparison requests a scalar pass."""
     cdef int at, count
     cdef StyleValue value
+    observer = _observer
     try:
-        return rule(*arguments)
+        return rule(*arguments) if observer is None else observer(rule, arguments)
     except _ScalarComparison:
         for arg in arguments:
             if isinstance(arg, StyleValue):
@@ -4612,7 +4645,7 @@ cpdef _style_call(rule, arguments):
     answer = []
     for at in range(count):
         parts = [arg[at] if isinstance(arg, StyleValue) else arg for arg in arguments]
-        answer.append(rule(*parts))
+        answer.append(rule(*parts) if observer is None else observer(rule, parts))
     if value.colour:
         answer.append(None)     # keep incoming opacity, even when alpha was set by a preceding layer
     return answer
@@ -4939,6 +4972,72 @@ def close_style_font():
     font, weight, face, level, layers = _fonts_open[-1] if _fonts_open else (None, None, None, None, None)
     cdef FontRules by = _fonts_told(font, weight, face, level, layers)
     font_loose_close(by)
+
+
+def _begin_paint():
+    cdef Style* style = style_top()
+    if style == NULL or style.levels.empty():
+        return 0
+    style.marked = -1
+    style.trace_mark = True
+    return <int>style.levels.size()
+
+
+cdef tuple _paint_level(const Level* level):
+    cdef const Stage* stage
+    cdef size_t i
+    stages = []
+    for i in range(level.tones.size()):
+        stage = &level.tones[i]
+        stages.append((stage.id, stage.taken, (stage.value[0], stage.value[1], stage.value[2], stage.value[3])))
+    return ((level.written.r, level.written.g, level.written.b, level.written.a),
+            (level.styled.r, level.styled.g, level.styled.b, level.styled.a), stages)
+
+def _end_paint(int start):
+    """The selected paint's supporting fills and any offset it keeps from the last fill."""
+    cdef Style* style = style_top()
+    cdef RetainedCapture* view = capture_top()
+    cdef Level *level
+    cdef Level *base
+    cdef Tone original
+    cdef int at = start, picked
+    if style == NULL or not style.trace_mark:
+        return
+    style.trace_mark = False
+    if start <= 0:
+        return
+    offset = None
+    if <int>style.levels.size() == start or (
+            <int>style.levels.size() == start + 1 and style.levels[start].kind == 3):
+        at = style.marked
+        if at < 0 or at >= start:
+            return
+        original = unpack_tone(style.mark_color)
+        level = &style.levels[at]
+        offset = (original.r - level.written.r, original.g - level.written.g, original.b - level.written.b)
+    elif <int>style.levels.size() != start + 1:
+        return
+    if style.levels[at].tones.empty():
+        return
+    picked = at
+    path = []
+    while True:
+        level = &style.levels[at]
+        if at == 0 and view != NULL and &view.style == style and view.parent != NULL:
+            # A nested view copies its seat. Follow it only while the parent has that same fill.
+            at = view.seat_at
+            view = view.parent
+            if view.styling and 0 <= at < <int>view.style.levels.size():
+                base = &view.style.levels[at]
+                if (base.written == level.written and base.styled == level.styled and
+                        base.tones == level.tones):
+                    style = &view.style
+                    continue
+            at = 0
+        path.append(_paint_level(level))
+        if not at:
+            return path[::-1], offset, picked
+        at = level.on
 
 
 def style_arguments(rule=None):
@@ -5378,6 +5477,19 @@ cdef class DrawCapture:
                 self._layers_now.append(self._layers)
             self._layers = keep
             self._capture.relayer(tones, rounds, strokes, inks, marks, on)
+
+    def _paint_levels(self):
+        """Read a completed capture in paint order, with links to the supporting fills."""
+        cdef RetainedCapture* view = self._capture
+        cdef const Level* level
+        cdef size_t i
+        if view == NULL or not view.styling or view.style.levels.empty():
+            return
+        levels = []
+        for i in range(view.style.levels.size()):
+            level = &view.style.levels[i]
+            levels.append((level.on, _paint_level(level), level.kind != 3))
+        return view.seat_at, levels
 
     def seat(self, DrawCapture child, float x, float y):
         """Seat ``child``, now at ``(x, y)`` of this view, on the level this view's finished run

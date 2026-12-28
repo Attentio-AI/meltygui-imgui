@@ -591,6 +591,8 @@ struct RetainedCapture {
         // Keep the ground current even while a child has a fixed font.
         const bool changed = child.font_on && child.font_by.steps() && !LevelSame()(font, child.ground_font);
         child.ground_font = font;
+        // A newly painted tint can renumber a level without changing its color.
+        child.seat_at = at;
         if (!changed
             && l.palette == child.ground.palette && l.depth == child.ground.depth
             && l.rounding == child.ground.rounding && l.radius_depth == child.ground.radius_depth
@@ -606,7 +608,6 @@ struct RetainedCapture {
             && (!child.outlining || (l.stroke == child.ground.stroke && l.stroked == child.ground.stroked
                 && l.stroke_rule == child.ground.stroke_rule && l.stroke_depth == child.ground.stroke_depth))) return 0;
         child.ground = l;
-        child.seat_at = at;
         return child.begun_frame == context->FrameCount ? 2 : 1;
     }
     // The view's own background as styled, in extended sRGB. False without one.

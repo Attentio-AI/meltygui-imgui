@@ -594,6 +594,10 @@ struct Style {
     }
     struct Seen { ImU32 col; int under; ImU32 styled; };
     Seen seen[16];                  // the last colours marked, by colour and level
+    // Only a picked drawing asks which level supplied the shift of a mark.
+    bool trace_mark = false;
+    int marked = -1;
+    ImU32 mark_color = 0;
     // The margin of the fills written from here on (space): a rule for all sides, the fixed
     // sides when it is null, or none. `whole` is the view's size: a fill that covers it is the
     // view's own background. `cascades`: a fill of this run has a margin.
@@ -751,6 +755,7 @@ struct Style {
         type.clear();
         last_parent = -1;
         levels.push_back(ground);
+        trace_mark = false;
         levels[0].edge = Sides{0, 0, 0, 0};
         levels[0].on = levels[0].kind = levels[0].holds = levels[0].look = 0;
         look = nullptr;
@@ -995,6 +1000,10 @@ struct Style {
     }
     ImU32 mark(int at, ImU32 col) {
         const Level& l = levels[at];
+        if (trace_mark) {
+            marked = marked == -1 ? at : -2;  // More than one mark is ambiguous.
+            mark_color = col;
+        }
         if (l.written.r == l.styled.r && l.written.g == l.styled.g && l.written.b == l.styled.b) return col;
         Seen& s = seen[((col * 2654435761u) >> 24 ^ (ImU32)at) & 15];
         if (s.col == col && s.under == at) return s.styled;
