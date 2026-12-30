@@ -1926,9 +1926,7 @@ inline ImVec2 box_text(const char* text, int fills) {
     }
     if (!*text) return ImVec2(0, size);
     if (font == g.Font) return ImGui::CalcTextSize(text);
-    ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0, text);
-    extent.x = IM_FLOOR(extent.x + 0.99999f);
-    return extent;
+    return font->CalcTextSizeA(size, FLT_MAX, 0, text);
 }
 // The size in pixels of the font a view called here begins with (`depth` 1; 2: a view called in
 // that one, and so on): what the rule in force makes of the font here, as each view's own run will

@@ -219,12 +219,15 @@ def oracle(atlas, handles):
             imgui.set_current_context(before)
 
 
-def test_every_pixel_a_glyph_inks_is_drawn():
+@pytest.mark.parametrize('snap', [True, False])
+def test_every_pixel_a_glyph_inks_is_drawn(snap):
     # Found in a real render on 12-10: a quad trimmed to its ink left out the pixel of an outermost
     # subpixel (a blue first, a red last), so no fragment ran there and that colour was lost. Each
     # inked texel's pixel centre is in the quad, and the texels the shader taps past it are empty.
     atlas = imgui.FontAtlas()
-    rung, handles, stats, ms = atlas.bake(entries(), FIT, 16384)
+    wanted = [(*e[:5], snap and e[5], *e[6:]) for e in entries()]
+    rung, handles, stats, ms = atlas.bake(wanted, FIT, 16384)
+    assert all(hinted and not kept for hinted, kept in stats[::2])
     alpha = np.frombuffer(bytes(atlas.alpha()), np.uint8).reshape(atlas.texture_height, atlas.texture_width)
     centre = lambda third: third // 3 * 3 + 1.5             # the centre of the pixel a third is in, in thirds
     lost = []
@@ -235,8 +238,11 @@ def test_every_pixel_a_glyph_inks_is_drawn():
                 continue
             start, end = round(3 * x0), round(3 * x1)
             past = [column for column in (tx0 - 1, tx1) if 0 <= column < atlas.texture_width]
-            if centre(start + ink[0]) < start or centre(start + ink[-1]) >= end or alpha[ty0:ty1, past].any():
-                lost.append((px, chr(cp)))
+            # Any amount of padding works if the ink survives each possible pen position.
+            for phase in (0,) if snap else (0, 1, 2):
+                if (centre(start + phase + ink[0]) < start + phase or centre(start + phase + ink[-1]) >= end + phase
+                        or alpha[ty0:ty1, past].any()):
+                    lost.append((px, chr(cp), phase))
     assert not lost, f'{len(lost)} glyphs with inked pixels left undrawn, e.g. {lost[:6]}'
 
 

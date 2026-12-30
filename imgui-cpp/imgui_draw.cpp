@@ -2712,7 +2712,8 @@ const ImFontBuilderIO* ImFontAtlasGetBuilderForStbTruetype()
 // that size bakes: meltygui_imgui font_stand_in). `target[0..count)` are the sources the bake of that size
 // will have, the base first, then each merge, with the FontData, SizePixels, GlyphRanges, PixelSnapH and
 // GlyphExtraSpacing that bake gets. Every advance, the line height and the baseline are what that bake
-// gives; only the pixels are src's, each quad stretched about the baseline by the ratio of the two sizes.
+// gives. Keep nearby bitmaps at their native density for LCD text, scaling around the baseline only
+// when the nearest size would leave large gaps or overlapping strokes.
 // A codepoint src has no visible glyph for keeps its advance and draws nothing. The steps follow
 // ImFontAtlasBuildWithStbTruetype: keep them alike. Lever: GlyphOffset is taken as 0 (Melty sets none).
 ImFont* ImFontStandIn(const ImFont* src, const ImFontConfig* target, int count)
@@ -2744,7 +2745,8 @@ ImFont* ImFontStandIn(const ImFont* src, const ImFontConfig* target, int count)
     font->ConfigData = src->ConfigData;
     font->ConfigDataCount = src->ConfigDataCount;
     font->FallbackChar = src->FallbackChar;
-    const float ratio = font->FontSize / src->FontSize;
+    const bool nearby = !target[0].PixelSnapH && fabsf(font->FontSize - src->FontSize) <= 1.0f;
+    const float ratio = nearby ? 1.0f : font->FontSize / src->FontSize;
     const float from_top = IM_ROUND(src->Ascent), top = IM_ROUND(font->Ascent);
     // A codepoint goes to the first source that has it, and each source's glyphs in codepoint order, as the bake claims them.
     ImBitVector claimed;
@@ -3720,23 +3722,31 @@ ImVec2 ImFont::CalcTextSizeA(float size, float max_width, float wrap_width, cons
     return text_size;
 }
 
-// Melty text pixel alignment: quantize only the glyph origin, in framebuffer
-// pixels. Layout, scroll offsets and hit testing keep their fractional values.
-// The grid is the draw list's own: a captured view (retained_capture.h) draws
-// from its corner, which every host places on a whole pixel. Not the main
-// viewport's: a capture shifts that by the view's fractional offset.
-static ImVec2 ImFontSnapToPixelGrid(const ImVec2& pos)
+// A captured view uses its own framebuffer grid. Snap only the ink, leaving the pen and wrap
+// distances fractional. A 3x atlas with continuous advances allows three horizontal phases.
+struct ImFontGrid
 {
+    float sx, sy;
+    bool thirds;
+
+    ImFontGrid(const ImFont* font)
+    {
+        const ImVec2 scale = GImGui ? GImGui->IO.DisplayFramebufferScale : ImVec2(1.0f, 1.0f);
+        sx = scale.x > 0.0f ? scale.x : 1.0f;
+        sy = scale.y > 0.0f ? scale.y : 1.0f;
+        thirds = font->ConfigData && !font->ConfigData->PixelSnapH && font->ConfigData->OversampleH == 3;
+        if (thirds) sx *= 3.0f;
+    }
+
+    ImVec2 origin(float x, float y) const
+    {
 #ifdef IMGUI_ENABLE_FRACTIONAL_TEXT
-    // The iOS runtime opts into continuous motion with its dense font atlas.
-    return pos;
+        return ImVec2(x, y);
 #else
-    const ImVec2 scale = GImGui ? GImGui->IO.DisplayFramebufferScale : ImVec2(1.0f, 1.0f);
-    const float sx = scale.x > 0.0f ? scale.x : 1.0f;
-    const float sy = scale.y > 0.0f ? scale.y : 1.0f;
-    return ImVec2(ImFloorStd(pos.x * sx) / sx, ImFloorStd(pos.y * sy) / sy);
+        return ImVec2(ImFloorStd(x * sx + (thirds ? 0.5f : 0.0f)) / sx, ImFloorStd(y * sy) / sy);
 #endif
-}
+    }
+};
 
 void ImFont::RenderChar(ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col, ImWchar c) const
 {
@@ -3749,7 +3759,7 @@ void ImFont::RenderChar(ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col
     if (glyph->Colored)
         col |= ~IM_COL32_A_MASK;
     float scale = (size >= 0.0f) ? (size / FontSize) : 1.0f;
-    pos = ImFontSnapToPixelGrid(pos);
+    pos = ImFontGrid(this).origin(pos.x, pos.y);
     draw_list->PrimReserve(6, 4);
     draw_list->PrimRectUV(ImVec2(pos.x + glyph->X0 * scale, pos.y + glyph->Y0 * scale), ImVec2(pos.x + glyph->X1 * scale, pos.y + glyph->Y1 * scale), ImVec2(glyph->U0, glyph->V0), ImVec2(glyph->U1, glyph->V1), col);
 }
@@ -3759,8 +3769,9 @@ void ImFont::RenderText(ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col
     if (!text_end)
         text_end = text_begin + strlen(text_begin); // ImGui:: functions generally already provides a valid text_end, so this is merely to handle direct calls.
 
-    // Align glyphs to physical pixels without rounding the logical cursor.
-    pos = ImFontSnapToPixelGrid(pos);
+    const ImFontGrid grid(this);
+    if (!grid.thirds)
+        pos = grid.origin(pos.x, pos.y);
     float x = pos.x;
     float y = pos.y;
     if (y > clip_rect.w)
@@ -3873,10 +3884,11 @@ void ImFont::RenderText(ImDrawList* draw_list, float size, ImVec2 pos, ImU32 col
         if (glyph->Visible)
         {
             // We don't do a second finer clipping test on the Y axis as we've already skipped anything before clip_rect.y and exit once we pass clip_rect.w
-            float x1 = x + glyph->X0 * scale;
-            float x2 = x + glyph->X1 * scale;
-            float y1 = y + glyph->Y0 * scale;
-            float y2 = y + glyph->Y1 * scale;
+            const ImVec2 ink = grid.thirds ? grid.origin(x, y) : ImVec2(x, y);
+            float x1 = ink.x + glyph->X0 * scale;
+            float x2 = ink.x + glyph->X1 * scale;
+            float y1 = ink.y + glyph->Y0 * scale;
+            float y2 = ink.y + glyph->Y1 * scale;
             if (x1 <= clip_rect.z && x2 >= clip_rect.x)
             {
                 // Render a character

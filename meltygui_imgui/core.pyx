@@ -4825,8 +4825,8 @@ def set_style_fonts(fonts, resolver, kin=()):
 def font_stand_in(_Font source, targets, int family, float size, float weight):
     """A font drawn with the glyph bitmaps of ``source`` (a font of an atlas) and the metrics a
     bake of ``targets`` will have: every advance (with its pixel snap and extra spacing), the line
-    height and the baseline, each glyph's box scaled by the ratio of the two sizes about the
-    baseline. A codepoint ``source`` has no visible glyph for keeps its advance and draws nothing.
+    height and the baseline. With fractional advances, bitmaps within one pixel of the target
+    size keep their native resolution. Others scale about the baseline.
 
     ``targets``: the entries of that bake as ``FontAtlas.bake`` takes them, the base first, then
     its merges. Of each it reads ``data`` (during the call only), ``size_pixels``,
@@ -15051,3 +15051,17 @@ cdef inline object _layout_read(Output op, cimgui.ImVec2 v, int wrap=0):
     p = t.read(op, v, wrap)
     return Vec2(owner.scalar(owner, v.x, p.x) if p.x else v.x,
                 owner.scalar(owner, v.y, p.y) if p.y else v.y)
+
+
+cdef extern from "font_bake.h" namespace "meltygui":
+    void discard_stand_ins(const cimgui.ImFontAtlas* atlas, const vector[cimgui.ImFont*]& expired) except +
+
+
+def _discard_stand_ins(_FontAtlas atlas, handles):
+    """Retire the host's private style previews between frames."""
+    atlas._require_pointer()
+    cdef vector[cimgui.ImFont*] expired
+    cdef _Font font
+    for font in handles:
+        expired.push_back(font._ptr)
+    discard_stand_ins(atlas._ptr, expired)

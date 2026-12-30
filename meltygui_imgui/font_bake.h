@@ -97,6 +97,22 @@ inline void stand_ins_free(const std::vector<ImFont*>& fonts) {
     for (ImFont* font : fonts) IM_DELETE(font);
 }
 
+// Between frames the host can retire temporary sizes without rebuilding the atlas.
+inline void discard_stand_ins(const ImFontAtlas* atlas, const std::vector<ImFont*>& expired) {
+    std::unordered_set<ImFont*> remove(expired.begin(), expired.end());
+    std::vector<ImFont*> gone;
+    {
+        AtlasKeeps& keeps = atlas_keeps();
+        std::lock_guard<std::mutex> hold(keeps.lock);
+        auto found = keeps.by_atlas.find(atlas);
+        if (found == keeps.by_atlas.end()) return;
+        auto& fonts = found->second.stand_ins;
+        auto first = std::partition(fonts.begin(), fonts.end(), [&](ImFont* font) { return !remove.count(font); });
+        gone.assign(first, fonts.end());
+        fonts.erase(first, fonts.end());
+    }
+    stand_ins_free(gone);
+}
 // ImFontAtlas::Clear has freed the contents of `atlas`: so go its copies and its stand-ins.
 inline void atlas_forget(const ImFontAtlas* atlas) {
     AtlasKeep kept = keep_take(atlas);
@@ -257,7 +273,11 @@ inline void hint_font(const FreeType& ft, FT_Face face, ImFontAtlas* atlas, cons
             if (i1 <= i0)
                 continue;
             // Column j of the bitmap is at x = bitmap_left + j / 3: its subpixel is j % 3.
-            const int left = j0 % 3 == 2, right = (j1 - 1) % 3 == 0, quad = j1 - j0 + left + right;
+            // A fractional pen can put either edge on the far stripe. Include a clear texel
+            // on both sides so every covered pixel centre stays inside the quad at all phases.
+            const bool phases = !font->ConfigData->PixelSnapH;
+            const int left = phases || j0 % 3 == 2, right = phases || (j1 - 1) % 3 == 0;
+            const int quad = j1 - j0 + left + right;
             const int px0 = tx0 - room, py0 = ty0 - room;            // the place: [px0, tx1) x [py0, ty1)
             const int beyond = tx1 == width;                        // nothing past the atlas to tap: keep a column
             if (1 + quad + beyond > tx1 - px0 || 1 + i1 - i0 > ty1 - py0) { ++*kept; continue; }
@@ -330,9 +350,10 @@ inline void atlas_bake(ImFontAtlas* atlas, const BakeEntry* entries, int count, 
         base = entry.merge ? base : usable;
         added[i] = usable && base;
     }
-    bool hints = false;
+    int room = 1;
     for (int i = 0; i < count; i++)
-        hints |= added[i] && entries[i].hint && !entries[i].merge;
+        if (added[i] && entries[i].hint && !entries[i].merge)
+            room = std::max(room, GLYPH_ROOM + (entries[i].snap ? 0 : 2));
     out->fonts.assign(count, nullptr);
     out->hinted.assign(count, 0);
     out->kept.assign(count, 0);
@@ -345,7 +366,7 @@ inline void atlas_bake(ImFontAtlas* atlas, const BakeEntry* entries, int count, 
             continue;
         atlas->Clear();
         atlas->TexDesiredWidth = rung.width;
-        atlas->TexGlyphPadding = hints ? GLYPH_ROOM : 1;
+        atlas->TexGlyphPadding = room;
         cap = rung.oversample;
         for (int i = 0; i < count; i++) {
             if (!added[i])

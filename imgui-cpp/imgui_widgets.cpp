@@ -171,9 +171,7 @@ void ImGui::TextEx(const char* text, const char* text_end, ImGuiTextFlags flags)
     if (flow && flow->letters) flow->text(level, font, line_height);
     auto measure = [&](const char* first, const char* last, float width) {
         if (font == g.Font) return CalcTextSize(first, last, false, width);
-        ImVec2 size = font->CalcTextSizeA(line_height, FLT_MAX, width, first, last);
-        size.x = IM_FLOOR(size.x + 0.99999f);
-        return size;
+        return font->CalcTextSizeA(line_height, FLT_MAX, width, first, last);
     };
     if (text_end - text > 2000 && !wrap_enabled)
     {

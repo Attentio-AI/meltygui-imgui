@@ -32,9 +32,10 @@ The bundled Dear ImGui and font-helper license notices are included in the artif
 ## Fractional coordinates (2.0.3)
 
 The maintained binding retains fractional mouse, window, scroll and cursor
-positions. Text origins align to physical framebuffer pixels only when drawing,
-restoring crisp 1x text and allowing pixel-sized steps on Retina displays without
-rounding scroll offsets or interaction coordinates. A `DrawCapture` view's text
+positions. From 2.0.25 measurement keeps fractional advances all the way through
+wrapping and box layout. At drawing time a 3x horizontal atlas with PixelSnapH
+disabled aligns each glyph to the nearest third of a physical pixel and each
+line to a pixel row. Other fonts keep whole-pixel origins. A `DrawCapture` view's text
 aligns to the view's own pixels, as a host draws it at a whole pixel. Applications
 and font sizes still use logical coordinates. Rebuild the native extension on
 each target platform when upgrading; copying Python modules is insufficient.
@@ -301,8 +302,8 @@ texture is at most `max_texture` high, and hints the entries marked `hint` with 
 `set_freetype(path)` has opened the FreeType library: the autohinter fits each glyph vertically
 (light) and puts its stems on whole subpixels across (its mono fit on a grid three times as fine),
 so text sits on the same subpixels at every size. The LCD render goes into the glyph's place, its
-stb rect with the room stb leaves left of and above it (`GLYPH_ROOM`, 4 texels in a bake with an
-entry to hint, `font_bake.h`), and the glyph's quad moves to it by whole texels, a texel wider on a
+stb rect with the room stb leaves left of and above it (`GLYPH_ROOM`, 4 texels for a hinted bake
+plus 2 for fractional placement, `font_bake.h`), and the glyph's quad moves to it by whole texels, a texel wider on a
 side whose edge pixel would otherwise not be drawn: no hinted glyph is clipped, loses an edge
 subpixel or is left as stb drew it. It holds no GIL:
 call it on a thread. It returns the rung used, the font of each entry (None when stb cannot read
@@ -312,9 +313,10 @@ it stay, and `atlas.release()` (on a thread) frees the old contents. `io.fonts.a
 texels without a copy.
 
 `font_stand_in(font, targets, family, size, weight)` is a font of a size not baked yet: the
-glyphs of `font` stretched to the size, with every advance, the line height and the baseline a
+glyphs of `font` at native resolution within one pixel for fractional advances, scaled about the
+baseline otherwise. Every advance, the line height and the baseline match what a
 bake of `targets` (that bake's entries as `bake` takes them, the base, then its merges) will
-have, so the text does not move when the real font lands. It is told as
+have, so wrapping stays put when the real font lands. It is told as
 `set_style_fonts` tells a font, and freed when its atlas adopts or is cleared. The code is in
 `meltygui_imgui/font_bake.h` and `ImFontStandIn` in `imgui-cpp/imgui_draw.cpp`.
 
