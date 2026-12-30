@@ -62,15 +62,34 @@ cdef extern from "relative_style.h" namespace "meltygui":
         unsigned int id
         int taken
         float value[4]
+    cdef cppclass Radii:
+        float tl, tr, br, bl
+        bool operator==(const Radii&)
     cdef cppclass Level:
         Tone written, styled
+        Radii corners, rounded
         int on, kind
-        vector[Stage] tones
+        vector[Stage] tones, rounds
+    cdef cppclass PickedStroke:
+        int on
+        float parent, styled, written, width
+        vector[Stage] below, steps
+    PickedStroke& picked_stroke()
+    cdef cppclass Step:
+        unsigned int id
+        float value
+    cdef cppclass FontLevel:
+        int family
+        float size, weight, sized, weighted, place
+        vector[Step] sizes, weights
+    cdef cppclass FontRun:
+        vector[FontLevel] levels
+    FontRun* font_top()
     cdef cppclass Style:
         cimgui.ImVec2 origin
         Slots marks
         vector[Level] levels
-        bool trace_mark
+        bool trace_mark, busy
         int marked
         cimgui.ImU32 mark_color
     Tone unpack_tone(cimgui.ImU32 col)
@@ -1114,8 +1133,9 @@ cdef class _DrawList(object):
             # note: optional
             float rounding = 0.0,
             cimgui.ImDrawFlags flags = 0,
+            bint sample = False,
         ):
-        """Add a filled rectangle to the draw list.
+        """Add a filled rectangle to the draw list. A color sample bypasses the surrounding style.
 
         .. visual-example::
             :auto_layout:
@@ -1150,6 +1170,16 @@ cdef class _DrawList(object):
         cdef cimgui.ImVec2 a = _layout_pair(PaintMin, upper_left_x, upper_left_y)
         cdef cimgui.ImVec2 b = _layout_pair(Fill, lower_right_x, lower_right_y)
 
+        cdef Style* style
+        if sample:
+            style = style_top()
+            if style != NULL and not style.busy:
+                style.busy = True
+                try:
+                    visual_fill(self._ptr, a, b, _color(col), rounding, flags)
+                finally:
+                    style.busy = False
+                return
         # Written by the view's code: under a margin it may be a container.
         style_own_set(True)
         try:
@@ -4688,7 +4718,10 @@ cdef void _style_answer(void* rule, int shape, int count, int each, const float*
                 else:
                     arguments.append(_style_value(given + place * 4, count, colour))
                 places >>= 4
-            answer = (<object>rule)(*arguments) if each else _style_call(<object>rule, arguments)
+            if each:
+                answer = (<object>rule)(*arguments) if _observer is None else _observer(<object>rule, arguments)
+            else:
+                answer = _style_call(<object>rule, arguments)
             if each:
                 styled[at] = _style_number(answer)
             elif isinstance(answer, StyleValue):
@@ -4978,66 +5011,121 @@ def _begin_paint():
     cdef Style* style = style_top()
     if style == NULL or style.levels.empty():
         return 0
+    picked_stroke().on = -1
     style.marked = -1
     style.trace_mark = True
     return <int>style.levels.size()
 
 
-cdef tuple _paint_level(const Level* level):
-    cdef const Stage* stage
+cdef list _stages(const vector[Stage]& trail, int count):
     cdef size_t i
+    cdef const Stage* stage
     stages = []
-    for i in range(level.tones.size()):
-        stage = &level.tones[i]
-        stages.append((stage.id, stage.taken, (stage.value[0], stage.value[1], stage.value[2], stage.value[3])))
-    return ((level.written.r, level.written.g, level.written.b, level.written.a),
-            (level.styled.r, level.styled.g, level.styled.b, level.styled.a), stages)
+    for i in range(trail.size()):
+        stage = &trail[i]
+        if count == 1:
+            stages.append((stage.id, stage.taken, (stage.value[0],)))
+        else:
+            stages.append((stage.id, stage.taken, (stage.value[0], stage.value[1], stage.value[2], stage.value[3])))
+    return stages
 
-def _end_paint(int start):
-    """The selected paint's supporting fills and any offset it keeps from the last fill."""
-    cdef Style* style = style_top()
+
+cdef tuple _paint_level(const Level* level, name):
+    if name == 'radius':
+        return ((level.corners.tl, level.corners.tr, level.corners.br, level.corners.bl),
+                (level.rounded.tl, level.rounded.tr, level.rounded.br, level.rounded.bl), _stages(level.rounds, 4))
+    return ((level.written.r, level.written.g, level.written.b, level.written.a),
+            (level.styled.r, level.styled.g, level.styled.b, level.styled.a), _stages(level.tones, 4))
+
+
+cdef list _support(Style* style, int at, name):
     cdef RetainedCapture* view = capture_top()
     cdef Level *level
     cdef Level *base
+    path = []
+    while True:
+        level = &style.levels[at]
+        if at == 0 and view != NULL and &view.style == style and view.parent != NULL:
+            at = view.seat_at
+            view = view.parent
+            if view.styling and 0 <= at < <int>view.style.levels.size():
+                base = &view.style.levels[at]
+                if ((name == 'radius' and base.corners == level.corners and base.rounded == level.rounded and
+                     base.rounds == level.rounds) or
+                    (name == 'background' and base.written == level.written and base.styled == level.styled and
+                     base.tones == level.tones)):
+                    style = &view.style
+                    continue
+            at = 0
+        path.append(_paint_level(level, name))
+        if not at:
+            return path[::-1]
+        at = level.on
+
+
+def _ground_paint():
+    cdef Style* style = style_top()
+    cdef RetainedCapture* view = capture_top()
+    if (style != NULL and view != NULL and &view.style == style and style.levels.size() > 1
+            and style.levels[1].kind == 0 and not style.levels[1].tones.empty()):
+        return {'background': (_support(style, 1, 'background'), None, 1)}
+
+
+def _font_paint():
+    """Logical results survive replacement of the preview glyphs."""
+    cdef FontRun* run = font_top()
+    cdef FontLevel* level
+    cdef size_t i, j
+    results = {}
+    if run == NULL or run.levels.empty():
+        return results
+    for name in ('font_size', 'weight'):
+        path = []
+        for i in range(run.levels.size()):
+            level = &run.levels[i]
+            if name == 'font_size':
+                path.append(((level.size,), (level.sized,), [(level.sizes[j].id, level.place, (level.sizes[j].value,))
+                                                              for j in range(level.sizes.size())]))
+            else:
+                path.append(((level.weight,), (level.weighted,), [(level.weights[j].id, level.place, (level.weights[j].value,))
+                                                                    for j in range(level.weights.size())]))
+        if path[-1][2]:
+            results[name] = (path, None, -1)
+    return results
+
+
+def _end_paint(int start):
+    """Results consumed by the selected drawing, including a transient stroke."""
+    cdef Style* style = style_top()
+    cdef PickedStroke* stroke = &picked_stroke()
+    cdef Level *level
     cdef Tone original
-    cdef int at = start, picked
+    cdef int at = start
     if style == NULL or not style.trace_mark:
         return
     style.trace_mark = False
     if start <= 0:
         return
+    results = {}
+    if stroke.on >= 0:
+        results['outline'] = ([((stroke.parent,), (stroke.styled,), _stages(stroke.below, 1)),
+                               ((stroke.written,), (stroke.width,), _stages(stroke.steps, 1))], None, stroke.on)
     offset = None
     if <int>style.levels.size() == start or (
             <int>style.levels.size() == start + 1 and style.levels[start].kind == 3):
         at = style.marked
         if at < 0 or at >= start:
-            return
+            return results
         original = unpack_tone(style.mark_color)
         level = &style.levels[at]
         offset = (original.r - level.written.r, original.g - level.written.g, original.b - level.written.b)
     elif <int>style.levels.size() != start + 1:
-        return
-    if style.levels[at].tones.empty():
-        return
-    picked = at
-    path = []
-    while True:
-        level = &style.levels[at]
-        if at == 0 and view != NULL and &view.style == style and view.parent != NULL:
-            # A nested view copies its seat. Follow it only while the parent has that same fill.
-            at = view.seat_at
-            view = view.parent
-            if view.styling and 0 <= at < <int>view.style.levels.size():
-                base = &view.style.levels[at]
-                if (base.written == level.written and base.styled == level.styled and
-                        base.tones == level.tones):
-                    style = &view.style
-                    continue
-            at = 0
-        path.append(_paint_level(level))
-        if not at:
-            return path[::-1], offset, picked
-        at = level.on
+        return results
+    if not style.levels[at].tones.empty():
+        results['background'] = (_support(style, at, 'background'), offset, at)
+    if offset is None and not style.levels[at].rounds.empty():
+        results['radius'] = (_support(style, at, 'radius'), None, at)
+    return results
 
 
 def style_arguments(rule=None):
@@ -5478,7 +5566,7 @@ cdef class DrawCapture:
             self._layers = keep
             self._capture.relayer(tones, rounds, strokes, inks, marks, on)
 
-    def _paint_levels(self):
+    def _paint_levels(self, name='background'):
         """Read a completed capture in paint order, with links to the supporting fills."""
         cdef RetainedCapture* view = self._capture
         cdef const Level* level
@@ -5488,7 +5576,7 @@ cdef class DrawCapture:
         levels = []
         for i in range(view.style.levels.size()):
             level = &view.style.levels[i]
-            levels.append((level.on, _paint_level(level), level.kind != 3))
+            levels.append((level.on, _paint_level(level, name), level.kind != 3))
         return view.seat_at, levels
 
     def seat(self, DrawCapture child, float x, float y):
@@ -14602,9 +14690,6 @@ def _py_index_buffer_index_size():
 
 
 cdef extern from "relative_style.h" namespace "meltygui":
-    cdef cppclass FontLevel:
-        int family
-        float size, weight
     FontLevel font_level(cimgui.ImFont* font)
     bool push_grid_font(int family, float size, float weight) except +
 

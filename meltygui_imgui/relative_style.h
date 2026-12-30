@@ -165,6 +165,17 @@ struct Stage {
     }
 };
 using Trail = std::vector<Stage>;
+
+// An outline can leave no level of its own. Only the selected call needs its trail.
+struct PickedStroke {
+    int on = -1;
+    float parent, styled, written, width;
+    Trail below, steps;
+};
+inline PickedStroke& picked_stroke() {
+    static thread_local PickedStroke pick;
+    return pick;
+}
 // A fill: where it is, its colour as written and as drawn, its corners as written and as drawn.
 // Its margin (retained_capture.h: cascade): `edge` is what the margin rule makes of the margin of
 // the level it sits on (`on`). `kind` 0: the view's own ground or background; 1: a fill the view's
@@ -920,6 +931,16 @@ struct Style {
         if (layered) {
             Trail trail = {};
             if (!strokes.empty()) fold(strokes, 1, 1, &l.stroke, &l.stroked, l.strokes, &written, trail, &width);
+            if (trace_mark && !trail.empty()) {
+                auto& pick = picked_stroke();
+                pick.on = pick.on == -1 ? on : -2;
+                pick.parent = l.stroke;
+                pick.styled = l.stroked;
+                pick.written = written;
+                pick.width = width;
+                pick.below = l.strokes;
+                pick.steps = trail;
+            }
             if (own) {
                 Level& held = levels[on];
                 held.stroke = written; held.stroked = width; held.strokes = std::move(trail);
